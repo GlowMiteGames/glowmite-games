@@ -12,7 +12,7 @@ a{color:inherit;text-decoration:none}img{display:block;width:100%;height:auto}ul
 .w{max-width:1120px;margin:auto;padding:0 max(20px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;gap:12px;padding-top:22px;padding-bottom:22px}
 header svg{width:44px;height:44px}.name{font-weight:600;font-size:22px;letter-spacing:-.02em}.name b{color:#c6ff3d;font-weight:600}
-header a.i{margin-left:auto;padding:12px 0;color:#b4bcae}header a.i:hover{color:#fff}
+header nav{margin-left:auto;display:flex;gap:20px}header a.i{padding:12px 0;color:#b4bcae}header a.i:hover{color:#fff}
 .dot{filter:drop-shadow(0 0 7px #c6ff3d);animation:g 2.6s ease-in-out infinite}@keyframes g{50%{opacity:.55}}
 h1{font-size:clamp(44px,9vw,92px);line-height:1;letter-spacing:-.045em;font-weight:700;margin:28px 0 14px}
 .sub{color:#b4bcae;max-width:34em;margin-bottom:34px;font-size:18px}
@@ -27,10 +27,34 @@ h1{font-size:clamp(44px,9vw,92px);line-height:1;letter-spacing:-.045em;font-weig
 footer{color:#949c8e;padding-bottom:44px;font-size:15px}
 @media(max-width:720px){.feat,.grid{grid-template-columns:1fr}.feat .t{padding:20px 22px 24px}h2{font-size:30px}h1{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.cloud{background:#141714;border-radius:18px;padding:28px 30px 30px;margin-bottom:56px;display:grid;grid-template-columns:1fr 1fr;gap:12px 44px}
+.cloud h2{grid-column:1/-1}.cloud p{color:#b4bcae;margin-bottom:14px}.row{display:flex;gap:10px;flex-wrap:wrap}
+.cloud button{border:0;border-radius:99px;min-height:48px;padding:0 24px;font:700 17px 'Space Grotesk',system-ui,sans-serif;background:#2b3128;color:#eef1ea;cursor:pointer}
+.cloud button.go{background:#c6ff3d;color:#10150a}.cloud button:disabled{opacity:.6}.cloud button:focus-visible,.cloud input:focus-visible{outline:3px solid #c6ff3d;outline-offset:3px}
+.cloud output{display:block;font-weight:600;font-size:21px;margin-bottom:14px;overflow-wrap:anywhere}.cloud label{display:block;margin-bottom:8px}
+.cloud input{flex:1 1 220px;min-width:0;min-height:48px;border:1px solid #596252;border-radius:12px;background:#0a0b0a;color:#eef1ea;padding:0 14px;font:500 17px 'Space Grotesk',system-ui,sans-serif;text-transform:uppercase}
+.cloud input::placeholder{color:#949c8e}#msg{margin:12px 0 0;min-height:1.5em}[hidden]{display:none!important}
+@media(max-width:720px){.cloud{grid-template-columns:1fr;padding:22px}}
 </style></head><body>
-<header class="w"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M92 36A40 40 0 1 0 100 64L82 64" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle class="dot" cx="60" cy="62" r="11" fill="#c6ff3d"/></svg><span class="name">Glow<b>Mite</b> Games</span><a class="i" href="https://glowmite-games.itch.io">itch.io</a></header>
+<header class="w"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M92 36A40 40 0 1 0 100 64L82 64" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle class="dot" cx="60" cy="62" r="11" fill="#c6ff3d"/></svg><span class="name">Glow<b>Mite</b> Games</span><nav><a class="i" href="#saves">Saves</a><a class="i" href="https://glowmite-games.itch.io">itch.io</a></nav></header>
 <main class="w"><h1>Games that glow</h1><p class="sub">Free to play in your browser on phone, tablet or computer. Nothing to download.</p>
 <a class="feat" href="fresh-out/"><img src="img/fresh-out.jpg" alt="" width="1400" height="730"><div class="t"><p class="k">Shop simulator</p><h2>Fresh Out</h2><p>Run your own corner grocery. Stock the shelves, work the till and take on the rival store across town.</p><span class="play">Play</span></div></a>
-<ul class="grid"><li><a class="card" href="bug-basher-fps/"><img src="img/bug-basher-fps.jpg" alt="" width="960" height="540"><div class="t"><p class="k">First-person shooter</p><h3>Bug Basher FPS</h3><p>Hold off waves of bugs across six maps, and watch your back.</p><span class="play">Play</span></div></a></li><li><a class="card" href="bug-basher/"><img src="img/bug-basher.svg" alt="" width="960" height="540"><div class="t"><p class="k">Wave survival</p><h3>Bug Basher</h3><p>Top-down bug blasting with bosses, turrets and a shop full of upgrades.</p><span class="play">Play</span></div></a></li><li><a class="card" href="mochis-cozy-cafe/"><img src="img/mochi.jpg" alt="" width="960" height="540"><div class="t"><p class="k">Café tycoon</p><h3>Mochi’s Cozy Café</h3><p>Brew drinks, serve customers and grow a little café with Mochi.</p><span class="play">Play</span></div></a></li><li><a class="card" href="wordleaf/"><img src="img/wordleaf.jpg" alt="" width="960" height="540"><div class="t"><p class="k">Word puzzle</p><h3>Wordleaf</h3><p>Find the hidden words in calm, themed rounds, with a new daily puzzle.</p><span class="play">Play</span></div></a></li></ul></main>
-<footer class="w">Your progress saves in the browser you play in. © 2026 GlowMite Games</footer>
-</body></html>
+<ul class="grid"><li><a class="card" href="bug-basher-fps/"><img src="img/bug-basher-fps.jpg" alt="" width="960" height="540"><div class="t"><p class="k">First-person shooter</p><h3>Bug Basher FPS</h3><p>Hold off waves of bugs across six maps, and watch your back.</p><span class="play">Play</span></div></a></li><li><a class="card" href="bug-basher/"><img src="img/bug-basher.svg" alt="" width="960" height="540"><div class="t"><p class="k">Wave survival</p><h3>Bug Basher</h3><p>Top-down bug blasting with bosses, turrets and a shop full of upgrades.</p><span class="play">Play</span></div></a></li><li><a class="card" href="mochis-cozy-cafe/"><img src="img/mochi.jpg" alt="" width="960" height="540"><div class="t"><p class="k">Café tycoon</p><h3>Mochi’s Cozy Café</h3><p>Brew drinks, serve customers and grow a little café with Mochi.</p><span class="play">Play</span></div></a></li><li><a class="card" href="wordleaf/"><img src="img/wordleaf.jpg" alt="" width="960" height="540"><div class="t"><p class="k">Word puzzle</p><h3>Wordleaf</h3><p>Find the hidden words in calm, themed rounds, with a new daily puzzle.</p><span class="play">Play</span></div></a></li></ul>
+<section class="cloud" id="saves"><h2>Your saves</h2>
+<div><p id="about">Your games save online by themselves. Start playing and your save code will show up here.</p><output id="code" hidden></output><div class="row" id="acts" hidden><button id="show">Show my code</button><button id="copy">Copy code</button></div></div>
+<form id="f"><label for="in">Playing on a new device? Enter your save code.</label><div class="row"><input id="in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GLOW-XXXX-XXXX-XXXX"><button class="go" id="go">Load my saves</button></div><p id="msg" role="status"></p></form>
+</section></main>
+<footer class="w">© 2026 GlowMite Games</footer>
+<script src="cloud.js"></script><script>
+(()=>{const $=i=>document.getElementById(i),C=window.GlowCloud,N={'fresh-out':'Fresh Out','bug-basher':'Bug Basher','bug-basher-fps':'Bug Basher FPS','wordleaf':'Wordleaf','mochis-cozy-cafe':'Mochi’s Cozy Café'};
+if(!C){$('about').textContent='This browser is blocking saves. Turn off private browsing to keep your progress.';$('f').hidden=true;return}
+let open=false;
+function draw(){const c=C.code();$('acts').hidden=$('code').hidden=!c;if(!c)return;$('about').textContent='Your games save online by themselves. Write down this code to get your progress back on any device. Keep it private, because anyone who has it can open your saves.';$('code').textContent=open?c:'GLOW-••••-••••-••••';$('show').textContent=open?'Hide my code':'Show my code'}
+$('show').onclick=()=>{open=!open;draw()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(C.code());$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy code',2000)}catch(e){open=true;draw()}};
+$('f').onsubmit=async e=>{e.preventDefault();const m=$('msg');$('go').disabled=true;m.textContent='Loading your saves…';
+try{const r=await C.link($('in').value,N);m.textContent=r==='ok'?'Your saves are ready. Pick a game and carry on.':r==='none'?'No saves found for that code. Check each letter and number.':'That code doesn’t look right. It has GLOW and then 12 letters and numbers.';if(r==='ok'){$('in').value='';open=false}}
+catch(x){m.textContent='Couldn’t load your saves right now. Check your connection and try again.'}
+$('go').disabled=false;draw()};
+draw();C.recall().then(draw).catch(()=>{});addEventListener('pageshow',draw)})();
+</script></body></html>

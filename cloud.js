@@ -1,0 +1,151 @@
+// GlowMite cloud saves. In a game: <script src="../cloud.js" data-game="wordleaf" data-key="wordleaf1"></script>
+// placed first in <head>, before the game reads its save.
+(() => {
+  const KEYS = { 'fresh-out': 'freshout_save_v1', 'bug-basher': 'spsg1', 'bug-basher-fps': 'bbfps1', 'wordleaf': 'wordleaf1', 'mochis-cozy-cafe': 'mochis-cozy-cafe-v1' };
+  const META = 'glowmite_cloud', ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', EVERY = 90000;
+  const game = document.currentScript && document.currentScript.dataset.game, KEY = game && KEYS[game];
+  let ls; try { ls = window.localStorage; ls.getItem(META); } catch (e) { return; }
+  const P = Storage.prototype, rawSet = P.setItem, rawDel = P.removeItem;
+  const get = k => { try { return ls.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { rawSet.call(ls, k, v); return true; } catch (e) { return false; } };
+  const meta = () => { let m; try { m = JSON.parse(get(META)); } catch (e) {} m = m || {}; m.g = m.g || {}; return m; };
+  const edit = f => { const m = meta(); f(m); put(META, JSON.stringify(m)); return m; };
+  const info = g => meta().g[g] || {};
+  const setInfo = (g, o) => edit(m => { m.g[g] = Object.assign({}, m.g[g], o); });
+  const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = a * 33 ^ c; b = b * 31 + c | 0; } return s.length + ':' + (a >>> 0) + ':' + (b >>> 0); };
+  const rnd = n => { let o = ''; while (o.length < n) for (const x of crypto.getRandomValues(new Uint8Array(24))) if (x < 248 && o.length < n) o += ABC[x % 31]; return o; };
+  const code = () => meta().code || null;
+  const clean = s => { s = String(s).toUpperCase().replace(/[^0-9A-Z]/g, ''); if (s.length === 16 && s.startsWith('GLOW')) s = s.slice(4); return /^[2-9A-HJKMNP-Z]{12}$/.test(s) ? 'GLOW-' + s.match(/.{4}/g).join('-') : null; };
+  const call = async (path, c, o = {}) => {
+    const r = await fetch('/api/' + path, { ...o, headers: c ? { 'x-save-code': c } : {} });
+    const b = await r.json(); if (!r.ok && r.status !== 409) throw Error(b.error); return { status: r.status, ...b };
+  };
+  let locked = false;
+  const synced = (g, rev, data) => setInfo(g, { rev, hash: hash(data), own: [], wiped: 0 });
+
+  async function upload(g, data, force, keepalive) {
+    if (!code()) edit(m => { m.code = 'GLOW-' + rnd(12).match(/.{4}/g).join('-'); });
+    const i = info(g), c = code(), sid = rnd(12), own = i.own || [];
+    setInfo(g, { own: [[sid, hash(data)], ...own].slice(0, 6) });
+    const r = await call('save/' + g, c, { method: 'PUT', keepalive, body: JSON.stringify({ data, sid, own: own.map(o => o[0]), base: i.rev || 0, force: !!force }) });
+    if (code() !== c) return 'ok';
+    if (r.status === 409) return 'conflict';
+    setInfo(g, { rev: r.rev, hash: hash(data), wiped: 0 });
+    return 'ok';
+  }
+  // What to do with this device's save (local) and the online one (cloud).
+  function compare(g, local, cloud) {
+    const i = info(g);
+    if (!cloud) return local ? 'push' : 'same';
+    if (local === cloud.data) { synced(g, cloud.rev, local); return 'same'; }
+    if (!local) return i.wiped ? 'same' : 'pull';
+    const own = i.own || [], mark = hash(local);
+    if (own.some(o => o[0] === cloud.sid)) { setInfo(g, { rev: cloud.rev }); return 'push'; }
+    // An upload sent while leaving may have arrived without this page hearing back.
+    const changed = mark !== i.hash && !own.some(o => o[1] === mark && (cloud.past || []).includes(o[0]));
+    if (cloud.rev === i.rev) return changed ? 'push' : 'same';
+    return changed ? 'ask' : 'pull';
+  }
+  const pull = (g, cloud) => { if (!put(KEYS[g], cloud.data)) return false; synced(g, cloud.rev, cloud.data); return true; };
+
+  const css = 'font:500 16px/1.45 "Space Grotesk",system-ui,sans-serif;color:#eef1ea;background:#141714;';
+  // The studio intro swallows every tap and key, so the dialog has to hear them first.
+  let box = null, choose = null;
+  for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup', 'keypress']) addEventListener(type, e => {
+    if (!box) return;
+    e.stopImmediatePropagation();
+    const b = type === 'click' && e.target.closest && e.target.closest('button[data-v]');
+    if (b && box.contains(b)) choose(b.dataset.v);
+  }, true);
+  function ask(name, at) {
+    return new Promise(done => {
+      const d = document.createElement('dialog');
+      d.setAttribute('style', css + 'border:0;border-radius:18px;padding:26px;max-width:min(400px,calc(100vw - 32px));box-shadow:0 20px 70px #000c;user-select:none');
+      const btn = `display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:99px;font:700 16px 'Space Grotesk',system-ui,sans-serif;cursor:pointer;touch-action:manipulation;`;
+      d.innerHTML = `<b style="font-size:21px;display:block;margin-bottom:8px"></b><p style="margin:0 0 8px;color:#b4bcae"></p><button data-v="cloud" style="${btn}background:#c6ff3d;color:#10150a">Use online save</button><button data-v="local" style="${btn}background:#2b3128;color:#eef1ea">Keep this device's save</button>`;
+      d.querySelector('b').textContent = 'Which ' + name + ' save?';
+      d.querySelector('p').textContent = 'Your online save is from ' + new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. This device has different progress. The one you don’t pick gets replaced.';
+      d.addEventListener('cancel', e => e.preventDefault());
+      choose = v => { choose = box = null; d.close(); d.remove(); done(v); };
+      document.body.append(d); box = d; d.showModal();
+    });
+  }
+  function toast(text) {
+    const t = document.createElement('div'); t.setAttribute('role', 'status'); t.textContent = text;
+    t.setAttribute('style', css + 'position:fixed;inset:auto auto max(18px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;border:0;padding:12px 20px;border-radius:14px;text-align:center;pointer-events:none;z-index:2147483647');
+    document.body.append(t); if (t.showPopover) { t.popover = 'manual'; t.showPopover(); }
+    setTimeout(() => t.remove(), 9000);
+  }
+  const ready = new Promise(r => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', r, { once: true }) : r());
+  const recall = async () => { if (!code()) { const { code: c } = await call('me'); if (c && !code()) edit(m => { m.code = c; }); } return code(); };
+
+  if (KEY) {
+    const start = Date.now(), before = get(KEY);
+    let dirty = false, stop = true, busy = false, last = Date.now() - EVERY + 30000;
+    const flush = async leaving => {
+      if (stop || locked || !dirty || (busy && !leaving)) return;
+      const data = get(KEY); if (!data) return;
+      if (hash(data) === info(game).hash) { dirty = false; return; }
+      busy = true; dirty = false; last = Date.now();
+      try { if (await upload(game, data, false, leaving && data.length < 50000) === 'conflict') stop = true; }
+      catch (e) { dirty = true; }
+      busy = false;
+    };
+    P.setItem = function (k, v) {
+      if (this === ls && k === KEY) {
+        if (locked) return;
+        rawSet.call(this, k, v); dirty = true;
+        if (document.hidden) queueMicrotask(() => flush(true));
+      } else rawSet.call(this, k, v);
+    };
+    P.removeItem = function (k) {
+      if (this === ls && k === KEY) { if (locked) return; setInfo(game, { wiped: 1 }); }
+      rawDel.call(this, k);
+    };
+    addEventListener('visibilitychange', () => { if (document.hidden) flush(true); });
+    addEventListener('pagehide', () => flush(true));
+    setInterval(() => { if (Date.now() - last > EVERY) flush(); }, 5000);
+    const take = cloud => { locked = true; if (pull(game, cloud)) location.reload(); else locked = false; };
+    (async () => {
+      try {
+        const c = await recall();
+        if (c) {
+          const { save } = await call('save/' + game, c);
+          let what = compare(game, before, save);
+          // A slow connection may answer after play has begun; never swap a save mid-game without asking.
+          if (what === 'pull' && Date.now() - start > 6000) what = 'ask';
+          if (what === 'pull') return take(save);
+          if (what === 'ask') {
+            await ready;
+            if (await ask(document.title.split(':')[0], save.at) === 'cloud') return take(save);
+            const now = get(KEY) || before;
+            if (now) await upload(game, now, true);
+          }
+          if (what === 'push') dirty = true;
+          if (save && !meta().told) { edit(m => { m.told = 1; }); await ready; toast('Your progress is saved online. Find your save code on the GlowMite Games homepage.'); }
+        } else if (before) dirty = true;
+        stop = false;
+      } catch (e) {
+        // Offline or over the daily limit: the game still saves on this device.
+        dirty = dirty || !!before;
+        setTimeout(() => { stop = false; }, 60000);
+      }
+    })();
+  }
+
+  window.GlowCloud = {
+    code, recall, clean,
+    async link(input, names) {
+      const c = clean(input); if (!c) return 'format';
+      const { saves } = await call('saves', c);
+      if (!Object.keys(saves).length) return 'none';
+      if (c !== code()) edit(m => { m.code = c; m.g = {}; m.told = 1; });
+      for (const g in KEYS) {
+        const local = get(KEYS[g]), what = compare(g, local, saves[g]);
+        if (what === 'pull' || (what === 'ask' && await ask(names[g] || g, saves[g].at) === 'cloud')) { if (!pull(g, saves[g])) throw Error('full'); }
+        else if (what === 'ask' || what === 'push') await upload(g, local, what === 'ask');
+      }
+      return 'ok';
+    }
+  };
+})();
