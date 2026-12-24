@@ -1,0 +1,209 @@
+/* Fresh Out - products, people, regulars, goals. Money is always in cents. */
+'use strict';
+/* kind: which fixture it needs. d: [width,height,depth] in metres. life: days it keeps. box: units per delivery box.
+   cost: usual supplier price per unit. mkt: the price shoppers think is normal. */
+const PR = {
+  bread:   {n:'Hearth Loaf',      k:'shelf',  lv:1,d:[.24,.15,.13],life:3, box:10,cost:190,mkt:325,w:1.3},
+  cereal:  {n:'Sunny Loops',      k:'shelf',  lv:1,d:[.20,.30,.07],life:30,box:10,cost:310,mkt:525,w:1},
+  soup:    {n:'Nonna Tomato Soup',k:'shelf',  lv:1,d:[.085,.12,.085],life:60,box:16,cost:95,mkt:175,w:1,st:3},
+  chips:   {n:'Crunchwave Chips', k:'shelf',  lv:1,d:[.20,.28,.10],life:20,box:12,cost:180,mkt:325,w:1.15},
+  milk:    {n:'Maple Hill Milk',  k:'fridge', lv:1,d:[.10,.27,.10],life:4, box:12,cost:235,mkt:395,w:1.4},
+  apple:   {n:'Red Apples',       k:'produce',lv:1,d:[.10,.09,.10],life:4, box:20,cost:45,mkt:95,w:1.2},
+  soda:    {n:'Fizz Pop Cola',    k:'shelf',  lv:2,d:[.09,.30,.09],life:60,box:12,cost:140,mkt:265,w:1.2},
+  banana:  {n:'Banana Bunch',     k:'produce',lv:2,d:[.22,.12,.16],life:3, box:10,cost:110,mkt:225,w:1.1},
+  eggs:    {n:'Sunrise Eggs',     k:'fridge', lv:3,d:[.29,.09,.12],life:6, box:10,cost:290,mkt:475,w:1.1,st:3},
+  pasta:   {n:'Bella Penne',      k:'shelf',  lv:3,d:[.13,.23,.06],life:60,box:12,cost:130,mkt:245,w:.9},
+  icecream:{n:'Polar Swirl',      k:'freezer',lv:4,d:[.15,.13,.15],life:30,box:12,cost:370,mkt:650,w:1},
+  coffee:  {n:'Night Owl Coffee', k:'shelf',  lv:4,d:[.14,.24,.08],life:40,box:10,cost:620,mkt:1050,w:.9},
+  cheese:  {n:'Old Barn Cheddar', k:'fridge', lv:5,d:[.17,.07,.10],life:8, box:12,cost:410,mkt:695,w:.9,st:4},
+  tomato:  {n:'Vine Tomatoes',    k:'produce',lv:5,d:[.10,.08,.10],life:3, box:20,cost:55,mkt:115,w:1},
+  pizza:   {n:'Slice Night Pizza',k:'freezer',lv:6,d:[.30,.045,.30],life:30,box:12,cost:430,mkt:795,w:1,st:6},
+  cookies: {n:'Chip Chip Cookies',k:'shelf',  lv:7,d:[.24,.09,.13],life:25,box:12,cost:230,mkt:435,w:1.1,st:3},
+  juice:   {n:'Grove Orange Juice',k:'fridge',lv:8,d:[.10,.26,.10],life:7, box:12,cost:260,mkt:475,w:1}
+};
+const PID = Object.keys(PR);
+const FX = { // fixtures: size, and where each shelf slot sits. s: [x,y,z,w,h,d]
+  shelf:  {w:1.8,d:.5, h:1.72,s:[[0,.16,.0,1.66,.44,.42],[0,.68,.0,1.66,.44,.42],[0,1.2,.0,1.66,.44,.42]],cost:18000},
+  fridge: {w:1.8,d:.75,h:2.2, s:[[0,.3,.08,1.62,.46,.46],[0,.88,.08,1.62,.46,.46],[0,1.46,.08,1.62,.46,.46]],cost:42000},
+  produce:{w:1.8,d:.95,h:1.0, s:[[-.44,.72,0,.8,.45,.78],[.44,.72,0,.8,.45,.78]],cost:22000},
+  freezer:{w:1.8,d:.85,h:.92, s:[[-.42,.5,0,.76,.38,.66],[.42,.5,0,.76,.38,.66]],cost:46000}
+};
+const FXN = {shelf:'Shelf unit',fridge:'Glass-door fridge',produce:'Produce stand',freezer:'Freezer chest'};
+const PI=Math.PI;
+const SPOTS = { // where the next fixture of each type goes: x, z, facing. e: needs the expansion
+  shelf:[[-2.2,.9,0],[-.35,.9,0],[-2.2,.38,PI],[-.35,.38,PI],[-2.2,-1.62,0],[-.35,-1.62,0],[-2.2,-2.14,PI],[-.35,-2.14,PI],[7,.9,0,1],[8.9,.9,0,1],[7,.38,PI,1],[8.9,.38,PI,1]],
+  fridge:[[-3.7,-4.6,0],[-1.85,-4.6,0],[0,-4.6,0],[7,-4.6,0,1],[8.85,-4.6,0,1]],
+  produce:[[-1.7,2.95,0],[-4.5,-1.2,PI/2],[7.6,3,0,1]],
+  freezer:[[4.55,-1.5,-PI/2],[4.55,-3.45,-PI/2],[7.9,-1.9,0,1]]
+};
+
+/* ---------- label artwork, all drawn in code ---------- */
+const FD='"Lilita One","Baloo 2",Impact,"Arial Black",sans-serif', FB='Figtree,"Poppins",system-ui,sans-serif';
+function txt(g,s,x,y,size,col,font,maxw,al){g.font=size+'px '+(font||FD);g.fillStyle=col;g.textAlign=al||'center';g.textBaseline='middle';if(maxw){let z=size;while(z>6&&g.measureText(s).width>maxw){z-=1;g.font=z+'px '+(font||FD);}}g.fillText(s,x,y);}
+function disc(g,x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+const ART={
+  bread(g,w,h){g.fillStyle='#c98a45';g.fillRect(0,0,w,h);for(let i=0;i<60;i++)disc(g,Math.random()*w,Math.random()*h,1+Math.random()*2,'#a96d30');g.fillStyle='#fff3dc';g.fillRect(w*.18,0,w*.64,h);g.fillStyle='#b8322a';g.fillRect(w*.18,h*.1,w*.64,h*.12);g.fillRect(w*.18,h*.78,w*.64,h*.12);txt(g,'HEARTH',w/2,h*.44,h*.3,'#6b2f14',0,w*.58);txt(g,'whole wheat',w/2,h*.66,h*.13,'#8a5a30',FB,w*.5);},
+  cereal(g,w,h){const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#ff9a1f');q.addColorStop(1,'#ffd23e');g.fillStyle=q;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.beginPath();g.ellipse(w/2,h*.83,w*.42,h*.13,0,0,7);g.fill();g.fillStyle='#2b6fd0';g.beginPath();g.arc(w/2,h*.83,w*.42,0,PI);g.fill();const c=['#e8433f','#ff9a1f','#58b947','#2b6fd0'];for(let i=0;i<34;i++){g.strokeStyle=c[i%4];g.lineWidth=w*.035;g.beginPath();g.arc(w*(.14+Math.random()*.72),h*(.5+Math.random()*.33),w*.04,0,7);g.stroke();}txt(g,'SUNNY',w/2,h*.16,h*.17,'#fff',0,w*.9);txt(g,'LOOPS',w/2,h*.32,h*.19,'#d6312b',0,w*.9);},
+  soup(g,w,h){for(let k=0;k<2;k++){g.save();g.translate(k*w/2,0);g.fillStyle='#c6261f';g.fillRect(0,0,w/2,h);g.fillStyle='#fff6e3';g.fillRect(0,h*.52,w/2,h*.4);txt(g,"Nonna's",w/4,h*.26,h*.25,'#fff6e3',0,w*.4);disc(g,w*.11,h*.72,h*.13,'#e23b2c');disc(g,w*.11,h*.6,h*.035,'#3b8b3a');txt(g,'TOMATO',w*.31,h*.68,h*.14,'#8d1812',0,w*.26);txt(g,'soup',w*.31,h*.82,h*.12,'#8d1812',0,w*.2);g.restore();}},
+  chips(g,w,h){g.fillStyle='#1f7ad1';g.fillRect(0,0,w,h);g.fillStyle='#ffd23e';g.beginPath();g.moveTo(0,h*.55);g.bezierCurveTo(w*.3,h*.35,w*.6,h*.75,w,h*.5);g.lineTo(w,h);g.lineTo(0,h);g.fill();for(let i=0;i<9;i++){g.save();g.translate(w*(.18+Math.random()*.64),h*(.68+Math.random()*.2));g.rotate(Math.random()*3);g.fillStyle=i%2?'#f2a93b':'#f7bf55';g.beginPath();g.ellipse(0,0,w*.13,w*.09,0,0,7);g.fill();g.restore();}txt(g,'CRUNCH',w/2,h*.2,h*.15,'#fff',0,w*.84);txt(g,'WAVE',w/2,h*.36,h*.16,'#ffd23e',0,w*.8);g.fillStyle='#d9e3ec';g.fillRect(0,0,w,h*.035);g.fillRect(0,h*.965,w,h*.035);},
+  milk(g,w,h){g.fillStyle='#fdfdfb';g.fillRect(0,0,w,h);g.fillStyle='#2f8f58';g.beginPath();g.moveTo(0,h*.72);g.quadraticCurveTo(w*.3,h*.56,w*.6,h*.7);g.quadraticCurveTo(w*.8,h*.78,w,h*.66);g.lineTo(w,h);g.lineTo(0,h);g.fill();txt(g,'Maple Hill',w/2,h*.17,h*.12,'#1d5c39',0,w*.86);txt(g,'MILK',w/2,h*.38,h*.24,'#1c4f9c',0,w*.86);txt(g,'2% · 1 L',w/2,h*.56,h*.075,'#1c4f9c',FB,w*.7);},
+  soda(g,w,h){for(let k=0;k<2;k++){g.save();g.translate(k*w/2,0);g.fillStyle='#d3202f';g.fillRect(0,0,w/2,h);g.fillStyle='#fff';g.beginPath();g.moveTo(0,h*.8);g.bezierCurveTo(w*.15,h*.5,w*.35,h,w/2,h*.72);g.lineTo(w/2,h*.86);g.bezierCurveTo(w*.35,h*1.1,w*.15,h*.66,0,h*.94);g.fill();txt(g,'Fizz Pop',w/4,h*.38,h*.42,'#fff',0,w*.42);g.restore();}},
+  eggs(g,w,h){g.fillStyle='#8fb7c9';g.fillRect(0,0,w,h);g.fillStyle='#fff7df';g.fillRect(w*.12,h*.12,w*.76,h*.76);disc(g,w*.25,h*.5,h*.22,'#ffc23d');txt(g,'SUNRISE EGGS',w*.58,h*.42,h*.28,'#27566b',0,w*.5);txt(g,'12 large',w*.58,h*.68,h*.17,'#27566b',FB,w*.4);},
+  pasta(g,w,h){g.fillStyle='#17457e';g.fillRect(0,0,w,h);g.fillStyle='#f6d78a';g.beginPath();g.ellipse(w/2,h*.7,w*.36,h*.2,0,0,7);g.fill();g.strokeStyle='#c99a3e';g.lineWidth=w*.03;for(let i=0;i<14;i++){const x=w*(.25+Math.random()*.5),y=h*(.56+Math.random()*.27);g.beginPath();g.moveTo(x,y);g.lineTo(x+w*.12,y+h*.03);g.stroke();}txt(g,'Bella',w/2,h*.18,h*.19,'#fff',0,w*.8);txt(g,'PENNE',w/2,h*.36,h*.12,'#f6d78a',0,w*.7);},
+  icecream(g,w,h){for(let k=0;k<2;k++){g.save();g.translate(k*w/2,0);g.fillStyle='#f7b6cc';g.fillRect(0,0,w/2,h);g.fillStyle='#fff';for(let i=0;i<7;i++)disc(g,i*w/12,0,h*.17,'#fff');txt(g,'POLAR',w/4,h*.4,h*.27,'#a02a5b',0,w*.4);txt(g,'SWIRL',w/4,h*.68,h*.27,'#fff',0,w*.4);g.restore();}},
+  coffee(g,w,h){g.fillStyle='#2b1c17';g.fillRect(0,0,w,h);disc(g,w/2,h*.42,w*.3,'#e8a33d');disc(g,w*.4,h*.38,w*.09,'#fff');disc(g,w*.6,h*.38,w*.09,'#fff');disc(g,w*.4,h*.38,w*.045,'#2b1c17');disc(g,w*.6,h*.38,w*.045,'#2b1c17');g.fillStyle='#c4452c';g.beginPath();g.moveTo(w*.46,h*.44);g.lineTo(w*.54,h*.44);g.lineTo(w*.5,h*.5);g.fill();txt(g,'NIGHT OWL',w/2,h*.74,h*.12,'#fff3dc',0,w*.84);txt(g,'dark roast',w/2,h*.86,h*.07,'#e8a33d',FB,w*.7);},
+  cheese(g,w,h){g.fillStyle='#f4a62a';g.fillRect(0,0,w,h);g.fillStyle='#7a1f1f';g.fillRect(w*.1,h*.16,w*.8,h*.68);txt(g,'OLD BARN',w/2,h*.4,h*.34,'#ffe6a8',0,w*.7);txt(g,'cheddar',w/2,h*.68,h*.22,'#fff',FB,w*.5);},
+  pizza(g,w,h){g.fillStyle='#1f2a44';g.fillRect(0,0,w,h);disc(g,w/2,h*.6,w*.35,'#c98a45');disc(g,w/2,h*.6,w*.31,'#ffcf5a');for(let i=0;i<9;i++){const a=i*2.4,r=w*.07*Math.sqrt(i);disc(g,w/2+Math.cos(a)*r*1.2,h*.6+Math.sin(a)*r*1.2,w*.045,'#c93a2a');}txt(g,'SLICE NIGHT',w/2,h*.13,h*.14,'#ffcf5a',0,w*.88);},
+  cookies(g,w,h){g.fillStyle='#6a3fa0';g.fillRect(0,0,w,h);[[.82,.45],[.7,.72],[.92,.74]].forEach(([x,y])=>{disc(g,w*x,h*y,h*.24,'#d79a52');for(let i=0;i<5;i++)disc(g,w*x+Math.cos(i*1.3)*h*.12,h*y+Math.sin(i*1.3)*h*.12,h*.035,'#4a2817');});txt(g,'CHIP CHIP',w*.36,h*.42,h*.34,'#fff',0,w*.6);txt(g,'cookies',w*.36,h*.7,h*.22,'#ffd9a0',FB,w*.5);},
+  juice(g,w,h){g.fillStyle='#ff9a1f';g.fillRect(0,0,w,h);g.fillStyle='#fff8e8';g.fillRect(0,h*.1,w,h*.36);txt(g,'GROVE',w/2,h*.22,h*.15,'#2f7d3a',0,w*.8);txt(g,'orange juice',w/2,h*.37,h*.08,'#e0710c',FB,w*.8);disc(g,w/2,h*.72,w*.32,'#ffc04a');disc(g,w/2,h*.72,w*.27,'#ff8a10');g.strokeStyle='#ffd58a';g.lineWidth=w*.02;for(let i=0;i<8;i++){g.beginPath();g.moveTo(w/2,h*.72);g.lineTo(w/2+Math.cos(i*PI/4)*w*.27,h*.72+Math.sin(i*PI/4)*w*.27);g.stroke();}}
+};
+function buildAtlas(){
+  const S={bread:[256,160],cereal:[220,320],soup:[384,176],chips:[230,320],milk:[150,300],soda:[340,110],eggs:[300,100],pasta:[180,310],icecream:[360,140],coffee:[190,320],cheese:[230,110],pizza:[256,256],cookies:[320,120],juice:[150,300]};
+  for(const k in S) Atlas.add(k,S[k][0],S[k][1],ART[k]);
+  Atlas.add('logo',1000,220,(g,w,h)=>{txt(g,'FRESH OUT',w/2,h*.55,190,'#fff6e3',0,w*.96);});
+  Atlas.add('grocery',760,90,(g,w,h)=>txt(g,'FRUIT  ·  MILK  ·  BREAD  ·  OPEN LATE',w/2,h/2,58,'#fff6e3',0,w*.96));
+  Atlas.add('lease',460,240,(g,w,h)=>{g.fillStyle='#fff6e3';g.fillRect(0,0,w,h);g.fillStyle='#d6382c';g.fillRect(0,0,w,h*.5);txt(g,'FOR LEASE',w/2,h*.27,84,'#fff6e3',0,w*.9);txt(g,'Space next door',w/2,h*.75,44,'#2a332a',FB,w*.86);});
+  Atlas.add('open',300,150,(g,w,h)=>{g.fillStyle='#1f6b45';g.fillRect(0,0,w,h);txt(g,'OPEN',w/2,h*.54,110,'#fff6e3',0,w*.86);});
+  Atlas.add('closed',300,150,(g,w,h)=>{g.fillStyle='#d6382c';g.fillRect(0,0,w,h);txt(g,'CLOSED',w/2,h*.54,100,'#fff6e3',0,w*.86);});
+  Atlas.add('bag',160,200,(g,w,h)=>{txt(g,'FRESH',w/2,h*.42,48,'#1f6b45',0,w*.8);txt(g,'OUT',w/2,h*.64,48,'#d6382c',0,w*.8);});
+  [['Pantry','#d6382c'],['Dairy','#2b6fb5'],['Fruit & veg','#2f8f58'],['Frozen','#3a9fc4'],['Checkout','#1f6b45'],['Snacks','#e08a1e']].forEach(([s,c],i)=>Atlas.add('sg'+i,360,100,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);txt(g,s,w/2,h*.54,66,'#fff6e3',0,w*.86);}));
+  Atlas.add('truck',420,150,(g,w,h)=>{txt(g,'FRESH FLEET',w/2,h*.42,78,'#1f6b45',0,w*.92);txt(g,'same-day grocery supply',w/2,h*.78,32,'#1f6b45',FB,w*.8);});
+  const bb=(n,f)=>Atlas.add(n,448,224,g=>{g.scale(.875,.875);f(g,512,256);}), mite=(g,x,y,r)=>{const q=g.createRadialGradient(x,y,0,x,y,r*3);q.addColorStop(0,'rgba(198,255,61,.75)');q.addColorStop(1,'rgba(198,255,61,0)');g.fillStyle=q;g.fillRect(x-r*3,y-r*3,r*6,r*6);disc(g,x,y,r,'#c6ff3d');};
+  bb('bbGlow',(g,w,h)=>{g.fillStyle='#0c0f12';g.fillRect(0,0,w,h);for(let i=0;i<9;i++)mite(g,20+((i*137)%480),18+((i*83)%225),3+i%3);g.save();g.translate(52,68);g.strokeStyle='#fff';g.lineWidth=9;g.lineCap='round';g.lineJoin='round';g.stroke(new Path2D('M92 36 A40 40 0 1 0 100 64 L82 64'));mite(g,60,62,11);g.restore();g.font='600 62px "Space Grotesk",Poppins,sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle='#e8ebee';g.fillText('Glow',185,106);const wd=g.measureText('Glow').width;g.fillStyle='#c6ff3d';g.fillText('Mite',185+wd,106);g.font='500 30px "Space Grotesk",Poppins,sans-serif';g.fillStyle='#a3a9b0';g.fillText('Games that glow',187,166);});
+  bb('bbBug',(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#3c1f5c');q.addColorStop(1,'#a83a4a');g.fillStyle=q;g.fillRect(0,0,w,h);const bug=(x,y,r,c)=>{g.strokeStyle='#1a1020';g.lineWidth=r*.16;for(let i=0;i<3;i++)for(const s of[-1,1]){g.beginPath();g.moveTo(x,y);g.lineTo(x+s*r*1.2,y+(i-1)*r*.65-r*.25);g.lineTo(x+s*r*1.65,y+(i-1)*r*.8+r*.25);g.stroke();}disc(g,x,y,r,c);disc(g,x,y-r*.75,r*.55,'#1a1020');for(const s of[-1,1])disc(g,x+s*r*.22,y-r*.85,r*.15,'#ffe04a');};bug(74,166,40,'#7fc93a');bug(438,150,48,'#e0662e');bug(390,222,20,'#7fc93a');txt(g,'BUG BASHER',w/2,74,88,'#ffe04a',0,w*.86);txt(g,'Squash the swarm',w/2+4,150,36,'#fff',FB,220);txt(g,'Play in your browser',w/2+4,192,25,'#ffd3c0',FB,210);});
+  bb('bbWord',(g,w,h)=>{g.fillStyle='#e9f2dc';g.fillRect(0,0,w,h);'WORDLEAF'.split('').forEach((c,i)=>{const x=34+i*56;g.fillStyle=i<4?'#3c7a57':'#86b04a';g.fillRect(x,54,50,60);txt(g,c,x+25,87,42,'#fff');});txt(g,'Find the hidden words',w/2,160,36,'#2c4a35',FB,w*.7);for(const [x,r]of[[60,-.5],[450,.5]]){g.save();g.translate(x,205);g.rotate(r);g.fillStyle='#86b04a';g.beginPath();g.ellipse(0,0,34,14,0,0,7);g.fill();g.restore();}});
+  bb('bbFree',(g,w,h)=>{g.fillStyle='#f4efe2';g.fillRect(0,0,w,h);g.strokeStyle='#b7ad96';g.lineWidth=8;g.setLineDash([22,14]);g.strokeRect(22,22,w-44,h-44);txt(g,'YOUR AD HERE',w/2,108,76,'#3a4239',0,w*.8);txt(g,'Three days for $45',w/2,176,36,'#7a7463',FB,w*.7);});
+  bb('bbFresh',(g,w,h)=>{g.fillStyle='#1f6b45';g.fillRect(0,0,w,h);g.fillStyle='#d6382c';g.fillRect(0,h-50,w,50);txt(g,'FRESH OUT',w/2,84,104,'#fff6e3',0,w*.86);txt(g,'So good it sells out',w/2,160,38,'#ffcf4a',FB,w*.8);txt(g,'Right across the street',w/2,h-24,29,'#fff6e3',FB,w*.8);});
+  [['cafe',"Mochi's Cozy Café",'#fff8f1'],['laundry','Corner Laundry','#fff6e3'],['books','Wordleaf Books','#fff6e3'],['arcade','Bug Basher Arcade','#c6ff3d']].forEach(([n,s,c])=>Atlas.add(n,500,74,(g,w,h)=>txt(g,s,w/2,h*.54,60,c,0,w*.94)));
+  Atlas.add('park',420,60,(g,w,h)=>txt(g,'Maple Lane Park',w/2,h*.54,46,'#fff6e3',0,w*.9));Atlas.add('farm',400,72,(g,w,h)=>txt(g,'FARM STAND',w/2,h*.54,58,'#2f8f58',0,w*.9));
+  Atlas.add('loading',300,86,(g,w,h)=>txt(g,'LOADING',w/2,h*.54,70,'#f1cf56',0,w*.94));Atlas.add('taxi',90,40,(g,w,h)=>txt(g,'TAXI',w/2,h*.55,34,'#20281f',0,w*.9));Atlas.add('route',110,60,(g,w,h)=>txt(g,'29',w/2,h*.55,56,'#ffcf4a',0,w*.9));
+  Atlas.add('busad',420,64,(g,w,h)=>{g.fillStyle='#fff6e3';g.fillRect(0,0,w,h);txt(g,'Crunchwave: hear the crunch',w/2,h*.54,34,'#1f7ad1',0,w*.94);});
+  Atlas.add('poster',124,216,(g,w,h)=>{g.fillStyle='#d3202f';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(0,h*.62,w,h*.2);txt(g,'Fizz',w/2,h*.2,54,'#fff',0,w*.86);txt(g,'Pop',w/2,h*.42,54,'#fff',0,w*.86);txt(g,'Ice cold',w/2,h*.72,25,'#d3202f',FB,w*.8);});
+  Atlas.add('flyer',150,200,(g,w,h)=>{g.fillStyle='#fff6e3';g.fillRect(0,0,w,h);g.fillStyle='#1f6b45';g.fillRect(0,0,w,h*.5);txt(g,'FRESH',w/2,h*.17,46,'#fff6e3',0,w*.86);txt(g,'OUT',w/2,h*.37,46,'#ffcf4a',0,w*.86);txt(g,'Open till 8',w/2,h*.65,24,'#20281f',FB,w*.86);txt(g,'Come on in!',w/2,h*.82,24,'#d6382c',FB,w*.86);});
+  Atlas.add('menu',150,116,(g,w,h)=>{txt(g,'Coffee  $3',w/2,28,24,'#fff8f1',FB,w*.9);txt(g,'Matcha  $4',w/2,58,24,'#fff8f1',FB,w*.9);txt(g,'Cake  $5',w/2,88,24,'#ffc24a',FB,w*.9);});
+  Atlas.add('wicker',320,72,(g,w,h)=>{g.fillStyle='#8a5a2d';g.fillRect(0,0,w,h);const n=32,m=7,cw=w/n,ch=h/m;for(let y=0;y<m;y++)for(let x=0;x<n;x++){const o=(x+y)%2,l=g.createLinearGradient(0,y*ch,0,(y+1)*ch),k=((x*37+y*61)%7)/7;const a=['#e0b070','#d3a060','#dba867'][(x+y*2)%3];l.addColorStop(0,'#8a5a2d');l.addColorStop(.35,a);l.addColorStop(.65,a);l.addColorStop(1,'#7a4c22');g.globalAlpha=o?1:.62+k*.12;g.fillStyle=l;g.beginPath();g.ellipse((x+.5)*cw,(y+.5)*ch,cw*(o?.72:.42),ch*.47,0,0,7);g.fill();}g.globalAlpha=1;g.fillStyle='#5a371899';for(let x=0;x<n;x++)g.fillRect(x*cw-.5,0,1.2,h);});
+  Atlas.add('busme',400,92,()=>{});
+  { const lb=(k,bg,t,f)=>Atlas.add('bx'+k,100,100,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);f(g);g.fillStyle='rgba(255,255,255,.92)';g.fillRect(0,76,w,24);txt(g,t,w/2,89,17,'#2a2a24',0,w*.9);}), ball=(g,x,y,r,c,c2)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle=c2;g.beginPath();g.arc(x-r*.35,y-r*.35,r*.28,0,7);g.fill();};
+    lb('apple','#dcebc4','APPLES',g=>{for(const [x,y]of[[30,46],[70,46],[50,36]]){ball(g,x,y,20,'#c8202a','#f08a80');g.fillStyle='#5a3a1c';g.fillRect(x-1.5,y-25,3,8);}});
+    lb('banana','#cfe3f0','BANANAS',g=>{g.lineCap='round';for(const [k,c]of[[0,'#e0a91e'],[9,'#f7cf3a']]){g.strokeStyle=c;g.lineWidth=13;g.beginPath();g.arc(52,6+k,42,.5,2.5);g.stroke();}});
+    lb('tomato','#f6e6c0','TOMATOES',g=>{for(const [x,y]of[[30,46],[70,46],[50,36]]){ball(g,x,y,20,'#e2432c','#ffa48e');g.fillStyle='#3f8a3c';for(let i=0;i<5;i++){g.save();g.translate(x,y-15);g.rotate(i*1.26);g.fillRect(-2,0,4,9);g.restore();}}}); }
+  Atlas.add('stock',240,52,(g,w,h)=>{g.fillStyle='#3a4648';g.fillRect(0,0,w,h);txt(g,'STOCK ROOM',w/2,h*.54,38,'#fff6e3',0,w*.9);});Atlas.add('cooler',260,52,(g,w,h)=>{g.fillStyle='#1c6f9c';g.fillRect(0,0,w,h);txt(g,'WALK-IN COOLER',w/2,h*.54,36,'#ffffff',0,w*.92);});
+  Atlas.add('seasign',420,100,()=>{});
+  Atlas.add('moe',500,92,(g,w,h)=>txt(g,"MEGA MOE'S",w/2,h*.54,84,'#6a2fa0',0,w*.94)); Atlas.add('moeSoon',420,92,(g,w,h)=>txt(g,'OPENING SOON',w/2,h*.54,70,'#6a2fa0',0,w*.92)); Atlas.add('moeDeal',150,180,(g,w,h)=>{txt(g,'MOE',w/2,44,54,'#6a2fa0',0,w*.9);txt(g,'HAS A',w/2,90,34,'#d6382c',0,w*.9);txt(g,'DEAL',w/2,134,54,'#6a2fa0',0,w*.9);});
+  Atlas.add('screen',256,170,(g,w,h)=>{g.fillStyle='#12241c';g.fillRect(0,0,w,h);g.fillStyle='#8df0b0';for(let i=0;i<5;i++)g.fillRect(18,22+i*24,90+((i*47)%80),9);g.fillStyle='#ffcf4a';g.fillRect(150,120,88,30);});
+  for(const c of '0123456789.$') Atlas.add('c'+c,34,52,(g,w,h)=>txt(g,c,w/2,h*.55,50,'#20281f',0,w));
+  Atlas.add('face',8,8,(g)=>{g.clearRect(0,0,8,8);});
+  if(Atlas.y+Atlas.h>Atlas.size)console.warn('atlas full',Atlas.y+Atlas.h); Atlas.upload();
+}
+/* draw one product at the current position, standing on its base */
+function drawProduct(b,id){
+  if(id==='basket')return drawBasket(b);
+  const p=PR[id],[w,h,d]=p.d,t=Atlas.r[id];
+  switch(id){
+    case 'bread': T.push();b.add("box",0,h*.5,0,w*.86,h*.92,d*.96,0xc98a45,{t,b:.045,g:.55,f:1});T.pop();break;
+    case 'soup': b.add('cyl',0,h*.5,0,w,h*.9,d,0xffffff,{t,g:.4});b.add('cyl',0,h*.03,0,w*1.02,h*.06,d*1.02,0xc3c7c9,{g:.9});b.add('cyl',0,h*.965,0,w*1.02,h*.06,d*1.02,0xd2d6d8,{g:.95});break;
+    case 'chips': case 'coffee': b.add('pil',0,h*.5,0,w,h,d,0xffffff,{t,g:.75});break;
+    case 'milk': case 'juice': b.add('box',0,h*.4,0,w,h*.8,d,0xffffff,{t,g:.45,b:.004});b.add('pri',0,h*.875,0,w,h*.15,d,id==='milk'?0xf4f6f2:0xffa93a,{g:.4});b.add('box',0,h*.965,0,w,h*.07,.008,id==='milk'?0x2f8f58:0x2f7d3a,{g:.4,b:.002});break;
+    case 'soda': b.add('cyl',0,h*.34,0,w,h*.66,d,0x3a120c,{g:.95});b.add('cyl',0,h*.38,0,w*1.02,h*.3,d*1.02,0xd3202f,{t,g:.6});b.add('neck',0,h*.78,0,w*.96,h*.24,d*.96,0x3a120c,{g:.95});b.add('cyl',0,h*.94,0,w*.42,h*.1,d*.42,0xd3202f,{g:.5});break;
+    case 'eggs': b.add('box',0,h*.47,0,w,h*.94,d,0x8fb7c9,{t,f:1,b:.012,g:.15});b.add('box',0,h*.5,0,w*1.01,h*.05,d*1.02,0x6f9bb0,{b:.003});break;
+    case 'icecream': b.add('tub',0,h*.45,0,w,h*.86,d,0xffffff,{t,g:.45});b.add('cyl',0,h*.92,0,w*1.03,h*.14,d*1.03,0xa02a5b,{g:.5});break;
+    case 'pizza': b.add('box',0,h*.5,0,w,h,d,0x1f2a44,{t,f:3,b:.003,g:.4});break;
+    case 'apple': b.add('sph',0,h*.5,0,w,h,d,0xc8202a,{g:.8});b.add('cap',.004,h*.98,0,.007,.03,.007,0x5a3a1c);break;
+    case 'tomato': b.add('sph',0,h*.46,0,w,h*.92,d,0xe03a22,{g:.9});b.add('sph',0,h*.88,0,w*.5,.012,d*.5,0x3b8b3a);break;
+    case 'banana': for(let i=0;i<4;i++){T.push().tr((i-1.5)*.038,.0,0).rz((i-1.5)*-.13);for(let j=0;j<4;j++){const a=-.75+j*.5;T.push().tr(0,h*.32+Math.cos(a)*-.06+.05,Math.sin(a)*.085).rx(PI/2+a*.95);b.add('cap',0,0,0,.034,.066,.034,j===0?0xc9b32c:0xf5cf2f,{g:.35});T.pop();}T.pop();}break;
+    default: b.add('box',0,h*.5,0,w,h,d,0xffffff,{t,g:.35,b:.004});
+  }
+}
+/* how many units fit in a slot, and where each one sits */
+function slotCells(kind,s,id){
+  const p=PR[id],[w,h,d]=p.d,o=[];
+  if(kind==='produce'){const nx=Math.max(1,Math.floor(.74/(w*1.04))),nz=Math.max(1,Math.floor(.74/(d*1.1)));for(let l=0;l<2;l++)for(let j=0;j<nz-l;j++)for(let i=0;i<nx-l;i++){const z=.33-(j+l*.5)*d*1.08-d*.2;o.push([s[0]+(i-(nx-1-l)/2)*w*1.04,s[1]+.0+(.33-z)*.32+l*h*.78,z,((i*7+j*13)%10)*.5]);}return o.slice(0,40);}
+  if(kind==='freezer'){const nx=Math.floor(s[3]/(w*1.05)),nz=Math.floor(s[5]/(d*1.05)),ny=p.st||2;for(let l=0;l<ny;l++)for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)o.push([s[0]+(i-(nx-1)/2)*w*1.05,s[1]+l*h*1.02,(j-(nz-1)/2)*d*1.05,0]);return o.slice(0,40);}
+  const nx=Math.min(12,Math.floor(s[3]/(w*1.09))),nz=Math.min(3,Math.floor(s[5]/(d*1.05))),ny=Math.min(p.st||1,Math.floor(s[4]/h)),gx=Math.min(s[3]/nx,w*1.25);
+  for(let j=0;j<nz;j++)for(let l=0;l<ny;l++)for(let i=0;i<nx;i++)o.push([s[0]+(i-(nx-1)/2)*gx,s[1]+l*h,s[2]+s[5]/2-d*.52-j*d*1.05,0]);
+  return o.slice(0,40);
+}
+const CELLS={}; function cells(kind,j,id){const k=kind+j+id;return CELLS[k]||(CELLS[k]=slotCells(kind,FX[kind].s[j],id));}
+
+/* ---------- people ---------- */
+const SKIN=[0xf3cfb3,0xe6b48f,0xc98f66,0xa46b45,0x7a4a2e,0x5a3522],HAIR=[0x2a1a12,0x4b2e1c,0x7a4a24,0xb98a4a,0x1a1a1e,0x9b9b9b,0x8a3a1e],
+ TOPS=[0xb8433a,0x2f5f8a,0x3c7a57,0xe0a63a,0x6b4b86,0xd9d4c8,0x32383f,0xc9738a,0x4d8f93,0x8a5a3a],LEGS=[0x2b3a55,0x33363d,0x6b5b48,0x1f2430,0x55606b],HST=['short','long','bun','curly','bald','cap','bob'];
+const pickR=a=>a[Math.random()*a.length|0];
+function randLook(){return {s:pickR(SKIN),h:pickR(HAIR),t:pickR(TOPS),l:pickR(LEGS),st:pickR(HST),k:.94+Math.random()*.1,coat:Math.random()<.45,g:Math.random()<.2};}
+/* o: {ph:walk phase, sp:walk speed 0-1, reach:0-1, basket, look}. Feet at the current position, facing +z */
+function drawPerson(b,k,o){
+  if(o.far){ const a=Math.sin(o.ph||0)*.5*(o.sp||0); T.push().sc(k.k||1); for(const s of[-1,1]){T.push().tr(s*.088,.87,0).rx(-a*s);b.add('lsp',0,-.4,0,.17,.98,.19,k.l);T.pop();T.push().tr(s*.2,1.37,0).rz(s*.07).rx(a*s);b.add('lsp',0,-.27,0,.12,.66,.13,k.t);T.pop();} b.add('lsp',0,1.13,0,k.coat?.46:.42,.82,.3,k.t); b.add('lsp',0,1.63,.01,.19,.25,.21,k.s); if(k.st!=='bald')b.add('lsp',0,1.68,-.02,.22,.21,.23,k.tuque||(k.st==='cap'?k.hat||0x2f5f8a:k.h)); if(k.st==='long')b.add('lsp',0,1.54,-.07,.22,.36,.12,k.h); T.pop(); return; }
+  const w=o.sp||0,ph=o.ph||0,a=Math.sin(ph)*.52*w,bob=Math.abs(Math.cos(ph))*.022*w,br=Math.sin((o.t||0)*1.6)*.004;
+  T.push().sc(k.k||1); T.tr(0,bob-(o.sit?.4:0),0);
+  for(const s of [-1,1]){const f=a*s,kn=Math.max(0,Math.sin(ph*1+(s>0?0:PI)-.9))*.8*w; T.push().tr(s*.088,.87,0).rx(o.sit?-1.5:-f);b.add('cap',0,-.2,0,.155,.5,.165,k.l,{g:0});T.tr(0,-.41,0).rx(o.sit?1.45:kn);b.add('cap',0,-.19,0,.12,.47,.13,k.l,{g:0});b.add('box',0,-.415,.045,.095,.09,.25,k.shoe||0x2a2420,{b:.035,g:.4});T.pop();}
+  b.add('cap',0,.93,0,.33,.25,.215,k.l,{g:0});
+  const tw=k.coat?.40:.365; b.add('cap',0,1.16+br,0,tw,.60,k.coat?.27:.235,k.t,{g:0}); if(k.coat){b.add('box',0,.94,0,.36,.2,.24,k.t,{b:.05,g:.05});b.add('box',0,1.16,.128,.012,.42,.02,0xe8dfcf,{b:.002});} else b.add('box',0,.945,0,.335,.05,.225,0x2a2420,{b:.02});
+  if(k.apron){b.add('box',0,1.08,.112,.27,.52,.03,k.apron,{b:.012});b.add('box',0,.80,.10,.33,.26,.05,k.apron,{b:.02});}
+  for(const s of [-1,1]){const re=(o.reach&&s>0)?o.reach:0,car=o.carry?1:0; T.push().tr(s*(tw/2-.008),1.375,0).rz(s*.07).rx(car?-.75:re?-1.45*re:a*s*.95);b.add('cap',0,-.14,0,.105,.35,.115,k.t,{g:0});T.tr(0,-.28,0).rx(car?-.8:re?-.25:-.22-.25*w);b.add('cap',0,-.12,0,.084,.31,.09,k.coat?k.t:k.s,{g:.1});b.add('sph',0,-.285,0,.075,.105,.085,k.s,{g:.2});
+    if(o.basket&&s<0){T.rx(.3);b.add('box',0,-.42,0,.22,.15,.32,0xc93a2a,{b:.02,g:.4});b.add('box',0,-.33,0,.015,.05,.26,0x2a2420);}T.pop();}
+  b.add('cyl',0,1.47,0,.10,.12,.10,k.s);
+  T.push().tr(0,1.625,.012).rx(o.nod||0).ry(o.turn||0);
+  b.add('sph',0,.0,0,.19,.245,.215,k.s,{g:.22});b.add('sph',0,-.055,.014,.158,.135,.176,k.s,{g:.12});b.add('sph',0,-.012,.108,.032,.045,.04,k.s,{g:.25});
+  for(const s of [-1,1]){b.add('sph',s*.04,.017,.088,.033,.019,.024,0xfbfaf6,{g:.8});b.add('sph',s*.04,.017,.0975,.017,.017,.012,0x23180f,{g:1});b.add('cap',s*.04,.043,.096,.04,.007,.012,k.h);b.add('sph',s*.096,-.005,0,.022,.055,.035,k.s);if(k.g){for(const q of[-1,1]){b.add('box',s*.041,.017+q*.022,.106,.05,.005,.005,0x2a2420);b.add('box',s*.041+q*.024,.017,.106,.005,.045,.005,0x2a2420);}b.add('box',s*.012,.022,.108,.014,.005,.005,0x2a2420);}}
+  {const up=o.sad?-1:1;for(let i=-3;i<=3;i++){const q=i/3,y=-.074+q*q*.017*up+(o.sad?.012:0),x=q*.034;b.add('lsp',x,y,.1005-q*q*.0075,.0165,.0095,.011,0x8a3b36,{g:.25});}if(!o.sad){b.add('box',0,-.0665,.0985,.036,.0065,.008,0xfaf4ea,{b:.002,g:.4});}}
+  const H=k.h,G={g:.12}; switch(k.st){
+    case 'bald':break;
+    case 'cap':b.add('sph',0,.055,-.008,.215,.19,.24,k.hat||0x2f5f8a);b.add('box',0,.062,.125,.16,.014,.12,k.hat||0x2f5f8a,{b:.006});break;
+    case 'curly':for(let i=0;i<13;i++){const q=i*2.4,r=.035+.0052*i;const hy=.115-i*.0075,hz=-.022+Math.sin(q)*r;b.add('sph',Math.cos(q)*r*1.05,hz>.02?Math.max(hy,.092):hy,Math.min(hz,.045),.095,.09,.095,H);}break;
+    default:b.add('sph',0,.045,-.02,.212,.2,.226,H,G);b.add('sph',0,.09,.045,.17,.075,.12,H,G);
+      if(k.st==='long'){b.add('cap',0,-.09,-.07,.2,.32,.11,H,G);for(const s of[-1,1])b.add('cap',s*.092,-.07,-.01,.045,.24,.1,H,G);}
+      if(k.st==='bob'){b.add('sph',0,-.03,-.05,.23,.2,.17,H,G);for(const s of[-1,1])b.add('cap',s*.095,-.03,.0,.04,.17,.11,H,G);}
+      if(k.st==='buns')for(const s of[-1,1])b.add('sph',s*.085,.135,-.03,.1,.1,.1,H,G);
+      if(k.st==='bun')b.add('sph',0,.13,-.08,.11,.1,.11,H,G);
+  }
+  if(k.sh)hat(b,k.sh,k);
+  if(k.hood){b.add('sph',0,.02,-.035,.25,.27,.24,k.t);}
+  if(k.tuque){b.add('sph',0,.065,-.005,.222,.18,.24,k.tuque);b.add('sph',0,.165,-.005,.06,.06,.06,0xfff6e3);}
+  T.pop(); T.pop();
+}
+
+/* ---------- regulars: each has a favourite and a story told a bit at a time ---------- */
+const REG=[
+ {id:'rosa',n:'Rosa',job:'retired baker',fav:'bread',look:{s:0xe6b48f,h:0xb9b9b9,t:0x9a3b52,l:0x55606b,st:'bun',k:.93,coat:true,g:true},at:560,
+  s:["I ran the bakery on this corner for thirty-one years. Your shelf smells almost right.","My son says sell the old oven. I say an oven has a memory.","I baked last night. First time since I closed up. Burnt it. It was wonderful.","I'm teaching a class on Sundays now. Six students! They all shop here. I made sure of it."]},
+ {id:'dev',n:'Dev',job:'night-class student',fav:'chips',look:{s:0xa46b45,h:0x1a1a1e,t:0x2f5f8a,l:0x2b3a55,st:'curly',k:1.01},at:1010,
+  s:["Exam tomorrow. These chips are technically study supplies.","I failed it. By two marks. Don't tell my sister.","Retake is Friday. I've stopped eating chips at 2 a.m. Now it's midnight.","I PASSED. Eighty-one! I came straight here. You're the first person I told."]},
+ {id:'marcel',n:'Marcel',job:'bus driver, route 29',fav:'soup',look:{s:0x7a4a2e,h:0x2a1a12,t:0x32506b,l:0x1f2430,st:'cap',hat:0x24425c,k:1.04},at:750,
+  s:["Eleven minutes until my next run. Soup, please, and make it quick, my friend.","A little girl waves at my bus every morning. I honk twice. It's our whole thing.","She wasn't at the stop this week. I keep honking anyway.","She's back! Broken arm, bright green cast. She let me sign it. Soup's on me today."]},
+ {id:'june',n:'June',job:'nurse',fav:'milk',look:{s:0xf3cfb3,h:0x8a3a1e,t:0x4d8f93,l:0x4d8f93,st:'bob',k:.98},at:620,
+  s:["Fourteen-hour shift. If I fall asleep in the dairy aisle, just roll me out.","You remembered how I like my change. Nobody remembers things like that.","I got offered a day job. Regular hours. I don't know who I'd be with regular hours.","I took it. I've seen the sunset four days in a row. Did you know it does that daily?"]},
+ {id:'okafor',n:'Mrs. Okafor',job:'grade 3 teacher',fav:'apple',look:{s:0x5a3522,h:0x1a1a1e,t:0xe0a63a,l:0x3a2a40,st:'bun',k:.97,coat:true},at:960,
+  s:["Twenty-six children, one apple each. The mathematics is simple. The children are not.","We planted your apple seeds in paper cups. I haven't told them it takes eight years.","One sprouted. One! They named it Kevin.","Kevin's in the school garden now. The class wants you at the ribbon cutting. Wear something nice."]},
+ {id:'theo',n:'Theo',job:'painter',fav:'cereal',look:{s:0xe6b48f,h:0x7a4a24,t:0xd9d4c8,l:0x6b5b48,st:'long',k:1.02},at:860,
+  s:["I'm between paintings. Which is a job, if you say it confidently.","I sketched your window last night. The light in it, I mean. Don't get a big head.","A gallery wants three pieces. I only have one good one. It's your window.","It sold! The window sold! Somebody has your shop hanging over their sofa."]}
+];
+const NEED=[1,2,4,6]; // hearts needed for each part of a story
+
+const EVENTS={
+  calm:{n:'A normal day',d:'Steady foot traffic.'},
+  snow:{n:'Snowstorm',d:'Everyone wants bread, milk and soup. Trucks are slow.',hot:['bread','milk','soup'],mul:1.15,ship:2.2},
+  payday:{n:'Payday Friday',d:'A big crowd with full wallets.',mul:1.55,tol:.12},
+  inspect:{n:'Health inspector',d:'Keep the floor clean and leave no spoiled food out.'},
+  breakdown:{n:'Old wiring',d:'A fridge may quit. Fix it fast or the food spoils.'},
+  viral:{n:'Going viral',d:'One product is suddenly all over everyone\'s phone.',mul:1.2},
+  sale:{n:'Supplier sale',d:'Order prices are down 25% today.',cost:.75}
+};
+const GOALS=[
+  {t:'Sell 25 items',f:s=>s.st.sold,n:25,r:4000},{t:'Serve 20 customers',f:s=>s.st.served,n:20,r:3000},{t:'Unlock a regular\'s first story',f:s=>Object.values(s.reg).filter(v=>v>=1).length,n:1,r:4000},
+  {t:'Finish a day with 4 stars',f:s=>s.st.best4,n:1,r:6000},{t:'Buy a new shelf, fridge or stand',f:s=>Object.values(s.fx).reduce((a,b)=>a+b,0)-4,n:1,r:5000},{t:'Find 3 glowmites around town',f:s=>(s.gm||[]).length,n:3,r:5000},{t:'Pin up all 5 flyers in one day',f:s=>s.st.fly||0,n:5,r:5000},{t:'Give perfect change 10 times',f:s=>s.st.change,n:10,r:5000},
+  {t:'Reach store level 3',f:s=>s.lv,n:3,r:8000},{t:'Earn $500 in one day',f:s=>s.st.bestDay/100|0,n:500,r:10000},{t:'Hire your first helper',f:s=>(s.up.cashier?1:0)+(s.up.clerk?1:0),n:1,r:8000},
+  {t:'Sell 300 items',f:s=>s.st.sold,n:300,r:12000},{t:'Hear a regular\'s whole story',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:1,r:15000},{t:'Earn $1,000 in one day',f:s=>s.st.bestDay/100|0,n:1000,r:20000},
+  {t:'Knock through to the shop next door',f:s=>s.up.expand?1:0,n:1,r:30000},{t:'Stock 14 different products',f:s=>s.st.kinds,n:14,r:25000},{t:'Sell 1,500 items',f:s=>s.st.sold,n:1500,r:50000},{t:'Finish all six regulars\' stories',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:6,r:100000}
+];
+const UPS=[
+  {id:'scanner',n:'Turbo scanner',d:'Each scan grabs two items at once.',c:30000,lv:2},
+  {id:'neon',n:'Neon sign',d:'Glows after dark and brings in 15% more people.',c:35000,lv:2},
+  {id:'cashier',n:'Hire a cashier',d:'Runs the checkout for you. $38 a day.',c:45000,lv:3,wage:3800},
+  {id:'led',n:'Energy-saver kit',d:'LED lights and better fridge seals. Cuts the power bill in half.',c:16000,lv:2},
+  {id:'boots',n:'Good sneakers',d:'You walk 25% faster.',c:20000,lv:3},
+  {id:'clerk',n:'Hire a stock clerk',d:'Puts deliveries away and keeps shelves full. $42 a day.',c:60000,lv:4,wage:4200},
+  {id:'back',n:'Back room',d:'Box racks and a walk-in cooler behind the shop. Boxes stay tidy and cold food keeps until its date. Adds a little to rent and power.',c:70000,lv:4},
+  {id:'plants',n:'Plants and pictures',d:'A cosier shop. Customers wait longer.',c:28000,lv:4},
+  {id:'expand',n:'Knock through next door',d:'Doubles the shop with room for more shelves.',c:180000,lv:6}
+];
+const PAINT=[{n:'Fresh green',w:0x9cc5a5,t:0xf4efe2},{n:'Butter',w:0xf0d48a,t:0xf8f3e6},{n:'Blueberry',w:0x7d9cc4,t:0xf1f3f3},{n:'Tomato',w:0xd98472,t:0xf8efe4},{n:'Glowmite',w:0xa9d64a,t:0xf3f5ea,secret:1}];
