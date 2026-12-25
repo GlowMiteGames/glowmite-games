@@ -2,6 +2,9 @@
 // placed first in <head>, before the game reads its save.
 (() => {
   const KEYS = { 'fresh-out': 'freshout_save_v1', 'bug-basher': 'spsg1', 'bug-basher-fps': 'bbfps1', 'wordleaf': 'wordleaf1', 'mochis-cozy-cafe': 'mochis-cozy-cafe-v1' };
+  // Moving to a new web address: put it in NEW, for example 'https://glowmitegames.com'. Empty means no move.
+  // Players who open OLD then have their saves uploaded and are sent to NEW with their save code. Keep OLD working.
+  const OLD = 'https://glowmite-games.glowmite.workers.dev', NEW = '';
   const META = 'glowmite_cloud', ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', EVERY = 90000;
   const game = document.currentScript && document.currentScript.dataset.game, KEY = game && KEYS[game];
   let ls; try { ls = window.localStorage; ls.getItem(META); } catch (e) { return; }
@@ -57,19 +60,20 @@
     const b = type === 'click' && e.target.closest && e.target.closest('button[data-v]');
     if (b && box.contains(b)) choose(b.dataset.v);
   }, true);
-  function ask(name, at) {
+  function question(title, text, a, b) {
     return new Promise(done => {
       const d = document.createElement('dialog');
       d.setAttribute('style', css + 'border:0;border-radius:18px;padding:26px;max-width:min(400px,calc(100vw - 32px));box-shadow:0 20px 70px #000c;user-select:none');
       const btn = `display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:99px;font:700 16px 'Space Grotesk',system-ui,sans-serif;cursor:pointer;touch-action:manipulation;`;
-      d.innerHTML = `<b style="font-size:21px;display:block;margin-bottom:8px"></b><p style="margin:0 0 8px;color:#b4bcae"></p><button data-v="cloud" style="${btn}background:#c6ff3d;color:#10150a">Use online save</button><button data-v="local" style="${btn}background:#2b3128;color:#eef1ea">Keep this device's save</button>`;
-      d.querySelector('b').textContent = 'Which ' + name + ' save?';
-      d.querySelector('p').textContent = 'Your online save is from ' + new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. This device has different progress. The one you don’t pick gets replaced.';
+      d.innerHTML = `<b style="font-size:21px;display:block;margin-bottom:8px"></b><p style="margin:0 0 8px;color:#b4bcae"></p>` + (a ? `<button data-v="${a[0]}" style="${btn}background:#c6ff3d;color:#10150a"></button><button data-v="${b[0]}" style="${btn}background:#2b3128;color:#eef1ea"></button>` : '');
+      d.querySelector('b').textContent = title; d.querySelector('p').textContent = text;
+      d.querySelectorAll('button').forEach((e, i) => { e.textContent = [a, b][i][1]; });
       d.addEventListener('cancel', e => e.preventDefault());
       choose = v => { choose = box = null; d.close(); d.remove(); done(v); };
       document.body.append(d); box = d; d.showModal();
     });
   }
+  const ask = (name, at) => question('Which ' + name + ' save?', 'Your online save is from ' + new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. This device has different progress. The one you don’t pick gets replaced.', ['cloud', 'Use online save'], ['local', 'Keep this device\'s save']);
   function toast(text) {
     const t = document.createElement('div'); t.setAttribute('role', 'status'); t.textContent = text;
     t.setAttribute('style', css + 'position:fixed;inset:auto auto max(18px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;border:0;padding:12px 20px;border-radius:14px;text-align:center;pointer-events:none;z-index:2147483647');
@@ -78,6 +82,48 @@
   }
   const ready = new Promise(r => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', r, { once: true }) : r());
   const recall = async () => { if (!code()) { const { code: c } = await call('me'); if (c && !code()) edit(m => { m.code = c; }); } return code(); };
+
+  const NAMES = { 'fresh-out': 'Fresh Out', 'bug-basher': 'Bug Basher', 'bug-basher-fps': 'Bug Basher FPS', 'wordleaf': 'Wordleaf', 'mochis-cozy-cafe': 'Mochi’s Cozy Café' };
+  const adopt = c => { if (c !== code()) edit(m => { m.code = c; m.g = {}; m.told = 1; }); };
+
+  // On the old address: upload anything that isn't online yet, then go to the new one. If that fails, stay and play here.
+  async function move() {
+    await ready;
+    question('We’ve moved!', 'Taking your progress to our new address…');
+    const close = choose;
+    try {
+      const late = new Promise((_, no) => setTimeout(() => no(Error('slow')), 12000));
+      const sync = async () => {
+        const c = await recall();
+        const saves = c ? (await call('saves', c)).saves : {}, asks = [];
+        for (const g in KEYS) {
+          const local = get(KEYS[g]), what = compare(g, local, saves[g]);
+          if (what === 'push' && await upload(g, local) !== 'ok') throw Error('conflict');
+          if (what === 'ask') asks.push(g);
+        }
+        return [asks, saves];
+      };
+      const [asks, saves] = await Promise.race([sync(), late]);
+      if (asks.length) {
+        close();
+        for (const g of asks) if (await ask(NAMES[g], saves[g].at) === 'cloud') { if (!pull(g, saves[g])) throw Error('full'); } else await upload(g, get(KEYS[g]), true);
+      }
+      location.replace(NEW + location.pathname + location.search + (code() ? '#glow=' + code() : ''));
+      return true;
+    } catch (e) { if (choose === close) close(); return false; }
+  }
+  // On the new address: pick up the save code the old one sent. A code from anywhere else needs the player's yes.
+  let arrive = null;
+  if (NEW && location.origin === NEW) {
+    const m = /^#glow=([\w-]+)$/.exec(location.hash), c = m && clean(m[1]);
+    if (m) history.replaceState(null, '', location.pathname + location.search);
+    if (c && c !== code()) {
+      let from = ''; try { from = new URL(document.referrer).origin; } catch (e) {}
+      if (from === OLD) adopt(c);
+      else arrive = ready.then(() => question('Load your saves?', 'This link carries a GlowMite save code. Only say yes if you came from our old address.', ['yes', 'Load my saves'], ['no', 'No thanks'])).then(v => { if (v === 'yes') adopt(c); });
+    }
+  }
+  const moving = NEW && location.origin === OLD ? move() : null;
 
   if (KEY) {
     const start = Date.now(), before = get(KEY);
@@ -108,6 +154,8 @@
     const take = cloud => { locked = true; if (pull(game, cloud)) location.reload(); else locked = false; };
     (async () => {
       try {
+        if (moving && await moving) return;
+        if (arrive) await arrive;
         const c = await recall();
         if (c) {
           const { save } = await call('save/' + game, c);
@@ -134,6 +182,7 @@
   }
 
   window.GlowCloud = {
+    arrive,
     code, recall, clean,
     async link(input, names) {
       const c = clean(input); if (!c) return 'format';

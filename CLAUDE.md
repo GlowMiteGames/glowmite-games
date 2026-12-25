@@ -10,3 +10,8 @@ When replacing a game with a new version:
 
 New game: add its folder to `KEYS` in cloud.js, `GAMES` in worker/index.js, and the homepage list and names.
 Never rename or remove the `SaveBox` class or its migration in wrangler.jsonc: that deletes every player's saves.
+
+Moving to a new web address (players keep their progress):
+1. Add the new domain to this same Worker in Cloudflare. Never make a new project, and keep the workers.dev address on.
+2. Check that the new address opens the site, then set `NEW` in cloud.js to it, with https:// and no slash at the end.
+3. Push. The old address then uploads each player's saves and sends them on with their save code.
