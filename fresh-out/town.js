@@ -149,7 +149,7 @@ function drawTown(b){ const nt=R.env.night>.35,cx=R.cam.x,cz=R.cam.z,L=S.gm||[],
 function busRiders(){ if(S.busAd>=S.day&&S.phase==='open'&&S.t<1180&&people.filter(c=>c.st!=='out').length<9+S.lv){const c=spawn();c.x=BUSX+rnd(-1,1);c.z=6.7;go(c,-3.3,5.6);if(Math.random()<.5)say(c,pickR(['Saw you on the bus!','So this is the place.','That ad made me hungry.']),3);} }
 const BUSCOST=6000;
 const flyers=()=>S.fly&&S.fly.d===S.day?S.fly.l.length:0;
-const buzz=()=>(1+.04*flyers())*(S.ad>=S.day?1.2:1)*(S.busAd>=S.day?1.05:1)*(1+charm()*.01)*(1+lu('club')*.04)*shareMul()*(rival()&&S.rv.tac==='stamps'?1.1:1)*(peak()?1.12:1);
+const buzz=()=>(S.d.boost?1.25:1)*(1+.04*flyers())*(S.ad>=S.day?1.2:1)*(S.busAd>=S.day?1.05:1)*(1+charm()*.01)*(1+lu('club')*.04)*shareMul()*(rival()&&S.rv.tac==='stamps'?1.1:1)*(peak()?1.12:1);
 function marketDeal(){ if(!S.mk||S.mk.d!==S.day){const o=unlocked().filter(p=>S.fx[PR[p].k]&&PR[p].k!=='freezer');S.mk={d:S.day,p:pickR(o),left:2};} return S.mk; }
 const dealCost=p=>Math.round(PR[p].cost*PR[p].box*.62/25)*25;
 function townTargets(t){ if(rival())t([MOE[0]-1.4,.3,21.6,MOE[0]+1.4,2.4,22.3],3.300,{k:'moe'}); NOTICE.forEach((n,i)=>t([n[0]-.6,.5,n[1]-.2,n[0]+.6,1.9,n[1]+.2],3.2,{k:'flyer',i}));t([BUSX-2.3,.3,7.1,BUSX+1.8,2.9,8.1],3.2,{k:'bus'});t([STALL[0]-1.4,0,STALL[1]-.9,STALL[0]+1.4,2,STALL[1]+.7],3.3,{k:'stall'});t([BOARD[0]-.5,.4,BOARD[1]-.3,BOARD[0]+.5,2,BOARD[1]+.3],3.3,{k:'ad'});t([CAFE[0]-1.500,.5,4.6,CAFE[0]+1.5,2.2,5.15],3.3,{k:'cafe'}); }
