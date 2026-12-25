@@ -35,12 +35,14 @@ footer{color:#949c8e;padding-bottom:44px;font-size:15px}
 .cloud output{display:block;font-weight:600;font-size:21px;margin-bottom:14px;overflow-wrap:anywhere}.cloud label{display:block;margin-bottom:8px}
 .cloud input{flex:1 1 220px;min-width:0;min-height:48px;border:1px solid #596252;border-radius:12px;background:#0a0b0a;color:#eef1ea;padding:0 14px;font:500 17px 'Space Grotesk',system-ui,sans-serif;text-transform:uppercase}
 .cloud input::placeholder{color:#949c8e}#msg{margin:12px 0 0;min-height:1.5em}[hidden]{display:none!important}
+#ad{margin:-24px 0 48px;text-align:center;overflow:hidden}#ad p{color:#949c8e;font-size:14px;margin-bottom:8px}#adslot{width:100%;display:flex;justify-content:center}
 @media(max-width:720px){.cloud{grid-template-columns:1fr;padding:22px}}
 </style></head><body>
 <header class="w"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M92 36A40 40 0 1 0 100 64L82 64" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle class="dot" cx="60" cy="62" r="11" fill="#c6ff3d"/></svg><span class="name">Glow<b>Mite</b> Games</span><nav><a class="i" href="#saves">Saves</a><a class="i" href="https://glowmite-games.itch.io">itch.io</a></nav></header>
 <main class="w"><h1>Games that glow</h1><p class="sub">Free to play in your browser on phone, tablet or computer. Nothing to download.</p>
 <a class="feat" href="fresh-out/"><img src="img/fresh-out.jpg" alt="" width="1400" height="730"><div class="t"><p class="k">Shop simulator</p><h2>Fresh Out</h2><p>Run your own corner grocery. Stock the shelves, work the till and take on the rival store across town.</p><span class="play">Play</span></div></a>
 <ul class="grid"><li><a class="card" href="bug-basher-fps/"><img src="img/bug-basher-fps.jpg" alt="" width="960" height="540"><div class="t"><p class="k">First-person shooter</p><h3>Bug Basher FPS</h3><p>Hold off waves of bugs across six maps, and watch your back.</p><span class="play">Play</span></div></a></li><li><a class="card" href="bug-basher/"><img src="img/bug-basher.svg" alt="" width="960" height="540"><div class="t"><p class="k">Wave survival</p><h3>Bug Basher</h3><p>Top-down bug blasting with bosses, turrets and a shop full of upgrades.</p><span class="play">Play</span></div></a></li><li><a class="card" href="mochis-cozy-cafe/"><img src="img/mochi.jpg" alt="" width="960" height="540"><div class="t"><p class="k">Café tycoon</p><h3>Mochi’s Cozy Café</h3><p>Brew drinks, serve customers and grow a little café with Mochi.</p><span class="play">Play</span></div></a></li><li><a class="card" href="wordleaf/"><img src="img/wordleaf.jpg" alt="" width="960" height="540"><div class="t"><p class="k">Word puzzle</p><h3>Wordleaf</h3><p>Find the hidden words in calm, themed rounds, with a new daily puzzle.</p><span class="play">Play</span></div></a></li></ul>
+<section id="ad" hidden aria-label="Advertisement"><p>Advertisement</p><div id="adslot"></div></section>
 <section class="cloud" id="saves"><h2>Your saves</h2>
 <div><p id="about">Your games save online by themselves. Start playing and your save code will show up here.</p><output id="code" hidden></output><div class="row" id="acts" hidden><button id="show">Show my code</button><button id="copy">Copy code</button></div></div>
 <form id="f"><label for="in">Playing on a new device? Enter your save code.</label><div class="row"><input id="in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GLOW-XXXX-XXXX-XXXX"><button class="go" id="go">Load my saves</button></div><p id="msg" role="status"></p></form>
@@ -58,4 +60,5 @@ try{const r=await C.link($('in').value,N);m.textContent=r==='ok'?'Your saves are
 catch(x){m.textContent='Couldn’t load your saves right now. Check your connection and try again.'}
 $('go').disabled=false;draw()};
 draw();C.recall().then(draw).catch(()=>{});if(C.arrive)C.arrive.then(draw);addEventListener('pageshow',draw)})();
-</script></body></html>
+</script>
+<script src="ads.js"></script><script>if(window.GlowAds&&GlowAds.banner)GlowAds.banner(document.getElementById('ad'),document.getElementById('adslot'))</script></body></html>

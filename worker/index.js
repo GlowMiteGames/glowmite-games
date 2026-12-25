@@ -3,6 +3,9 @@ const GAMES = ['fresh-out', 'bug-basher', 'bug-basher-fps', 'wordleaf', 'mochis-
 const CODE = /^GLOW(-[2-9A-HJKMNP-Z]{4}){3}$/;
 const MAX = 512 * 1024, DAY = 864e5, BACKUPS = 5;
 
+// Ads need a cookie choice first in these places, so ads.js stays off there: the EEA, the UK and Switzerland. XX and T1 mean unknown.
+const ASK_FIRST = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH XX T1'.split(' '));
+
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
 // Set by the server so it outlives Safari's clean-up of browser saves.
@@ -19,6 +22,7 @@ export default {
         const m = /(?:^|;\s*)glow_code=([^;]+)/.exec(req.headers.get('cookie') || '');
         return json({ code: m && CODE.test(m[1]) ? m[1] : null });
       }
+      if (url.pathname === '/api/ads' && req.method === 'GET') return json({ ok: !!req.cf?.country && !ASK_FIRST.has(req.cf.country) });
       const code = req.headers.get('x-save-code') || '';
       if (!CODE.test(code)) return json({ error: 'code' }, 400);
       const box = env.SAVES.get(env.SAVES.idFromName(code));

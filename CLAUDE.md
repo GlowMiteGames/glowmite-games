@@ -18,4 +18,4 @@ Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `
 - wordleaf: one free hint when out of hints, a break ad after every fourth round from round 6.
 - mochis-cozy-cafe: double the away money or the daily bonus, once per visit. No break ads.
 
-Ads: ads.js holds the AdSense ID and stays off until `LIVE` is true. Only turn it on after Google approves the site and H5 Games Ads. Keep /ads.txt and /privacy.
+Ads: ads.js runs all ads. `FOR_PLAYERS` is 'off' until the owner says otherwise. Use 'google' only after Google approves the site and H5 Games Ads, and never two ad companies at once. `?adtest=1` shows Playgama ads on one browser only, for testing. /api/ads keeps ads off in the EEA, UK and Switzerland until the site has a cookie choice (CMP). Keep /ads.txt (one line per ad company) and /privacy.

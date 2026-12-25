@@ -1,31 +1,107 @@
-// GlowMite video ads (Google H5 Games Ads). The ID is set, but no Google ad code loads until LIVE is true.
-// Set LIVE to true only after Google has approved both the site and H5 Games Ads. /ads.txt holds the same ID.
+// GlowMite ads, for every game and the homepage banner. Games only use window.GlowAds, so the ad company can change here.
+//
+// FOR_PLAYERS: 'off', 'playgama' or 'google'. Change it only when the owner says so.
+//   google: only after Google approves the site and H5 Games Ads. Never run both at once.
+// Private test: open the site with ?adtest=1 to see Playgama ads on that one browser only. ?adtest=0 stops it.
 (() => {
-  const CLIENT = 'ca-pub-5205783319391559', LIVE = false;
-  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), id = LIVE ? CLIENT : local && window.__adTest;
-  if (!id) return;
-  window.adsbygoogle = window.adsbygoogle || [];
-  const send = o => window.adsbygoogle.push(o);
-  const s = document.createElement('script');
-  s.async = true; s.crossOrigin = 'anonymous'; s.dataset.adFrequencyHint = '120s';
-  if (local) s.dataset.adbreakTest = 'on';
-  s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + id;
-  let up = false; s.onload = () => { up = true; };
-  document.head.append(s);
-  send({ preloadAdBreaks: 'on', sound: 'on' });
-  window.GlowAds = {
-    // The offer is only shown when an ad is really ready. The reward only comes after the whole ad.
-    reward(name, o) {
-      if (!up) return;
-      send({ type: 'reward', name, beforeAd: () => o.mute(true), afterAd: () => o.mute(false), beforeReward: show => o.offer(show), adDismissed() {}, adViewed: () => o.done() });
-    },
-    // done always runs once, with or without an ad, so a blocked ad can never stop the game.
-    pause(name, o) {
-      let over = false, showing = false;
-      const end = () => { if (!over) { over = true; o.done(); } };
-      if (!up) return void setTimeout(end);
-      setTimeout(() => { if (!showing) end(); }, 2500);
-      send({ type: 'next', name, beforeAd() { showing = true; o.mute(true); }, afterAd: () => o.mute(false), adBreakDone: end });
+  const FOR_PLAYERS = 'off';
+  const PLAYGAMA = 'p_23d4a29c-1bb0-4cd5-ba20-2ab6e4fe6c09', GOOGLE = 'ca-pub-5205783319391559';
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  let use = FOR_PLAYERS;
+  try {
+    const q = new URLSearchParams(location.search).get('adtest');
+    if (q === '1') localStorage.setItem('glow_adtest', '1'); else if (q === '0') localStorage.removeItem('glow_adtest');
+    if (localStorage.getItem('glow_adtest') === '1') use = 'playgama';
+  } catch (e) {}
+  if (local && window.__adTest) use = 'google';
+  if (use === 'playgama') playgama(); else if (use === 'google') google();
+
+  function playgama() {
+    let up = false, busy = false, last = 0;
+    const GAP = 120000;   // at least two minutes between break ads
+    // Europe and the UK need a cookie choice first, so the server says no there and no ad code loads.
+    fetch('/api/ads').then(r => r.json()).then(r => {
+      if (!r.ok) return;
+      const s = document.createElement('script');
+      s.async = true; s.src = 'https://playgama.com/ads/v0.3.js?clid=' + PLAYGAMA;
+      (window.pgAdsCallbacks = window.pgAdsCallbacks || []).push(async () => {
+        try { await window.pgAds.init({ gameId: location.pathname.split('/')[1] || 'home' }); up = true; dispatchEvent(new Event('glowads')); } catch (e) {}
+      });
+      document.head.append(s);
+    }).catch(() => {});
+
+    const note = (text, ms) => {
+      const d = document.createElement('div'); d.setAttribute('role', 'status'); d.dataset.adnote = '';
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147480000;display:grid;place-items:center;background:rgba(10,11,10,.78);color:#fff;font:600 20px/1.4 system-ui,sans-serif;text-align:center;padding:24px';
+      d.textContent = text; (document.fullscreenElement || document.body).append(d);
+      if (ms) setTimeout(() => d.remove(), ms); return d;
+    };
+    // Calls end exactly once with true (watched to the reward) or false, whatever the ad does.
+    async function run(type, mute, end) {
+      busy = true; let over = false, shown = false, won = false, t = 0;
+      const cover = note('Loading ad…');
+      const fin = () => { if (over) return; over = true; clearTimeout(t); cover.remove(); if (shown) mute(false); busy = false; end(won, shown); };
+      const limit = ms => { clearTimeout(t); t = setTimeout(fin, ms); };
+      limit(7000);
+      try {
+        const ad = await window.pgAds.requestOutOfPageAd(type);
+        if (over) return;
+        const show = () => { if (over || shown) return; shown = true; mute(true); limit(8000); try { ad.show(); } catch (e) { fin(); } };
+        ad.addEventListener('ready', show);
+        ad.addEventListener('rendered', () => { if (!over) { cover.remove(); limit(180000); } });
+        ad.addEventListener('rewarded', () => { won = true; });
+        ad.addEventListener('closed', fin); ad.addEventListener('empty', fin);
+        if (ad.state === 'ready') show(); else if (ad.state === 'empty') fin();
+      } catch (e) { fin(); }
     }
-  };
+    window.GlowAds = {
+      // The player chooses to watch. The reward only comes after the ad says it was earned.
+      reward(name, o) {
+        if (!up) return;
+        const ask = () => o.offer(() => { if (busy) return; run('rewarded', o.mute, (won, shown) => { if (won) { last = Date.now(); o.done(); } else if (!shown) { note('No ad is ready right now. Try again later.', 1800); } }); });
+        setTimeout(ask);
+      },
+      // done always runs once, with or without an ad, so a blocked ad can never stop the game.
+      pause(name, o) {
+        if (!up || busy || Date.now() - last < GAP) return void setTimeout(o.done);
+        run('interstitial', o.mute, (won, shown) => { if (shown) last = Date.now(); o.done(); });
+      },
+      // The one homepage banner. The whole box stays hidden unless an ad really shows.
+      banner(box, slot) {
+        const go = async () => { try {
+          box.hidden = false; const wide = slot.clientWidth >= 728; slot.style.minHeight = wide ? '90px' : '250px';
+          const ad = await window.pgAds.requestPageAd({ el: slot.id, type: 'banner_1', sizes: wide ? [[728, 90]] : slot.clientWidth >= 336 ? [[336, 280], [300, 250]] : [[300, 250]] });
+          ad.addEventListener('empty', () => { box.hidden = true; }); if (ad.state === 'empty') box.hidden = true;
+        } catch (e) { box.hidden = true; } };
+        if (up) go(); else addEventListener('glowads', go, { once: true });
+      }
+    };
+  }
+
+  // Google H5 Games Ads. /ads.txt holds the same ID.
+  function google() {
+    window.adsbygoogle = window.adsbygoogle || [];
+    const send = o => window.adsbygoogle.push(o);
+    const s = document.createElement('script');
+    s.async = true; s.crossOrigin = 'anonymous'; s.dataset.adFrequencyHint = '120s';
+    if (local) s.dataset.adbreakTest = 'on';
+    s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + (local ? window.__adTest : GOOGLE);
+    let up = false; s.onload = () => { up = true; };
+    document.head.append(s);
+    send({ preloadAdBreaks: 'on', sound: 'on' });
+    window.GlowAds = {
+      // The offer is only shown when an ad is really ready. The reward only comes after the whole ad.
+      reward(name, o) {
+        if (!up) return;
+        send({ type: 'reward', name, beforeAd: () => o.mute(true), afterAd: () => o.mute(false), beforeReward: show => o.offer(show), adDismissed() {}, adViewed: () => o.done() });
+      },
+      pause(name, o) {
+        let over = false, showing = false;
+        const end = () => { if (!over) { over = true; o.done(); } };
+        if (!up) return void setTimeout(end);
+        setTimeout(() => { if (!showing) end(); }, 2500);
+        send({ type: 'next', name, beforeAd() { showing = true; o.mute(true); }, afterAd: () => o.mute(false), adBreakDone: end });
+      }
+    };
+  }
 })();
