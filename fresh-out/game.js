@@ -9,7 +9,7 @@ let people=[],Q=[],CO=null,truck=null,orders=[],staff={},clock=0,playing=false,p
 
 function newDayStats(){return {rev:0,orders:0,waste:0,wasteN:0,tips:0,served:0,lost:0,sold:0,other:0,miss:{},dear:{},stars:[]};}
 function newGame(){
-  const s={v:1,day:1,cash:25000,lv:1,xp:0,rating:3.6,phase:'prep',t:480,fx:{shelf:2,fridge:1,produce:1,freezer:0},sl:{},boxes:[],price:{},cm:{},up:{},paint:0,reg:{},name:'Fresh Out',style:{sign:0,floor:0,trim:0,ad:0,slog:0},own:{sign:[0],floor:[0],wall:[0],trim:[0],ad:[0]},pos:{},bk:0,sea:{},book:{},tr:{},aw:{},lu:{},card:{n:0,d:''},dy:null,wk:null,rv:null,goal:0,gv:3,store:[],ph:null,sp:null,spills:[],broken:null,
+  const s={v:1,day:1,cash:25000,lv:1,xp:0,rating:3.6,phase:'prep',t:480,fx:{shelf:2,fridge:1,produce:1,freezer:0},sl:{},boxes:[],price:{},cm:{},up:{},paint:0,reg:{},name:'Fresh Out',style:{sign:0,floor:0,trim:0,ad:0,slog:0},own:{sign:[0],floor:[0],wall:[0],trim:[0],ad:[0]},pos:{},bk:0,sea:{},book:{},tr:{},aw:{},lu:{},card:{n:0,d:''},dy:null,wk:null,rv:null,goal:0,gv:3,store:[],ph:null,sp:null,fd:0,spills:[],broken:null,
     st:{sold:0,served:0,change:0,best4:0,bestDay:0,kinds:0},ev:'calm',evp:null,next:'payday',nextp:null,regs:[{id:'rosa',at:570}],d:newDayStats(),tut:0};
   for(const p of PID){s.price[p]=PR[p].mkt;s.cm[p]=1;}
   ['bread','cereal','milk','apple','soup'].forEach((p,i)=>s.boxes.push({p,n:PR[p].box,exp:1+PR[p].life,x:-1.7+(i%3)*.62,y:i>2?.345:0,z:6.05,r:rnd(-.08,.08),warm:0}));
@@ -132,7 +132,8 @@ function upCO(dt){ if(!CO)return; for(const i of CO.items){i.in=Math.min(1,i.in+
   if(staff.cashier&&!P.reg){CO.t+=dt;if(CO.ph==='scan'&&CO.t>.75-lu('train')*.09){CO.t=0;scan();staff.cashier.reach=1;}else if(CO.ph==='pay'&&CO.t>1.3){CO.cash=false;completeSale();}} }
 
 /* ---------- deliveries ---------- */
-function placeOrder(cart){ let c=500,n=0; for(const p in cart){if(cart[p]>0){c+=cart[p]*costOf(p)*PR[p].box;n+=cart[p];}} if(!n||c>S.cash)return false; S.cash-=c;S.d.orders+=c; const w=7*(EVENTS[S.ev].ship||1); for(const p in cart)for(let i=0;i<cart[p];i++)orders.push({p,n:1,t:w}); Snd.order(); UI.toast('Order in. The truck is on its way','good'); if(S.tut===4)S.tut=5; save(); return true; }
+const shipFee=()=>S.fd?0:500;
+function placeOrder(cart){ let c=shipFee(),n=0; for(const p in cart){if(cart[p]>0){c+=cart[p]*costOf(p)*PR[p].box;n+=cart[p];}} if(!n||c>S.cash)return false; S.fd=0; S.cash-=c;S.d.orders+=c; const w=7*(EVENTS[S.ev].ship||1); for(const p in cart)for(let i=0;i<cart[p];i++)orders.push({p,n:1,t:w}); Snd.order(); UI.toast('Order in. The truck is on its way','good'); if(S.tut===4)S.tut=5; save(); return true; }
 function dropSpot(){ for(let l=0;l<4;l++)for(let r=0;r<2;r++)for(let i=0;i<5;i++){const x=-1.75+i*.62,z=6.05+r*.6,y=l*.345;if(!S.boxes.some(b=>Math.abs(b.x-x)<.42&&Math.abs(b.z-z)<.32&&Math.abs(b.y-y)<.2))return[x,y,z];} return [rnd(0,3),0,rnd(6,7.2)]; }
 function upTruck(dt){ if(!truck){ if(orders.length){orders.forEach(o=>o.t-=dt);if(orders.some(o=>o.t<=0))truck={x:40,z:12.1,st:0,t:0};} return; }
   if(truck.st===0){const d=truck.x-.2;truck.x-=Math.min(11,1+d*1.3)*dt;truck.z=lerp(9.55,12.1,clamp((d-2)/9,0,1));if(d<.15){truck.st=1;truck.t=.7;Snd.brake();}} else if(truck.st===1){truck.t-=dt;if(truck.t<0){const o=orders.shift();if(o){const [x,y,z]=dropSpot();S.boxes.push({p:o.p,n:PR[o.p].box,exp:S.day+PR[o.p].life,x,y,z,r:rnd(-.06,.06),warm:0});Snd.thud();dirty=true;truck.t=.22;}else{truck.st=2;truck.v=0;UI.toast('Delivery is outside your door','good');save();}}} else {truck.v=Math.min(10,truck.v+dt*5);truck.x-=truck.v*dt;truck.z=lerp(9.55,12.1,clamp((-truck.x-1)/7,0,1));if(truck.x<-60)truck=null;} }
