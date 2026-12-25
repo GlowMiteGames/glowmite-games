@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><script src="../cloud.js" data-game="wordleaf"></script>
+<meta charset="utf-8"><script src="../cloud.js" data-game="wordleaf"></script><script src="../ads.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wordleaf</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22rotate%28-7%2030%2040%29%22%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%2213%22%20fill%3D%22%233d6b4b%22/%3E%3Ctext%20x%3D%2229%22%20y%3D%2251%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2231%22%20fill%3D%22%23fffdf7%22%3EW%3C/text%3E%3C/g%3E%3Cpath%20d%3D%22M45%2019c1.5-5%204-8.5%208-11%22%20stroke%3D%22%233d6b4b%22%20stroke-width%3D%222.8%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M52%209c2.5-5.5%207.5-7.5%2011-7-.5%205-5%209.5-11%207z%22%20fill%3D%22%238fbf8a%22/%3E%3Cpath%20d%3D%22M49%2013c-4.5-2.5-6-7-5.5-10%204.5.5%207.5%205%205.5%2010z%22%20fill%3D%22%23d9744a%22/%3E%3C/svg%3E">
@@ -390,7 +390,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
   </div>
   <div class="acts">
     <button class="btn" id="bRestart">Start fresh</button>
-    <button class="btn pri" id="bHint" aria-haspopup="true" aria-expanded="false">Hints · <span id="hintN">3</span></button><div class="hmenu" id="hmenu"><button id="hFree"><b>Circle a first letter</b><small id="hFreeS"></small></button><button id="hReveal"><b>Reveal a whole word</b><small id="hRevS">5 leaves</small></button></div>
+    <button class="btn pri" id="bHint" aria-haspopup="true" aria-expanded="false">Hints · <span id="hintN">3</span></button><div class="hmenu" id="hmenu"><button id="hFree"><b>Circle a first letter</b><small id="hFreeS"></small></button><button id="hReveal"><b>Reveal a whole word</b><small id="hRevS">5 leaves</small></button><button id="hAd" hidden><b>Watch an ad</b><small>Get 1 free hint</small></button></div>
   </div>
 </section>
 
@@ -755,7 +755,7 @@ function renderWords(){
  $('cnt').textContent=G.found.length+' / '+G.words.length;$('bar').style.width=(G.found.length/G.words.length*100)+'%';
  const nb=G.bonus.length;$('sec').textContent=nb?(G.bfound.length===nb?`All ${nb} secret words found!`:`${nb-G.bfound.length} secret word${nb-G.bfound.length>1?'s':''} hidden`):'';
  $('sec').hidden=!nb;
- $('hintN').textContent=S.hints;$('bHint').disabled=!S.hints||G.over;
+ $('hintN').textContent=S.hints;$('bHint').disabled=G.over;
 }
 function line(p,col,w,pat){const a=p[0],b=p[p.length-1],xy=`x1="${a[1]+.5}" y1="${a[0]+.5}" x2="${b[1]+.5}" y2="${b[0]+.5}" stroke-linecap="round"`;
  if(!S.cb||pat==null)return`<line ${xy} stroke="${col}" stroke-width="${w}" opacity=".55"/>`;
@@ -784,7 +784,7 @@ function side(){
 }
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function clock(){$('clock').textContent=S.timer?fmt(G.elapsed):''}
-setInterval(()=>{if(G&&!G.over&&!document.hidden&&!document.querySelector('.sheet.open')&&$('start').hidden){G.elapsed++;S.prog.elapsed=G.elapsed;if(S.timer)clock();if(G.elapsed%5===0)save()}},1000);
+setInterval(()=>{if(G&&!G.over&&!adOn&&!document.hidden&&!document.querySelector('.sheet.open')&&$('start').hidden){G.elapsed++;S.prog.elapsed=G.elapsed;if(S.timer)clock();if(G.elapsed%5===0)save()}},1000);
 
 // input
 function cellAt(e){const r=$('grid').getBoundingClientRect(),pad=r.width*.02,w=(r.width-pad*2)/G.size;
@@ -851,8 +851,9 @@ function foundWord(w,p,revealed){
 }
 function shake(){gr.animate?.([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:220})}
 
+let adOn=0,adBusy=0,adRounds=0;const adMute=on=>{adOn=on?1:0;try{if(AC)on?AC.suspend():AC.resume()}catch(e){}};
 function finish(){
- G.over=true;const l=G.hintsUsed===0?3:G.hintsUsed===1?2:1,myst=G.mystOK&&S.myst;let msg='',earned=0,post=null;
+ G.over=true;adRounds++;const l=G.hintsUsed===0?3:G.hintsUsed===1?2:1,myst=G.mystOK&&S.myst;let msg='',earned=0,post=null;
  bump('rounds');if(!G.hintsUsed)bump('perfect');if(G.elapsed<90)bump('quick');if(myst){bump('mystery');earned++}
  if(G.daily){const t=today(),y=new Date();y.setDate(y.getDate()-1);
   if(S.daily.last!==t){S.daily.streak=S.daily.last===dstr(y)?S.daily.streak+1:1;S.daily.last=t;S.hints++;bump('daily');earned+=l}
@@ -875,7 +876,7 @@ function finish(){
  $('dShare').hidden=!sp;
  setTimeout(()=>{$('done').classList.add('show');burst();sfx('win');checkAwards()},500);
  renderWords();side();
- if(S.auto&&!sp&&!lastMain&&!post)setTimeout(()=>{if(G.over&&$('done').classList.contains('show'))next()},3200);
+ if(S.auto&&!sp&&!lastMain&&!post)setTimeout(()=>{if(G.over&&!adBusy&&$('done').classList.contains('show'))next()},3200);
 }
 function next(){if(G.daily||G.weekly)start(nextOpen());else if(G.id>=WIN)start(G.id<WIN+9?G.id+1:nextOpen());else if(G.id===MAIN-1)start('daily');else start(G.id+1)}
 function nextOpen(){for(let i=0;i<MAIN;i++)if(!S.done[i])return i;return Math.min(S.cur,MAIN-1)}
@@ -885,7 +886,14 @@ function closeHints(){$('hmenu').classList.remove('open');$('bHint').setAttribut
 $('bHint').onclick=e=>{e.stopPropagation();if(G.over)return;const m=$('hmenu'),open=!m.classList.contains('open');
  $('hFree').disabled=!S.hints;$('hFreeS').textContent=S.hints?`Free · ${S.hints} hint${S.hints>1?'s':''} left`:'No hints left. Finish rounds to earn more';
  $('hReveal').disabled=S.wal<5;$('hRevS').textContent=S.wal<5?`5 leaves · you have ${S.wal}`:`5 leaves · you have ${S.wal}`;
- m.classList.toggle('open',open);$('bHint').setAttribute('aria-expanded',open);sfx('tick')};
+ m.classList.toggle('open',open);$('bHint').setAttribute('aria-expanded',open);sfx('tick');$('hAd').hidden=true;if(open)adHint()};
+/* Optional video ads. Nothing here runs unless ../ads.js is switched on (window.GlowAds). */
+/* out of hints: watch an ad for one more */
+function adHint(){const A=window.GlowAds;if(!A||S.hints)return;let got=0;A.reward('free-hint',{mute:adMute,
+ offer(go){if(S.hints||G.over||!$('hmenu').classList.contains('open'))return;$('hAd').hidden=false;$('hAd').onclick=()=>{$('hAd').hidden=true;closeHints();go()}},
+ done(){if(got)return;got=1;S.hints++;save();side();renderWords();toast('+1 hint',true)}})}
+/* a short ad after every fourth round, never in the first five rounds or on the daily and weekly puzzles */
+function adNext(){const A=window.GlowAds;if(adBusy)return;if(!A||G.id<5||adRounds<4)return next();adRounds=0;adBusy=1;A.pause('next-round',{mute:adMute,done(){adBusy=0;next()}})}
 document.addEventListener('click',e=>{if(!e.target.closest('#hmenu'))closeHints()});
 const leftWords=()=>G.pl.filter(p=>!G.found.some(f=>f.w===p.w));
 $('hFree').onclick=()=>{closeHints();if(!S.hints||G.over)return;const left=leftWords();if(!left.length)return;
@@ -895,7 +903,7 @@ $('hFree').onclick=()=>{closeHints();if(!S.hints||G.over)return;const left=leftW
 $('hReveal').onclick=()=>{closeHints();if(S.wal<5||G.over)return;const left=leftWords();if(!left.length)return;
  const p=left[Math.floor(Math.random()*left.length)];S.wal-=5;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');toast(`Revealed ${p.w} · -5 leaves`,true);side();foundWord(p.w,p.path,true)};
 $('bRestart').onclick=()=>{S.prog=null;start(G.daily?'daily':G.weekly?'weekly':G.id);toast('A fresh start',true)};
-$('dNext').onclick=()=>{if(G.daily||G.weekly)openSheet('sJourney');else next()};
+$('dNext').onclick=()=>{if(G.daily||G.weekly)openSheet('sJourney');else adNext()};
 $('dMap').onclick=()=>openSheet('sJourney');
 $('dShare').onclick=()=>openShare(G.shareData);
 $('auto').onchange=e=>{S.auto=e.target.checked;save()};
