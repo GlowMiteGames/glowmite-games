@@ -1,7 +1,7 @@
 // GlowMite video ads (Google H5 Games Ads). The ID is set, but no Google ad code loads until LIVE is true.
 // Set LIVE to true only after Google has approved both the site and H5 Games Ads. /ads.txt holds the same ID.
 (() => {
-  const CLIENT = 'ca-pub-1381660832615912', LIVE = false;
+  const CLIENT = 'ca-pub-5205783319391559', LIVE = false;
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), id = LIVE ? CLIENT : local && window.__adTest;
   if (!id) return;
   window.adsbygoogle = window.adsbygoogle || [];
