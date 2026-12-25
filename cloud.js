@@ -2,9 +2,9 @@
 // placed first in <head>, before the game reads its save.
 (() => {
   const KEYS = { 'fresh-out': 'freshout_save_v1', 'bug-basher': 'spsg1', 'bug-basher-fps': 'bbfps1', 'wordleaf': 'wordleaf1', 'mochis-cozy-cafe': 'mochis-cozy-cafe-v1' };
-  // Moving to a new web address: put it in NEW, for example 'https://glowmitegames.com'. Empty means no move.
+  // The site moved from OLD to NEW. An empty NEW turns the move off.
   // Players who open OLD then have their saves uploaded and are sent to NEW with their save code. Keep OLD working.
-  const OLD = 'https://glowmite-games.glowmite.workers.dev', NEW = '';
+  const OLD = 'https://glowmite-games.glowmite.workers.dev', NEW = 'https://glowmitegames.com';
   const META = 'glowmite_cloud', ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', EVERY = 90000;
   const game = document.currentScript && document.currentScript.dataset.game, KEY = game && KEYS[game];
   let ls; try { ls = window.localStorage; ls.getItem(META); } catch (e) { return; }
