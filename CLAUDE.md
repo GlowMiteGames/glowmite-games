@@ -14,8 +14,9 @@ Never rename or remove the `SaveBox` class or its migration in wrangler.jsonc: t
 Web address: the site lives at https://glowmitegames.com. cloud.js (`OLD`, `NEW`) uploads the saves of players who open the old workers.dev address and sends them on with their save code. Keep `workers_dev` on and never make a new Cloudflare project, or those players lose their way back to their progress.
 
 Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `GlowAds` to find its hooks (fresh-out keeps them in offers.js). Carry them over when replacing a game.
-- bug-basher, bug-basher-fps: double coins at game over (max +500), a break ad before every third run.
-- wordleaf: one free hint when out of hints, a break ad after every fourth round from round 6.
+- bug-basher, bug-basher-fps: one ad revive per run (bug-basher also keeps its coin revive, one of the two), double coins at game over (max +500), a break ad before every third run.
+- fresh-out: double tips or free delivery on the receipt, plus tablet offers (rush delivery, local ad, double daily challenge). Each once a shop day, three ads a day at most.
+- wordleaf: one free hint when out of hints, double leaves after a round that earned some, a break ad after every fourth round from round 6.
 - mochis-cozy-cafe: double the away money or the daily bonus, or a tip jar box after 3 minutes of play if neither showed; once per visit. No break ads.
 - mochis-cozy-cafe pause menu (`pauseAd`): a "Watch ad" button for $(10 + 10 × level), then an offer to double it with one more ad; at most once every 4 minutes. Separate from the once-per-visit offer.
 - mochis-cozy-cafe `bonusAd`: double a goal or level-up reward ($25 or more) with one ad; one such offer every 3 minutes.

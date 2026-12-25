@@ -380,6 +380,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
       <div class="leaves" id="dLeaves"></div>
       <h3 id="dTitle">Lovely.</h3>
       <p id="dMsg"></p>
+      <button class="btn" id="dAd" hidden style="margin-top:6px"></button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px">
         <button class="btn" id="dMap">Journey</button>
         <button class="btn" id="dShare" hidden>Share</button>
@@ -851,7 +852,7 @@ function foundWord(w,p,revealed){
 }
 function shake(){gr.animate?.([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:220})}
 
-let adOn=0,adBusy=0,adRounds=0;const adMute=on=>{adOn=on?1:0;try{if(AC)on?AC.suspend():AC.resume()}catch(e){}};
+let adOn=0,adBusy=0,adRounds=0;let adWait=0;const adMute=on=>{adOn=on?1:0;try{if(AC)on?AC.suspend():AC.resume()}catch(e){}};
 function finish(){
  G.over=true;adRounds++;const l=G.hintsUsed===0?3:G.hintsUsed===1?2:1,myst=G.mystOK&&S.myst;let msg='',earned=0,post=null;
  bump('rounds');if(!G.hintsUsed)bump('perfect');if(G.elapsed<90)bump('quick');if(myst){bump('mystery');earned++}
@@ -874,9 +875,10 @@ function finish(){
  const sp=G.daily||G.weekly,lastMain=!sp&&G.id===MAIN-1,lastWin=!sp&&G.id===WIN+9;
  $('dNext').textContent=sp?'Back to journey':lastMain?'Play the daily':lastWin?'Main journey →':'Next round →';
  $('dShare').hidden=!sp;
+ adDbl(earned);
  setTimeout(()=>{$('done').classList.add('show');burst();sfx('win');checkAwards()},500);
  renderWords();side();
- if(S.auto&&!sp&&!lastMain&&!post)setTimeout(()=>{if(G.over&&!adBusy&&$('done').classList.contains('show'))next()},3200);
+ if(S.auto&&!sp&&!lastMain&&!post)setTimeout(()=>{if(G.over&&!adBusy&&!adWait&&$('done').classList.contains('show'))next()},3200);
 }
 function next(){if(G.daily||G.weekly)start(nextOpen());else if(G.id>=WIN)start(G.id<WIN+9?G.id+1:nextOpen());else if(G.id===MAIN-1)start('daily');else start(G.id+1)}
 function nextOpen(){for(let i=0;i<MAIN;i++)if(!S.done[i])return i;return Math.min(S.cur,MAIN-1)}
@@ -892,6 +894,10 @@ $('bHint').onclick=e=>{e.stopPropagation();if(G.over)return;const m=$('hmenu'),o
 function adHint(){const A=window.GlowAds;if(!A||S.hints)return;let got=0;A.reward('free-hint',{mute:adMute,
  offer(go){if(S.hints||G.over||!$('hmenu').classList.contains('open'))return;$('hAd').hidden=false;$('hAd').onclick=()=>{$('hAd').hidden=true;closeHints();go()}},
  done(){if(got)return;got=1;S.hints++;save();side();renderWords();toast('+1 hint',true)}})}
+/* after a round: watch an ad to double the leaves it earned */
+function adDbl(x){const A=window.GlowAds,b=$('dAd'),g=G;b.hidden=true;if(!A||x<1)return;let got=0;const live=()=>G===g&&G.over&&!got,t=x+(x>1?' more leaves':' more leaf');A.reward('double-leaves',{mute:adMute,
+ offer(go){if(!live())return;b.textContent='Watch an ad: +'+t;b.hidden=false;b.onclick=()=>{adWait=1;setTimeout(()=>{adWait=0},4000);go()}},
+ done(){if(!live())return;got=1;b.hidden=true;adRounds=0;S.wal+=x;save();side();$('dMsg').textContent+=' · +'+t;toast('+'+t,true)}})}
 /* a short ad after every fourth round, never in the first five rounds or on the daily and weekly puzzles */
 function adNext(){const A=window.GlowAds;if(adBusy)return;if(!A||G.id<5||adRounds<4)return next();adRounds=0;adBusy=1;A.pause('next-round',{mute:adMute,done(){adBusy=0;next()}})}
 document.addEventListener('click',e=>{if(!e.target.closest('#hmenu'))closeHints()});
