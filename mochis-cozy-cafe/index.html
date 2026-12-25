@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><script src="../cloud.js" data-game="mochis-cozy-cafe"></script>
+<meta charset="utf-8"><script src="../cloud.js" data-game="mochis-cozy-cafe"></script><script src="../ads.js"></script>
 <title>Mochi's Cozy Café</title>
 <meta name="claude:search" content="Mochi's Cozy Café is a cute café tycoon game for phones, tablets and computers. You tap customers to take their orders while Mochi, a café owner with two hair buns, makes coffee, tea, cakes and bubble tea and serves them. Cash buys new treats, more tables, decorations like plants, string lights and a café cat, helpers who serve on their own, and a garden terrace to open. Daily bonuses and seasonal treats. Cozy pastel look, gentle music, progress saved. By GlowMite Games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1478,6 +1478,15 @@ function switchRoom(){
   useRoom(1-room);room=cr;parts=[];texts=[];bgDirty=true;lastHud='';updRoomBtn();sfx('tap');
   toast(room?'Out on the garden terrace':'Back inside the café');
 }
+/* Optional video ads. Nothing here runs unless ../ads.js is switched on (window.GlowAds).
+   One offer per visit: double the money helpers earned while away, or else the daily bonus. */
+const ADR='<div id="adr"></div>';let adUsed=0;
+function adOffer(x){
+  const V=window.GlowAds,e=$('adr');if(!V||adUsed||!e||x<1)return;adUsed=1;let got=0;
+  V.reward('double-money',{mute:on=>{try{if(A.ctx)on?A.ctx.suspend():A.ctx.resume()}catch(_){}},
+    offer(go){if(!e.isConnected||got)return;e.innerHTML='<button class="btn alt" data-ad style="width:100%;margin-top:12px">Watch an ad: +$'+fmt(x)+'</button>';e.firstChild.onclick=()=>{e.innerHTML='';go()}},
+    done(){if(got)return;got=1;S.coins+=x;S.earned+=x;save();lastHud='';sfx('coin');bumpCoins();if(e.isConnected)e.innerHTML='<b>Doubled! +$'+fmt(x)+' more</b>';else toast('+$'+fmt(x)+' bonus')}});
+}
 const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 function daily(){
   const td=dayKey(new Date()), yd=dayKey(new Date(Date.now()-864e5));
@@ -1486,7 +1495,7 @@ function daily(){
   const mult=[1,1.5,2,2.5,3,4,6][st-1], amt=Math.round((30+S.lvl*20)*mult);
   S.daily={d:td,s:st};S.coins+=amt;S.earned+=amt;save();lastHud='';
   let days='<div class="days">';for(let i=1;i<=7;i++)days+='<i class="'+(i<st?'f':i===st?'t':'')+'">'+i+'</i>';days+='</div>';
-  qModal('Daily bonus: day '+st,'Here is <b>$'+fmt(amt)+'</b> for opening the café today. Come back tomorrow for a bigger bonus.'+days,[{t:'Collect',f:()=>{sfx('coin');bumpCoins()}}]);
+  qModal('Daily bonus: day '+st,'Here is <b>$'+fmt(amt)+'</b> for opening the café today. Come back tomorrow for a bigger bonus.'+days+ADR,[{t:'Collect',f:()=>{sfx('coin');bumpCoins()}}]);adOffer(amt);
 }
 function settings(){
   const mc=$('mc');
@@ -1631,7 +1640,7 @@ function startPlay(){
     const earn=Math.round(mins*hc*1.5*av);
     if(earn>0){S.coins+=earn;S.earned+=earn;save();
       const nl=STAFF.slice(0,S.staff).map(s=>s.n).concat(S.terr?['Momo']:[]);const names=nl.length>1?nl.slice(0,-1).join(', ')+' and '+nl[nl.length-1]:nl[0];
-      qModal('Welcome back!',names+' kept the café open while you were away and earned <b>$'+fmt(earn)+'</b>.',[{t:'Collect'}]);}
+      qModal('Welcome back!',names+' kept the café open while you were away and earned <b>$'+fmt(earn)+'</b>.'+ADR,[{t:'Collect'}]);adOffer(earn);}
   }
   daily();
   const ev=curEvent();if(ev)setTimeout(()=>toast(ev.n+' is on! Try the '+ev.it.n),900);
