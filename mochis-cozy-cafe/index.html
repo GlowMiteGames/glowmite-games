@@ -42,6 +42,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .rb svg{width:24px;height:24px}
 #goal{position:absolute;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px;border-radius:18px;background:#fff8f1eb;font-size:15px;font-weight:600;box-shadow:0 3px 10px #0002;white-space:nowrap}
 #goal span{overflow:hidden;text-overflow:ellipsis}
+#hud.hrow #lvl{flex:0 1 220px;margin:0}
+#hud.hrow #goal{position:static;transform:none;flex:0 1 auto;min-width:0;max-width:none;margin:0 auto}
+#hud.hrow #rushB{top:calc(66px + env(safe-area-inset-top))}
 #rushB{position:absolute;top:calc(108px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:36px;padding:6px 16px;border-radius:18px;background:#5fb77c;color:#fff;font-size:15px;font-weight:700;box-shadow:0 3px 0 #3f8f5a,0 3px 10px #0002;white-space:nowrap;animation:fl 1.4s ease-in-out infinite}
 #rushB.live{background:#ffc24a;color:#4a2f39;box-shadow:0 3px 0 #d99a1e;animation:none}
 #rushB[hidden]{display:none}
@@ -119,6 +122,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #title .sub{margin:0 0 14px;color:var(--sub);font-size:17px}
 #title .by{margin:12px 0 0;font-size:13px;color:#a58a8f;font-weight:600}
 #title .by i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#9fdb2c;margin-right:6px;vertical-align:1px;box-shadow:0 0 6px #b6ff3d}
+@media (max-height:360px){
+  #top{padding-top:calc(4px + env(safe-area-inset-top));gap:8px}
+  .pill,#lvl{height:34px!important}.rb{width:34px!important;height:34px!important}.rb svg{width:20px;height:20px}
+  .pill{font-size:17px}.coin{width:30px;height:18px}#lvlN{width:28px;height:28px;font-size:15px}
+  #hud.hrow #goal{min-height:30px;font-size:13px;padding:3px 10px}
+  #hud.hrow #rushB{top:calc(44px + env(safe-area-inset-top))}
+  .sb{height:40px!important;font-size:14px!important}
+}
 @media (max-height:460px){
   #top{padding-top:calc(6px + env(safe-area-inset-top))}
   .pill,#lvl{height:40px}.rb{width:40px;height:40px}
@@ -574,10 +585,18 @@ function layout(){
   const land=CW>=CH*1.05;
   const mw=land?1100:720, mh=land?800:1100;
   const oW=W,oH=H;
-  SC=Math.min(CW/mw,CH/mh); W=CW/SC; H=CH/SC;
-  const br=$('bot').getBoundingClientRect(), tr=$('top').getBoundingClientRect();
-  const botR=(CH-(br.top||CH-80)+8)/SC, topR=((tr.bottom||60)+4)/SC;
-  const wallH=clamp(H*0.28,Math.max(240,topR+140),land?310:340);
+  // Wide screens: the goal sits in the top row; narrow ones: just under it. The café is laid out below the HUD
+  // so the menu board, window and door are never hidden behind it.
+  const row=CW>=600, gl=$('goal'), tp=$('top');
+  $('hud').classList.toggle('hrow',row);
+  if(row&&gl.parentNode!==tp)tp.insertBefore(gl,$('muteB'));else if(!row&&gl.parentNode===tp)$('hud').insertBefore(gl,$('rushB'));
+  const br=$('bot').getBoundingClientRect(), tr=tp.getBoundingClientRect(), gr=gl.getBoundingClientRect();
+  const hudPx=Math.max(tr.bottom||60,gr.bottom||0)+8, botPx=CH-(br.top||CH-80)+8;
+  const WALL=land?224:214, FLOOR=360;
+  SC=Math.min(CW/mw,CH/mh,Math.max(.3,(CH-hudPx-botPx)/(WALL+FLOOR))); W=CW/SC; H=CH/SC;
+  const botR=botPx/SC, topR=hudPx/SC;
+  const wMin=Math.max(240,topR+WALL);
+  const wallH=clamp(H*0.28,wMin,Math.max(wMin,land?310:340));
   const x0=land?40:28, x1=land?Math.min(W*0.5,720):Math.min(W*0.63,560);
   const doorW=120, doorX=W-(land?120:96), doorH=clamp(wallH-40,150,210);
   L={land,wallH,topR,botR,ct:wallH-40,cb:wallH+62,x0,x1,lane:wallH+108,
@@ -587,7 +606,7 @@ function layout(){
   L.st={machine:x0+cw*0.17,kettle:x0+cw*0.39,pastry:x0+cw*0.62,blender:x0+cw*0.85};
   L.reg=x1-26;
   // wall decor spots
-  const top=Math.max(50,topR*0.35);
+  const top=Math.max(50,topR);
   if(land){
     L.chalk={x:x0+24,y:Math.max(top,L.ct-250),w:Math.min(190,cw*0.36),h:0};
     L.chalk.h=L.ct-74-L.chalk.y;
