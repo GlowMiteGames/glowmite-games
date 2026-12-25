@@ -57,7 +57,7 @@ h1,h2,h3,.num{font-family:"Lilita One","Baloo 2",Poppins,sans-serif;font-weight:
 #stick{position:absolute;width:calc(var(--u)*124);height:calc(var(--u)*124);border-radius:50%;background:#fff3;border:calc(var(--u)*2) solid #fff7;left:calc(calc(var(--u)*26) + var(--sl));bottom:calc(calc(var(--u)*34) + var(--sb))}#stick i{position:absolute;left:50%;top:50%;width:calc(var(--u)*54);height:calc(var(--u)*54);margin:calc(var(--u)*-27);border-radius:50%;background:#fffc;box-shadow:0 calc(var(--u)*2) calc(var(--u)*8) #0005}
 #tr{position:absolute;right:calc(calc(var(--u)*16) + var(--sr));bottom:calc(calc(var(--u)*30) + var(--sb));display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*12)}
 .rb{border-radius:50%;background:var(--cream);display:grid;place-items:center;box-shadow:0 calc(var(--u)*4) 0 #0004;font-size:calc(var(--u)*13);text-align:center}.rb.s{width:calc(var(--u)*62);height:calc(var(--u)*62)}.rb svg{width:calc(var(--u)*26);height:calc(var(--u)*26);display:block;margin:0 auto}
-#act{width:calc(var(--u)*96);height:calc(var(--u)*96);background:var(--gold);font:400 calc(var(--u)*17)/1.05 "Lilita One",Poppins,sans-serif;padding:calc(var(--u)*8)}#act.off{background:#fff6e399;color:#0006}#act:active,#act.dn{transform:translateY(calc(var(--u)*3));box-shadow:0 calc(var(--u)*1) 0 #0004}
+#bTake{position:absolute;right:0;bottom:calc(100% + var(--u)*12)}#bTake[hidden]{display:none}#act{width:calc(var(--u)*96);height:calc(var(--u)*96);background:var(--gold);font:400 calc(var(--u)*17)/1.05 "Lilita One",Poppins,sans-serif;padding:calc(var(--u)*8)}#act.off{background:#fff6e399;color:#0006}#act:active,#act.dn{transform:translateY(calc(var(--u)*3));box-shadow:0 calc(var(--u)*1) 0 #0004}
 .touch #heldc{bottom:auto;top:calc(calc(var(--u)*62) + var(--st));left:auto;right:calc(calc(var(--u)*12) + var(--sr));transform:none}
 #go{position:absolute;left:50%;bottom:calc(calc(var(--u)*84) + var(--sb));transform:translateX(-50%);animation:pop .3s}
 #toasts{position:fixed;left:50%;top:calc(calc(var(--u)*118) + var(--st));transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;gap:calc(var(--u)*6);align-items:center;pointer-events:none;width:min(calc(var(--u)*420),calc(100% - calc(var(--u)*24)))}
@@ -88,6 +88,7 @@ h1,h2,h3,.num{font-family:"Lilita One","Baloo 2",Poppins,sans-serif;font-weight:
   <div id="keys"></div>
   <div id="tc"><div id="stick"><i></i></div><div id="tr">
     <button class="rb s" id="bDrop" hidden aria-label="Put box down"><span><svg viewBox="0 0 24 24" fill="none" stroke="#20281f" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Drop</span></button>
+    <button class="rb s" id="bTake" hidden aria-label="Take items off the shelf"><span><svg viewBox="0 0 24 24" fill="none" stroke="#20281f" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 8l5-5 5 5M4 13v7h16v-7"/></svg>Take</span></button>
     <button class="rb" id="act">Use</button></div></div>
   <button class="btn w" id="mvr" hidden>Turn</button><button class="btn g" id="mvb" hidden>Done moving</button>
   <button class="btn g" id="go" style="translate:-50% 0;transform:none" hidden>Open the shop</button>

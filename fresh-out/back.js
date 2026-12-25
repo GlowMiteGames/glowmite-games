@@ -10,8 +10,8 @@ const rackRoom=cold=>RACKS.reduce((a,r)=>a+(!!r.cold===!!cold?RN:0),0), rackUsed
 const inCooler=b=>hasBack()&&b.x<PART[0]&&b.z<Z0-.05;
 /* a free place for this food. Same food is kept together when it can be */
 function freeRack(p,want){ const c=isCold(p),o=[]; RACKS.forEach((r,k)=>{if(!!r.cold!==c||(want!==undefined&&want!==k))return;const mates=S.store.some(b=>b.k===k&&b.p===p);for(let i=0;i<RN;i++)if(!storeAt(k,i))o.push([k,i,mates?0:1]);}); return o.sort((a,b)=>a[2]-b[2])[0]||null; }
-function putAway(b,k,i){ S.store.push({p:b.p,n:b.n,exp:b.exp,warm:b.warm||0,k,i}); dirty=true; }
-function takeOut(q){ S.store.splice(S.store.indexOf(q),1); dirty=true; return {p:q.p,n:q.n,exp:q.exp,warm:q.warm||0}; }
+function putAway(b,k,i){ S.store.push({p:b.p,n:b.n,exp:b.exp,warm:b.warm||0,rt:b.rt||0,k,i}); dirty=true; }
+function takeOut(q){ S.store.splice(S.store.indexOf(q),1); dirty=true; return {p:q.p,n:q.n,exp:q.exp,warm:q.warm||0,rt:q.rt||0}; }
 /* a shelf or fridge someone moved earlier may stand where the door goes */
 const DZONE=[BD[0]-.25,BD[1]+.25,Z0,Z0+1.05], doorBlocked=()=>fxList().some(f=>over(fxRect(f),DZONE));
 
