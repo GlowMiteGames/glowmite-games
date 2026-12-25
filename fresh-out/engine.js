@@ -264,10 +264,11 @@ const R={ q:2, scale:1, cam:{x:0,y:1.6,z:0,yaw:0,pitch:0,fov:1.2}, env:{sky:[.6,
     gl.uniform1f(this.main.u.uAlpha,1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(this.main.u.uShOn,0);b.held.draw(this.main); },
   /* small picture of something, for the menus */
   thumb(fn,size,bg,dist,h){ const b=new Batch; T.at(0,0,0,-.5); fn(b); b.upload(); const o={...this.cam},ev=this.env; this.env={sky:[.8,.8,.8],sun:[1,1,1],night:0,lit:1.05,room:[-9,9,-9,9]};
-    const cw=canvas.width,ch=canvas.height;canvas.width=size;canvas.height=size;gl.viewport(0,0,size,size);const n=parseInt(bg.slice(1),16);gl.clearColor((n>>16&255)/255,(n>>8&255)/255,(n&255)/255,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.disable(gl.BLEND);
+    const cw=canvas.width,ch=canvas.height,big=cw>=size&&ch>=size;if(!big){canvas.width=size;canvas.height=size;}gl.viewport(0,0,size,size); // drawn in a corner of the screen, which is painted over before anyone sees it
+    const n=parseInt(bg.slice(1),16);gl.clearColor((n>>16&255)/255,(n>>8&255)/255,(n&255)/255,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.disable(gl.BLEND);
     const y=h/2+dist*.36,z=dist*.93;Object.assign(this.cam,{x:0,y,z});this.lvp=M4.ortho(-1,1,-1,1,-1,1);const vp=M4.mul(M4.persp(.5,1,.05,20),M4.view([0,y,z],[0,h/2-y,-z]));
     this.bindMain(vp,1,1);gl.uniform1f(this.main.u.uShOn,0);b.draw(this.main);
-    const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(canvas,0,0);Object.assign(this.cam,o);this.env=ev;canvas.width=cw;canvas.height=ch;return c.toDataURL('image/png'); },
+    const c=document.createElement('canvas');c.width=c.height=size;c.getContext('2d').drawImage(canvas,0,canvas.height-size,size,size,0,0,size,size);Object.assign(this.cam,o);this.env=ev;if(!big){canvas.width=cw;canvas.height=ch;}gl.viewport(0,0,canvas.width,canvas.height);return c.toDataURL('image/png'); },
   project(x,y,z){const m=this.vp;if(!m)return null;const w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<.1)return null;return [(m[0]*x+m[4]*y+m[8]*z+m[12])/w*.5+.5,.5-(m[1]*x+m[5]*y+m[9]*z+m[13])/w*.5,w];},
   /* direction through a screen point (0..1) */
   ray(sx,sy){const c=this.cam,f=this.fwd(c.yaw,c.pitch),r=[-Math.cos(c.yaw),0,Math.sin(c.yaw)],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],t=Math.tan(c.fov/2),a=canvas.width/canvas.height,x=(sx*2-1)*t*a,y=(1-sy*2)*t,d=[0,1,2].map(i=>f[i]+r[i]*x+u[i]*y),l=Math.hypot(...d);return d.map(v=>v/l);}
