@@ -19,6 +19,8 @@
 <li>Google's advertising cookies let Google and its partners show you ads based on your visits to this site and other sites.</li>
 <li>You can turn off personalized ads in <a href="https://adssettings.google.com">Google Ads Settings</a>. You can also opt out of other vendors at <a href="https://www.aboutads.info">aboutads.info</a>.</li>
 <li>Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>.</li></ul>
+<p>In the European Economic Area, the UK, Switzerland and Quebec, we ask first. No ad code loads unless you say yes, and we remember your answer on your device.</p>
+<p><button id="adchoice" style="min-height:48px;border:0;border-radius:99px;padding:0 24px;font:700 17px 'Space Grotesk',system-ui,sans-serif;background:#c6ff3d;color:#10150a;cursor:pointer">Change my ad choice</button> <span id="adnow" role="status"></span></p>
 <h2>Other companies that help run the site</h2>
 <p>Cloudflare hosts the site and the online saves. Google Fonts supplies the lettering, and cdnjs and jsDelivr supply 3D code for some games. Like any web host, they receive your IP address and browser type when your browser loads their files.</p>
 <h2>Deleting your data</h2>
@@ -28,4 +30,4 @@
 <h2>Contact</h2>
 <p>Email: <a href="mailto:hello@glowmitegames.com">hello@glowmitegames.com</a></p>
 <p>If this page changes, we'll update the date at the top.</p>
-</main></body></html>
+</main><script src="ads.js"></script><script>(()=>{const n=document.getElementById('adnow'),t=()=>{const c=window.GlowAdChoice.now();n.textContent=c==='yes'?'You said yes to ads.':c==='no'?'You said no to ads.':''};document.getElementById('adchoice').onclick=()=>GlowAdChoice.ask(t);t()})()</script></body></html>

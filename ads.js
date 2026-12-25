@@ -14,21 +14,45 @@
     if (localStorage.getItem('glow_adtest') === '1') use = 'playgama';
   } catch (e) {}
   if (local && window.__adTest) use = 'google';
+
+  // The ad choice. 'yes' and 'no' are kept on this device, and 'no' is asked again after six months.
+  const KEY = 'glow_ads';
+  const choice = () => { try { const c = JSON.parse(localStorage.getItem(KEY)); return c && (c.v === 'yes' || Date.now() - c.at < 15552e6) ? c.v : null; } catch (e) { return null; } };
+  const choose = v => { try { localStorage.setItem(KEY, JSON.stringify({ v, at: Date.now() })); } catch (e) {} };
+  function ask(done) {
+    if (document.getElementById('adask')) return;
+    const d = document.createElement('div'); d.id = 'adask'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'adaskh');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:auto;background:rgba(5,6,5,.86);padding:16px;font:400 17px/1.45 system-ui,sans-serif';
+    const b = 'flex:1 1 130px;min-height:50px;border:0;border-radius:99px;font:700 17px system-ui,sans-serif;background:#c6ff3d;color:#10150a;cursor:pointer;padding:0 18px';
+    d.innerHTML = '<div style="background:#141714;color:#eef1ea;border-radius:18px;padding:24px;max-width:440px;text-align:left"><h2 id="adaskh" style="font:700 24px/1.2 system-ui,sans-serif;margin:0 0 10px;color:#fff">Can we show you ads?</h2><p style="margin:0 0 12px">Ads help keep these games free. If you say yes, Playgama and its ad partners can use cookies, your IP address and details about your device to choose ads, count them and stop fake views.</p><p style="margin:0 0 18px">Say no and you can still play everything. You can change this any time on the <a href="/privacy" style="color:#c6ff3d;text-decoration:underline">privacy page</a>.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button data-v="no" style="' + b + '">No thanks</button><button data-v="yes" style="' + b + '">Allow ads</button></div></div>';
+    for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'keydown', 'keyup']) d.addEventListener(t, e => e.stopPropagation());
+    d.onclick = e => { e.stopPropagation(); const v = e.target.dataset && e.target.dataset.v; if (!v) return; choose(v); d.remove(); done(v); };
+    const put = () => { document.body.append(d); d.querySelector('button').focus(); };
+    document.body ? put() : addEventListener('DOMContentLoaded', put);
+  }
+  // For the privacy page. A changed choice starts from the next page.
+  window.GlowAdChoice = { now: choice, ask };
+
   if (use === 'playgama') playgama(); else if (use === 'google') google();
 
   function playgama() {
     let up = false, busy = false, last = 0;
     const GAP = 120000;   // at least two minutes between break ads
-    // Europe and the UK need a cookie choice first, so the server says no there and no ad code loads.
+    // In places where people must be asked first, no ad code loads until they say yes. A browser set to
+    // "do not sell or share" gets no ads. If the check fails, nothing loads.
     fetch('/api/ads').then(r => r.json()).then(r => {
-      if (!r.ok) return;
+      const c = choice();
+      if (c === 'no' || navigator.globalPrivacyControl || !('ask' in r)) return;
+      if (r.ask && c !== 'yes') ask(v => { if (v === 'yes') load(); }); else load();
+    }).catch(() => {});
+    const load = () => {
       const s = document.createElement('script');
       s.async = true; s.src = 'https://playgama.com/ads/v0.3.js?clid=' + PLAYGAMA;
       (window.pgAdsCallbacks = window.pgAdsCallbacks || []).push(async () => {
         try { await window.pgAds.init({ gameId: location.pathname.split('/')[1] || 'home' }); up = true; dispatchEvent(new Event('glowads')); } catch (e) {}
       });
       document.head.append(s);
-    }).catch(() => {});
+    };
 
     const note = (text, ms) => {
       const d = document.createElement('div'); d.setAttribute('role', 'status'); d.dataset.adnote = '';
