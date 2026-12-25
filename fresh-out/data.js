@@ -19,8 +19,19 @@ const PR = {
   tomato:  {n:'Vine Tomatoes',    k:'produce',lv:5,d:[.10,.08,.10],life:3, box:20,cost:55,mkt:115,w:1},
   pizza:   {n:'Slice Night Pizza',k:'freezer',lv:6,d:[.30,.045,.30],life:30,box:12,cost:430,mkt:795,w:1,st:6},
   cookies: {n:'Chip Chip Cookies',k:'shelf',  lv:7,d:[.24,.09,.13],life:25,box:12,cost:230,mkt:435,w:1.1,st:3},
-  juice:   {n:'Grove Orange Juice',k:'fridge',lv:8,d:[.10,.26,.10],life:7, box:12,cost:260,mkt:475,w:1}
+  juice:   {n:'Grove Orange Juice',k:'fridge',lv:8,d:[.10,.26,.10],life:7, box:12,cost:260,mkt:475,w:1},
+  tp:      {n:'Cloud Nine Tissue',k:'shelf',  lv:5,d:[.26,.21,.195],life:9999,box:8, cost:520,mkt:895,w:.8,st:1},
+  yogurt:  {n:'Dollop Yogurt',    k:'fridge', lv:6,d:[.10,.11,.10],life:9, box:16,cost:120,mkt:215,w:1,st:3},
+  soap:    {n:'Bubbly Dish Soap', k:'shelf',  lv:7,d:[.10,.24,.07],life:9999,box:12,cost:170,mkt:325,w:.65},
+  orange:  {n:'Sunny Oranges',    k:'produce',lv:8,d:[.10,.10,.10],life:6, box:20,cost:60, mkt:125,w:1},
+  lettuce: {n:'Garden Lettuce',   k:'produce',lv:9,d:[.18,.14,.18],life:3, box:12,cost:110,mkt:225,w:.9},
+  fries:   {n:'Golden Fries',     k:'freezer',lv:9,d:[.22,.06,.29],life:40,box:12,cost:240,mkt:445,w:.95,st:5},
+  butter:  {n:'Old Barn Butter',  k:'fridge', lv:10,d:[.14,.07,.08],life:14,box:12,cost:330,mkt:565,w:.85,st:4},
+  petfood: {n:'Happy Paws Kibble',k:'shelf',  lv:10,d:[.29,.40,.14],life:9999,box:6,cost:980,mkt:1695,w:.6},
+  grapes:  {n:'Purple Grapes',    k:'produce',lv:11,d:[.19,.12,.16],life:3, box:10,cost:240,mkt:445,w:.95},
+  carrot:  {n:'Farm Carrots',     k:'produce',lv:12,d:[.14,.07,.26],life:7, box:14,cost:95, mkt:195,w:.85}
 };
+const lasts=p=>PR[p].life>999, keeps=p=>lasts(p)?'Never spoils':'Keeps '+PR[p].life+' days';
 const PID = Object.keys(PR);
 const FX = { // fixtures: size, and where each shelf slot sits. s: [x,y,z,w,h,d]
   shelf:  {w:1.8,d:.5, h:1.72,s:[[0,.16,.0,1.66,.44,.42],[0,.68,.0,1.66,.44,.42],[0,1.2,.0,1.66,.44,.42]],cost:18000},
@@ -33,7 +44,7 @@ const PI=Math.PI;
 const SPOTS = { // where the next fixture of each type goes: x, z, facing. e: needs the expansion
   shelf:[[-2.2,.9,0],[-.35,.9,0],[-2.2,.38,PI],[-.35,.38,PI],[-2.2,-1.62,0],[-.35,-1.62,0],[-2.2,-2.14,PI],[-.35,-2.14,PI],[7,.9,0,1],[8.9,.9,0,1],[7,.38,PI,1],[8.9,.38,PI,1]],
   fridge:[[-3.7,-4.6,0],[-1.85,-4.6,0],[0,-4.6,0],[7,-4.6,0,1],[8.85,-4.6,0,1]],
-  produce:[[-1.7,2.95,0],[-4.5,-1.2,PI/2],[7.6,3,0,1]],
+  produce:[[-1.7,2.95,0],[-4.5,-1.2,PI/2],[7.6,3,0,1],[9.4,-1.6,-PI/2,1],[5.7,2.9,0,1]],
   freezer:[[4.55,-1.5,-PI/2],[4.55,-3.45,-PI/2],[7.9,-1.9,0,1]]
 };
 
@@ -55,10 +66,16 @@ const ART={
   cheese(g,w,h){g.fillStyle='#f4a62a';g.fillRect(0,0,w,h);g.fillStyle='#7a1f1f';g.fillRect(w*.1,h*.16,w*.8,h*.68);txt(g,'OLD BARN',w/2,h*.4,h*.34,'#ffe6a8',0,w*.7);txt(g,'cheddar',w/2,h*.68,h*.22,'#fff',FB,w*.5);},
   pizza(g,w,h){g.fillStyle='#1f2a44';g.fillRect(0,0,w,h);disc(g,w/2,h*.6,w*.35,'#c98a45');disc(g,w/2,h*.6,w*.31,'#ffcf5a');for(let i=0;i<9;i++){const a=i*2.4,r=w*.07*Math.sqrt(i);disc(g,w/2+Math.cos(a)*r*1.2,h*.6+Math.sin(a)*r*1.2,w*.045,'#c93a2a');}txt(g,'SLICE NIGHT',w/2,h*.13,h*.14,'#ffcf5a',0,w*.88);},
   cookies(g,w,h){g.fillStyle='#6a3fa0';g.fillRect(0,0,w,h);[[.82,.45],[.7,.72],[.92,.74]].forEach(([x,y])=>{disc(g,w*x,h*y,h*.24,'#d79a52');for(let i=0;i<5;i++)disc(g,w*x+Math.cos(i*1.3)*h*.12,h*y+Math.sin(i*1.3)*h*.12,h*.035,'#4a2817');});txt(g,'CHIP CHIP',w*.36,h*.42,h*.34,'#fff',0,w*.6);txt(g,'cookies',w*.36,h*.7,h*.22,'#ffd9a0',FB,w*.5);},
-  juice(g,w,h){g.fillStyle='#ff9a1f';g.fillRect(0,0,w,h);g.fillStyle='#fff8e8';g.fillRect(0,h*.1,w,h*.36);txt(g,'GROVE',w/2,h*.22,h*.15,'#2f7d3a',0,w*.8);txt(g,'orange juice',w/2,h*.37,h*.08,'#e0710c',FB,w*.8);disc(g,w/2,h*.72,w*.32,'#ffc04a');disc(g,w/2,h*.72,w*.27,'#ff8a10');g.strokeStyle='#ffd58a';g.lineWidth=w*.02;for(let i=0;i<8;i++){g.beginPath();g.moveTo(w/2,h*.72);g.lineTo(w/2+Math.cos(i*PI/4)*w*.27,h*.72+Math.sin(i*PI/4)*w*.27);g.stroke();}}
+  juice(g,w,h){g.fillStyle='#ff9a1f';g.fillRect(0,0,w,h);g.fillStyle='#fff8e8';g.fillRect(0,h*.1,w,h*.36);txt(g,'GROVE',w/2,h*.22,h*.15,'#2f7d3a',0,w*.8);txt(g,'orange juice',w/2,h*.37,h*.08,'#e0710c',FB,w*.8);disc(g,w/2,h*.72,w*.32,'#ffc04a');disc(g,w/2,h*.72,w*.27,'#ff8a10');g.strokeStyle='#ffd58a';g.lineWidth=w*.02;for(let i=0;i<8;i++){g.beginPath();g.moveTo(w/2,h*.72);g.lineTo(w/2+Math.cos(i*PI/4)*w*.27,h*.72+Math.sin(i*PI/4)*w*.27);g.stroke();}},
+  yogurt(g,w,h){for(let k=0;k<2;k++){g.save();g.translate(k*w/2,0);g.fillStyle='#fdfdfb';g.fillRect(0,0,w/2,h);g.fillStyle='#5b8fd6';g.fillRect(0,h*.74,w/2,h*.26);txt(g,'Dollop',w/4,h*.36,h*.4,'#3a62b0',0,w*.42);for(const [x,c]of[[.17,'#d6334a'],[.25,'#4a5bc4'],[.33,'#d6334a']])disc(g,w*x,h*.72,h*.12,c);g.restore();}},
+  butter(g,w,h){g.fillStyle='#ffe28a';g.fillRect(0,0,w,h);g.fillStyle='#7a1f1f';g.fillRect(0,h*.12,w,h*.1);g.fillRect(0,h*.78,w,h*.1);txt(g,'BUTTER',w/2,h*.46,h*.36,'#7a1f1f',0,w*.84);txt(g,'Old Barn',w/2,h*.68,h*.15,'#a8641f',FB,w*.6);},
+  tp(g,w,h){g.fillStyle='#e8f4fb';g.fillRect(0,0,w,h);for(let i=0;i<3;i++){disc(g,w*(.2+i*.3),h*.27,h*.17,'#ffffff');disc(g,w*(.2+i*.3),h*.27,h*.06,'#bcd3df');}g.fillStyle='#2f7fb8';g.fillRect(0,h*.48,w,h*.4);txt(g,'CLOUD NINE',w/2,h*.62,h*.19,'#fff',0,w*.88);txt(g,'soft tissue · 6 rolls',w/2,h*.79,h*.1,'#d8ecf8',FB,w*.8);},
+  soap(g,w,h){g.fillStyle='#35b38a';g.fillRect(0,0,w,h);disc(g,w*.5,h*.47,w*.42,'#f4fff9');txt(g,'Bubbly',w/2,h*.45,w*.27,'#168060',0,w*.7);txt(g,'dish soap',w/2,h*.56,w*.13,'#168060',FB,w*.6);for(const [x,y,r]of[[.24,.75,.1],[.6,.8,.14],[.8,.7,.07],[.4,.9,.08],[.3,.16,.07],[.7,.12,.1]]){disc(g,w*x,h*y,w*r,'rgba(255,255,255,.55)');}},
+  petfood(g,w,h){g.fillStyle='#e2622a';g.fillRect(0,0,w,h);g.fillStyle='#fff3dc';g.beginPath();g.ellipse(w/2,h*.62,w*.38,h*.24,0,0,7);g.fill();disc(g,w/2,h*.67,w*.13,'#6b3a1c');for(const [x,y]of[[.33,.57],[.43,.51],[.57,.51],[.67,.57]])disc(g,w*x,h*y,w*.058,'#6b3a1c');txt(g,'HAPPY',w/2,h*.13,h*.13,'#fff3dc',0,w*.84);txt(g,'PAWS',w/2,h*.27,h*.15,'#ffd23e',0,w*.8);txt(g,'dog kibble',w/2,h*.92,h*.06,'#fff3dc',FB,w*.7);},
+  fries(g,w,h){g.fillStyle='#c8242c';g.fillRect(0,0,w,h);for(let i=0;i<13;i++){g.save();g.translate(w*(.16+i*.057),h*(.62+(i*7%5)*.03));g.rotate((i-6)*.06);g.fillStyle=i%2?'#ffd04a':'#f2b62c';g.fillRect(-w*.028,-h*.17,w*.056,h*.42);g.restore();}g.fillStyle='#fff6e3';g.fillRect(0,h*.86,w,h*.14);txt(g,'GOLDEN',w/2,h*.13,h*.14,'#fff6e3',0,w*.86);txt(g,'FRIES',w/2,h*.29,h*.16,'#ffd04a',0,w*.8);txt(g,'frozen',w/2,h*.93,h*.07,'#c8242c',FB,w*.6);}
 };
 function buildAtlas(){
-  const S={bread:[256,160],cereal:[220,320],soup:[384,176],chips:[230,320],milk:[150,300],soda:[340,110],eggs:[300,100],pasta:[180,310],icecream:[360,140],coffee:[190,320],cheese:[230,110],pizza:[256,256],cookies:[320,120],juice:[150,300]};
+  const S={bread:[256,160],cereal:[220,320],soup:[384,176],chips:[230,320],milk:[150,300],soda:[340,110],eggs:[300,100],pasta:[180,310],icecream:[360,140],coffee:[190,320],cheese:[230,110],pizza:[256,256],cookies:[320,120],juice:[150,300],yogurt:[320,112],butter:[230,130],tp:[280,226],soap:[124,300],petfood:[236,320],fries:[230,300]};
   for(const k in S) Atlas.add(k,S[k][0],S[k][1],ART[k]);
   Atlas.add('logo',1000,220,(g,w,h)=>{txt(g,'FRESH OUT',w/2,h*.55,190,'#fff6e3',0,w*.96);});
   Atlas.add('grocery',760,90,(g,w,h)=>txt(g,'FRUIT  ·  MILK  ·  BREAD  ·  OPEN LATE',w/2,h/2,58,'#fff6e3',0,w*.96));
@@ -86,14 +103,19 @@ function buildAtlas(){
   { const lb=(k,bg,t,f)=>Atlas.add('bx'+k,100,100,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);f(g);g.fillStyle='rgba(255,255,255,.92)';g.fillRect(0,76,w,24);txt(g,t,w/2,89,17,'#2a2a24',0,w*.9);}), ball=(g,x,y,r,c,c2)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle=c2;g.beginPath();g.arc(x-r*.35,y-r*.35,r*.28,0,7);g.fill();};
     lb('apple','#dcebc4','APPLES',g=>{for(const [x,y]of[[30,46],[70,46],[50,36]]){ball(g,x,y,20,'#c8202a','#f08a80');g.fillStyle='#5a3a1c';g.fillRect(x-1.5,y-25,3,8);}});
     lb('banana','#cfe3f0','BANANAS',g=>{g.lineCap='round';for(const [k,c]of[[0,'#e0a91e'],[9,'#f7cf3a']]){g.strokeStyle=c;g.lineWidth=13;g.beginPath();g.arc(52,6+k,42,.5,2.5);g.stroke();}});
-    lb('tomato','#f6e6c0','TOMATOES',g=>{for(const [x,y]of[[30,46],[70,46],[50,36]]){ball(g,x,y,20,'#e2432c','#ffa48e');g.fillStyle='#3f8a3c';for(let i=0;i<5;i++){g.save();g.translate(x,y-15);g.rotate(i*1.26);g.fillRect(-2,0,4,9);g.restore();}}}); }
+    lb('tomato','#f6e6c0','TOMATOES',g=>{for(const [x,y]of[[30,46],[70,46],[50,36]]){ball(g,x,y,20,'#e2432c','#ffa48e');g.fillStyle='#3f8a3c';for(let i=0;i<5;i++){g.save();g.translate(x,y-15);g.rotate(i*1.26);g.fillRect(-2,0,4,9);g.restore();}}});
+    lb('orange','#d9ecf3','ORANGES',g=>{for(const [x,y]of[[30,48],[70,48],[50,34]]){ball(g,x,y,20,'#f08a1c','#ffc98a');disc(g,x+2,y-15,3,'#3f8a3c');}});
+    lb('lettuce','#f3ead2','LETTUCE',g=>{for(let i=0;i<9;i++){g.save();g.translate(50,42);g.rotate(i*.7);g.fillStyle=i%2?'#7cc04a':'#5aa336';g.beginPath();g.ellipse(0,-17,15,17,0,0,7);g.fill();g.restore();}disc(g,50,42,13,'#b5dc7c');});
+    lb('grapes','#e6efd6','GRAPES',g=>{g.fillStyle='#5a3a1c';g.fillRect(48,4,4,12);for(let r=0;r<4;r++)for(let i=0;i<4-r;i++)ball(g,50+(i-(3-r)/2)*17,22+r*14,9.5,'#6b3a9c','#b48ae0');});
+    lb('carrot','#dfeadf','CARROTS',g=>{for(const [x,a]of[[34,-.25],[50,0],[66,.25]]){g.save();g.translate(x,24);g.rotate(-a);g.fillStyle='#4a9a3a';for(const q of[-.4,0,.4]){g.save();g.rotate(q);g.fillRect(-2,-20,4,20);g.restore();}g.fillStyle='#f0801e';g.beginPath();g.moveTo(-9,0);g.lineTo(9,0);g.lineTo(0,48);g.fill();g.restore();}}); }
+  Atlas.add('special',220,300,()=>{});
   Atlas.add('stock',240,52,(g,w,h)=>{g.fillStyle='#3a4648';g.fillRect(0,0,w,h);txt(g,'STOCK ROOM',w/2,h*.54,38,'#fff6e3',0,w*.9);});Atlas.add('cooler',260,52,(g,w,h)=>{g.fillStyle='#1c6f9c';g.fillRect(0,0,w,h);txt(g,'WALK-IN COOLER',w/2,h*.54,36,'#ffffff',0,w*.92);});
   Atlas.add('seasign',420,100,()=>{});
   Atlas.add('moe',500,92,(g,w,h)=>txt(g,"MEGA MOE'S",w/2,h*.54,84,'#6a2fa0',0,w*.94)); Atlas.add('moeSoon',420,92,(g,w,h)=>txt(g,'OPENING SOON',w/2,h*.54,70,'#6a2fa0',0,w*.92)); Atlas.add('moeDeal',150,180,(g,w,h)=>{txt(g,'MOE',w/2,44,54,'#6a2fa0',0,w*.9);txt(g,'HAS A',w/2,90,34,'#d6382c',0,w*.9);txt(g,'DEAL',w/2,134,54,'#6a2fa0',0,w*.9);});
   Atlas.add('screen',256,170,(g,w,h)=>{g.fillStyle='#12241c';g.fillRect(0,0,w,h);g.fillStyle='#8df0b0';for(let i=0;i<5;i++)g.fillRect(18,22+i*24,90+((i*47)%80),9);g.fillStyle='#ffcf4a';g.fillRect(150,120,88,30);});
   for(const c of '0123456789.$') Atlas.add('c'+c,34,52,(g,w,h)=>txt(g,c,w/2,h*.55,50,'#20281f',0,w));
   Atlas.add('face',8,8,(g)=>{g.clearRect(0,0,8,8);});
-  if(Atlas.y+Atlas.h>Atlas.size)console.warn('atlas full',Atlas.y+Atlas.h); Atlas.upload();
+  if(Atlas.y+Atlas.h>Atlas.tall)console.warn('atlas full',Atlas.y+Atlas.h); Atlas.upload();
 }
 /* draw one product at the current position, standing on its base */
 function drawProduct(b,id){
@@ -107,7 +129,16 @@ function drawProduct(b,id){
     case 'soda': b.add('cyl',0,h*.34,0,w,h*.66,d,0x3a120c,{g:.95});b.add('cyl',0,h*.38,0,w*1.02,h*.3,d*1.02,0xd3202f,{t,g:.6});b.add('neck',0,h*.78,0,w*.96,h*.24,d*.96,0x3a120c,{g:.95});b.add('cyl',0,h*.94,0,w*.42,h*.1,d*.42,0xd3202f,{g:.5});break;
     case 'eggs': b.add('box',0,h*.47,0,w,h*.94,d,0x8fb7c9,{t,f:1,b:.012,g:.15});b.add('box',0,h*.5,0,w*1.01,h*.05,d*1.02,0x6f9bb0,{b:.003});break;
     case 'icecream': b.add('tub',0,h*.45,0,w,h*.86,d,0xffffff,{t,g:.45});b.add('cyl',0,h*.92,0,w*1.03,h*.14,d*1.03,0xa02a5b,{g:.5});break;
+    case 'fries': b.add('box',0,h*.5,0,w,h,d,0xc8242c,{t,f:3,b:.02,g:.5});break;
     case 'pizza': b.add('box',0,h*.5,0,w,h,d,0x1f2a44,{t,f:3,b:.003,g:.4});break;
+    case 'yogurt': b.add('tub',0,h*.45,0,w,h*.88,d,0xffffff,{t,g:.45});b.add('cyl',0,h*.94,0,w*1.03,h*.07,d*1.03,0xdfe7ee,{g:.7});break;
+    case 'tp': b.add('box',0,h*.5,0,w,h,d,0xe8f4fb,{t,b:.035,g:.5,f:1});break;
+    case 'soap': b.add('box',0,h*.4,0,w,h*.8,d,0x35b38a,{t,f:1,b:.02,g:.7});b.add('cyl',0,h*.84,0,w*.34,h*.1,w*.34,0xf4f6f4,{g:.5});b.add('neck',0,h*.94,0,w*.3,h*.12,w*.3,0xf0b51e,{g:.5});break;
+    case 'petfood': b.add('pil',0,h*.5,0,w,h,d,0xffffff,{t,g:.4});break;
+    case 'orange': b.add('sph',0,h*.5,0,w,h,d,0xf08a1c,{g:.45});b.add('lsp',0,h*.97,0,.018,.008,.018,0x3f8a3c);break;
+    case 'lettuce': b.add('sph',0,h*.48,0,w*.72,h*.9,d*.72,0xa9d66e,{g:.2});for(let i=0;i<7;i++){T.push().ry(i*.9).tr(0,h*.45,d*.33).rx(-.35);b.add('lsp',0,0,0,w*.6,h*.95,.035,i%2?0x74b844:0x5aa336,{g:.25});T.pop();}break;
+    case 'grapes': for(let i=0;i<17;i++){const r=Math.sqrt(i/17),a=i*2.4;b.add('lsp',Math.cos(a)*r*w*.36,.022+(1-r)*h*.62,Math.sin(a)*r*d*.36,.044,.044,.044,i%3?0x6b3a9c:0x7d49b0,{g:.8});}b.add('cap',0,h*.92,0,.01,.05,.01,0x6b4a2a);break;
+    case 'carrot': for(let i=0;i<3;i++){T.push().tr((i-1)*.043,h*.42,.02).ry((i-1)*-.12).rx(PI/2);b.add('neck',0,.02,0,.044,.17,.044,0xf0801e,{g:.3});b.add('lsp',0,-.066,0,.044,.03,.044,0xe67414);T.pop();}for(let i=0;i<5;i++){T.push().tr((i-2)*.018,h*.45,-.09).rx(-PI/2+.15).rz((i-2)*.22);b.add('lsp',0,.02,0,.02,.1,.012,i%2?0x4a9a3a:0x64b04c);T.pop();}break;
     case 'apple': b.add('sph',0,h*.5,0,w,h,d,0xc8202a,{g:.8});b.add('cap',.004,h*.98,0,.007,.03,.007,0x5a3a1c);break;
     case 'tomato': b.add('sph',0,h*.46,0,w,h*.92,d,0xe03a22,{g:.9});b.add('sph',0,h*.88,0,w*.5,.012,d*.5,0x3b8b3a);break;
     case 'banana': for(let i=0;i<4;i++){T.push().tr((i-1.5)*.038,.0,0).rz((i-1.5)*-.13);for(let j=0;j<4;j++){const a=-.75+j*.5;T.push().tr(0,h*.32+Math.cos(a)*-.06+.05,Math.sin(a)*.085).rx(PI/2+a*.95);b.add('cap',0,0,0,.034,.066,.034,j===0?0xc9b32c:0xf5cf2f,{g:.35});T.pop();}T.pop();}break;
@@ -117,7 +148,7 @@ function drawProduct(b,id){
 /* how many units fit in a slot, and where each one sits */
 function slotCells(kind,s,id){
   const p=PR[id],[w,h,d]=p.d,o=[];
-  if(kind==='produce'){const nx=Math.max(1,Math.floor(.74/(w*1.04))),nz=Math.max(1,Math.floor(.74/(d*1.1)));for(let l=0;l<2;l++)for(let j=0;j<nz-l;j++)for(let i=0;i<nx-l;i++){const z=.33-(j+l*.5)*d*1.08-d*.2;o.push([s[0]+(i-(nx-1-l)/2)*w*1.04,s[1]+.0+(.33-z)*.32+l*h*.78,z,((i*7+j*13)%10)*.5]);}return o.slice(0,40);}
+  if(kind==='produce'){const nx=Math.max(1,Math.floor(.74/(w*1.04))),nz=Math.max(1,Math.floor(.74/(d*1.1)));for(let l=0;l<2;l++)for(let j=0;j<nz-l;j++)for(let i=0;i<nx-l;i++){const z=.33-(j+l*.5)*d*1.08-d*.2;o.push([s[0]+(i-(nx-1-l)/2)*w*1.04,s[1]+.0+(.33-z)*.32+l*h*.78,z,id==='carrot'?((i*7+j*13)%5-2)*.05:((i*7+j*13)%10)*.5]);}return o.slice(0,40);}
   if(kind==='freezer'){const nx=Math.floor(s[3]/(w*1.05)),nz=Math.floor(s[5]/(d*1.05)),ny=p.st||2;for(let l=0;l<ny;l++)for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)o.push([s[0]+(i-(nx-1)/2)*w*1.05,s[1]+l*h*1.02,(j-(nz-1)/2)*d*1.05,0]);return o.slice(0,40);}
   const nx=Math.min(12,Math.floor(s[3]/(w*1.09))),nz=Math.min(3,Math.floor(s[5]/(d*1.05))),ny=Math.min(p.st||1,Math.floor(s[4]/h)),gx=Math.min(s[3]/nx,w*1.25);
   for(let j=0;j<nz;j++)for(let l=0;l<ny;l++)for(let i=0;i<nx;i++)o.push([s[0]+(i-(nx-1)/2)*gx,s[1]+l*h,s[2]+s[5]/2-d*.52-j*d*1.05,0]);
@@ -191,9 +222,10 @@ const EVENTS={
 const GOALS=[
   {t:'Sell 25 items',f:s=>s.st.sold,n:25,r:4000},{t:'Serve 20 customers',f:s=>s.st.served,n:20,r:3000},{t:'Unlock a regular\'s first story',f:s=>Object.values(s.reg).filter(v=>v>=1).length,n:1,r:4000},
   {t:'Finish a day with 4 stars',f:s=>s.st.best4,n:1,r:6000},{t:'Buy a new shelf, fridge or stand',f:s=>Object.values(s.fx).reduce((a,b)=>a+b,0)-4,n:1,r:5000},{t:'Find 3 glowmites around town',f:s=>(s.gm||[]).length,n:3,r:5000},{t:'Pin up all 5 flyers in one day',f:s=>s.st.fly||0,n:5,r:5000},{t:'Give perfect change 10 times',f:s=>s.st.change,n:10,r:5000},
-  {t:'Reach store level 3',f:s=>s.lv,n:3,r:8000},{t:'Earn $500 in one day',f:s=>s.st.bestDay/100|0,n:500,r:10000},{t:'Hire your first helper',f:s=>(s.up.cashier?1:0)+(s.up.clerk?1:0),n:1,r:8000},
-  {t:'Sell 300 items',f:s=>s.st.sold,n:300,r:12000},{t:'Hear a regular\'s whole story',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:1,r:15000},{t:'Earn $1,000 in one day',f:s=>s.st.bestDay/100|0,n:1000,r:20000},
-  {t:'Knock through to the shop next door',f:s=>s.up.expand?1:0,n:1,r:30000},{t:'Stock 14 different products',f:s=>s.st.kinds,n:14,r:25000},{t:'Sell 1,500 items',f:s=>s.st.sold,n:1500,r:50000},{t:'Finish all six regulars\' stories',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:6,r:100000}
+  {t:'Reach store level 3',f:s=>s.lv,n:3,r:8000},{t:'Earn $500 in one day',f:s=>s.st.bestDay/100|0,n:500,r:10000},{t:'Pack 3 full phone orders',f:s=>s.tr.phone||0,n:3,r:8000},{t:'Hire your first helper',f:s=>(s.up.cashier?1:0)+(s.up.clerk?1:0),n:1,r:8000},{t:'Sell 20 weekly specials',f:s=>s.tr.spec||0,n:20,r:10000},
+  {t:'Sell 300 items',f:s=>s.st.sold,n:300,r:12000},{t:'Open the back room',f:s=>s.up.back?1:0,n:1,r:12000},{t:'Hear a regular\'s whole story',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:1,r:15000},{t:'Earn $1,000 in one day',f:s=>s.st.bestDay/100|0,n:1000,r:20000},
+  {t:'Knock through to the shop next door',f:s=>s.up.expand?1:0,n:1,r:30000},{t:'Stock 14 different products',f:s=>s.st.kinds,n:14,r:25000},{t:'Sell 1,500 items',f:s=>s.st.sold,n:1500,r:50000},{t:'Finish all six regulars\' stories',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:6,r:100000},
+  {t:'Reach store level 12',f:s=>s.lv,n:12,r:60000},{t:'Stock 20 different products',f:s=>s.st.kinds,n:20,r:60000},{t:'Pack 25 full phone orders',f:s=>s.tr.phone||0,n:25,r:60000},{t:'Stock all 27 products at once',f:s=>s.st.kinds,n:27,r:120000},{t:'Sell 5,000 items',f:s=>s.st.sold,n:5000,r:150000}
 ];
 const UPS=[
   {id:'scanner',n:'Turbo scanner',d:'Each scan grabs two items at once.',c:30000,lv:2},

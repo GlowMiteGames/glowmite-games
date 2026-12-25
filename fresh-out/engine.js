@@ -214,10 +214,10 @@ const M4={
 };
 
 /* ---------- picture atlas ---------- */
-const Atlas={ r:{}, size:2048, x:4,y:4,h:0,
-  init(){this.c=document.createElement('canvas');this.c.width=this.c.height=this.size;this.g=this.c.getContext('2d');},
+const Atlas={ r:{}, size:2048, tall:2560, x:4,y:4,h:0,
+  init(){this.c=document.createElement('canvas');this.c.width=this.size;this.c.height=this.tall;this.g=this.c.getContext('2d');},
   sh:[],add(name,w,h,fn){ let q=null;for(const s of this.sh)if(s.h>=h&&s.x+w+8<=this.size&&(!q||s.h<q.h))q=s; if(q&&q.h>h*2.3&&this.y+h+8<this.size*.6)q=null; if(!q){q={x:4,y:this.y,h};this.y+=h+8;this.sh.push(q);} this.x=q.x; const Y=q.y; const g=this.g; g.save();g.translate(this.x,Y);g.beginPath();g.rect(0,0,w,h);g.clip();fn(g,w,h);g.restore();
-    const s=this.size;(this.px=this.px||{})[name]=[this.x,Y,w,h];this.r[name]=[(this.x+1)/s,(Y+1)/s,(w-2)/s,(h-2)/s];q.x+=w+8;return this.r[name];},
+    const s=this.size;(this.px=this.px||{})[name]=[this.x,Y,w,h];this.r[name]=[(this.x+1)/s,(Y+1)/this.tall,(w-2)/s,(h-2)/this.tall];q.x+=w+8;return this.r[name];},
   /* paint over a picture that is already on the sheet */
   redraw(name,fn){const q=this.px[name],g=this.g;if(!q)return;g.save();g.translate(q[0],q[1]);g.beginPath();g.rect(0,0,q[2],q[3]);g.clip();g.clearRect(0,0,q[2],q[3]);fn(g,q[2],q[3]);g.restore();},
   upload(){this.tex=this.tex||gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);

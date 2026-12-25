@@ -101,6 +101,7 @@ function buildStatic(){
   seasonShop(st,rm); T.at(0,0,0,0);
   fxList().forEach(f=>{if(MV.f&&MV.f.k===f.k&&MV.f.i===f.i)return;const bk=S.broken&&S.broken.k===f.k&&S.broken.i===f.i;drawFixture(st,gb,f,bk);f.F.s.forEach((_,j)=>drawSlot(st,f,j));});
   S.boxes.forEach(o=>{T.at(o.x,o.y,o.z,o.r);drawBox(st,o.p);});
+  drawSpecial(st,rm);
   S.spills.forEach(o=>{T.at(o.x,.004,o.z,o.r||0);for(const [a,c,r]of[[0,0,.55],[.2,.12,.35],[-.22,.05,.3],[.05,-.2,.32]])st.add('cyl',a,0,c,r,.006,r*.8,o.c||0xe7c9a0,{g:1});});
   T.at(0,0,0,0);
 }
