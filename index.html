@@ -56,5 +56,5 @@ $('f').onsubmit=async e=>{e.preventDefault();const m=$('msg');$('go').disabled=t
 try{const r=await C.link($('in').value,N);m.textContent=r==='ok'?'Your saves are ready. Pick a game and carry on.':r==='none'?'No saves found for that code. Check each letter and number.':'That code doesn’t look right. It has GLOW and then 12 letters and numbers.';if(r==='ok'){$('in').value='';open=false}}
 catch(x){m.textContent='Couldn’t load your saves right now. Check your connection and try again.'}
 $('go').disabled=false;draw()};
-draw();C.recall().then(draw).catch(()=>{});addEventListener('pageshow',draw)})();
+draw();C.recall().then(draw).catch(()=>{});if(C.arrive)C.arrive.then(draw);addEventListener('pageshow',draw)})();
 </script></body></html>
