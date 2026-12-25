@@ -4,7 +4,7 @@
 //   google: only after Google approves the site and H5 Games Ads. Never run both at once.
 // Private test: open the site with ?adtest=1 to see Playgama ads on that one browser only. ?adtest=0 stops it.
 (() => {
-  const FOR_PLAYERS = 'off';
+  const FOR_PLAYERS = 'playgama';
   const PLAYGAMA = 'p_23d4a29c-1bb0-4cd5-ba20-2ab6e4fe6c09', GOOGLE = 'ca-pub-5205783319391559';
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   let use = FOR_PLAYERS;
