@@ -42,6 +42,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .rb svg{width:24px;height:24px}
 #goal{position:absolute;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 14px;border-radius:18px;background:#fff8f1eb;font-size:15px;font-weight:600;box-shadow:0 3px 10px #0002;white-space:nowrap}
 #goal span{overflow:hidden;text-overflow:ellipsis}
+#rushB{position:absolute;top:calc(108px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:36px;padding:6px 16px;border-radius:18px;background:#5fb77c;color:#fff;font-size:15px;font-weight:700;box-shadow:0 3px 0 #3f8f5a,0 3px 10px #0002;white-space:nowrap;animation:fl 1.4s ease-in-out infinite}
+#rushB.live{background:#ffc24a;color:#4a2f39;box-shadow:0 3px 0 #d99a1e;animation:none}
+#rushB[hidden]{display:none}
 #goal b{flex:none;display:flex;align-items:center;gap:4px;color:#b7791a}
 #goal b .coin{width:24px;height:15px}#goal b .coin::after{font-size:9px;width:10px;height:10px}
 #goal.ready{background:var(--gold);color:#5a3a10;animation:gl 1.2s ease-in-out infinite}
@@ -406,6 +409,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="rb" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#4a2f39"><rect x="6" y="5" width="4.2" height="14" rx="1.5"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.5"/></svg></button>
   </div>
   <button id="goal"><span id="goalT"></span><b id="goalR"></b></button>
+  <button id="rushB" hidden></button>
   <div id="bot">
     <button class="sb" data-t="menu"><svg viewBox="0 0 32 32"><path d="M7 12h15v7a6 6 0 0 1-6 6h-3a6 6 0 0 1-6-6z" fill="#ff8fab"/><path d="M22 14h2a3 3 0 0 1 0 6h-2" fill="none" stroke="#ff8fab" stroke-width="2.4"/><path d="M12 4c-1.5 2 1.5 3 0 5M17 4c-1.5 2 1.5 3 0 5" stroke="#c9a59a" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="5" y="25" width="19" height="3" rx="1.5" fill="#e46f8d"/></svg>Menu<i class="dot"></i></button>
     <button class="sb" data-t="cafe"><svg viewBox="0 0 32 32"><path d="M16 27c-7-4-11-8-11-13a5.5 5.5 0 0 1 11-1.5A5.5 5.5 0 0 1 27 14c0 5-4 9-11 13z" fill="#5db7a8"/><path d="M11 13c0-2 1.5-3 3-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Café<i class="dot"></i></button>
@@ -1193,7 +1197,7 @@ function stepRoom(dt){
   if(doorT>0)doorT-=dt;
   syncAgents();
   spawnT-=dt;
-  if(spawnT<=0){const ok=spawn();const iv=Math.max(2.2,6.4-cozy()*0.12-nT()*0.25);spawnT=ok?iv*rnd(.7,1.3):1}
+  if(spawnT<=0){const ok=spawn();const iv=Math.max(2.2,6.4-cozy()*0.12-nT()*0.25);spawnT=ok?iv*rnd(.7,1.3)*(rushOn()?.6:1):1}
   for(const c of custs)custUpd(c,dt);
   custs=custs.filter(c=>c.st!=='gone');
   for(const a of agents){agentUpd(a,dt);a.blinkT-=dt;if(a.blinkT<-.12)a.blinkT=rnd(2,5);if(a.hap>0)a.hap-=dt}
@@ -1206,8 +1210,8 @@ function retarget(a){
   else {const p=seatPos(tk.c.seat);a.tx=p.x+p.side*46;a.ty=p.y+16}
 }
 function stationSpot(k,a){return L.st[IT[k].st]+(a.home-1)*14}
-function walkSpd(a){return a.kind==='mochi'&&mode==='play'?340*(1+.12*S.up.shoes):270}
-function prepTime(a,k){return IT[k].t/(1+.15*S.up.hands)*(a.kind==='mochi'&&mode==='play'?1:1.3)}
+function walkSpd(a){return a.kind==='mochi'&&mode==='play'?340*(1+.12*S.up.shoes):270*(rushOn()&&a.kind!=='mochi'?1.5:1)}
+function prepTime(a,k){return IT[k].t/(1+.15*S.up.hands)*(a.kind==='mochi'&&mode==='play'?1:rushOn()?.85:1.3)}
 function moveTo(o,tx,ty,sp,dt){
   const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);
   if(d<1){o.mv=false;return true}
@@ -1242,7 +1246,7 @@ function pay(c){
   const it=IT[c.item];
   const base=priceOf(c.item), pf=clamp(c.pat/c.patMax,0,1);
   const tip=base*(0.1+cozy()*0.025)*(0.4+pf*0.6)*(c.vip?4:1);
-  const total=Math.max(1,Math.round(base+tip));
+  const total=Math.max(1,Math.round(base+tip))*(rushOn()&&mode==='play'?2:1);
   if(mode==='play'){
     S.coins+=total;S.earned+=total;S.served++;
     addXp(1+Math.floor(it.i/2)+(c.vip?3:0)+(it.ev?2:0));
@@ -1254,12 +1258,14 @@ function pay(c){
 }
 function addXp(n){
   S.xp+=n;
-  while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;const r=25*S.lvl;S.coins+=r;
+  let lvR=0;
+  while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;const r=25*S.lvl;S.coins+=r;lvR+=r;
     const nw=ITEMS.filter(o=>o.lv===S.lvl).map(o=>o.n).concat(DECOR.filter(o=>o.lv===S.lvl).map(o=>o.n));
     toast('Café level '+S.lvl+'! +'+'$'+r+(nw.length?'. New: '+nw.slice(0,2).join(', '):''),'lv');
     for(let i=0;i<40;i++)fx({k:'conf',x:W/2+rnd(-W*.3,W*.3),y:rnd(-20,L.wallH*.5),vx:rnd(-80,80),vy:rnd(40,160),l:2.2,m:2.2,col:pick(['#ff8fab','#ffc24a','#7cc9bb','#7fb5ff','#c3a6ff']),r:rnd(0,6)});
     sfx('lvl');
   }
+  if(lvR&&mode==='play')setTimeout(()=>bonusAd('level-double','Café level '+S.lvl+'!',lvR),900);
 }
 function custUpd(c,dt){
   c.blinkT-=dt;if(c.blinkT<-.12)c.blinkT=rnd(2,5);
@@ -1491,6 +1497,37 @@ function pauseAd(){
         done(){if(got2)return;got2=1;padGive(x,'Doubled! +$'+fmt(x)+' more')}});
     }});
 }
+/* Double a goal or level-up reward with one ad. Only one such offer every 3 minutes, and only for $25 or more. */
+let bonusNext=0;const BONUS_GAP=180000;
+function bonusAd(name,title,x){
+  const V=window.GlowAds;if(!V||mode!=='play'||x<25||Date.now()<bonusNext)return;
+  bonusNext=Date.now()+BONUS_GAP;let got=0;
+  V.reward(name,{mute:padMute,
+    offer(go){if(mode!=='play')return;qModal(title+' +$'+fmt(x),'Watch a short ad to double it and get <b>$'+fmt(x)+'</b> more.',[{t:'Double it',f:go},{t:'No thanks',c:'alt'}])},
+    done(){if(got)return;got=1;padGive(x,'Doubled! +$'+fmt(x)+' more')}});
+}
+/* Rush hour: after 4 minutes of play a button offers 2 minutes of double money, more customers and
+   faster helpers for one ad. The timer only runs while the game is being played. */
+var rushLeft=0,rushWait=240,rushAsk=0;const RUSH_LEN=120;
+function rushOn(){return rushLeft>0}
+function rushShow(){
+  const b=$('rushB');if(!b)return;
+  if(rushOn()){const m=Math.floor(rushLeft/60),sec=String(rushLeft%60).padStart(2,'0');b.hidden=false;b.className='live';b.textContent='⚡ Rush hour: 2× money '+m+':'+sec;b.onclick=null}
+  else if(!rushAsk){b.hidden=true}
+}
+setInterval(()=>{
+  if(mode!=='play'||paused||document.hidden)return;
+  if(rushOn()){rushLeft--;if(!rushLeft){rushWait=240;toast('Rush hour is over')}rushShow();return}
+  if(!window.GlowAds||rushAsk||--rushWait>0)return;
+  rushAsk=1;let offered=0;
+  GlowAds.reward('rush-hour',{mute:padMute,
+    offer(go){offered=1;const b=$('rushB');b.className='';b.textContent='⚡ Rush hour: 2× money';b.hidden=false;
+      // Tapped but not watched to the end: the button comes back in 4 minutes.
+      b.onclick=()=>{b.hidden=true;rushAsk=0;rushWait=240;go()}},
+    done(){if(rushOn())return;rushAsk=0;rushLeft=RUSH_LEN;spawnT=Math.min(spawnT,.5);sfx('lvl');toast('Rush hour! 2× money for 2 minutes');rushShow()}});
+  // No ad ready: try again in a minute.
+  setTimeout(()=>{if(!offered&&rushAsk){rushAsk=0;rushWait=60}},20000);
+},1000);
 function help(){
   const mc=$('mc');
   mc.innerHTML='<h2>How to play</h2><ol><li>Tap a customer to take their order.</li><li>Mochi makes it and brings it over. Serve fast for bigger tips.</li><li>Spend money on treats, tables, decor and helpers.</li><li>Decor makes the café cozy: bigger tips and more customers.</li><li>Helpers serve on their own, even while you are away.</li><li>Finish goals and come back daily for bonus money.</li></ol><p class="kb">On a computer: Space serves the next customer, 1 2 3 open the shop, T switches rooms, P pauses, M mutes.</p><div class="btns"><button class="btn" id="hOk">Got it</button></div>';
@@ -1645,7 +1682,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b
 $('pauseB').onclick=()=>{audioInit();pauseMenu()};
 $('muteB').onclick=()=>{audioInit();setMute(!S.mute)};
 $('roomB').onclick=()=>{audioInit();switchRoom()};
-$('goal').onclick=()=>{const g=goalAt(S.goal);if(g.f()){S.coins+=g.r;S.goal++;sfx('lvl');bumpCoins();toast('Goal done! +$'+fmt(g.r));save();lastHud=''}else{toast(g.d)}};
+$('goal').onclick=()=>{const g=goalAt(S.goal);if(g.f()){S.coins+=g.r;S.goal++;sfx('lvl');bumpCoins();toast('Goal done! +$'+fmt(g.r));save();lastHud='';bonusAd('goal-double','Goal done!',g.r)}else{toast(g.d)}};
 
 /* ---------------- loop / boot ---------------- */
 let lastT=0, saveT=0, relay=0;

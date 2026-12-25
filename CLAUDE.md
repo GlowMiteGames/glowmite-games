@@ -18,5 +18,7 @@ Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `
 - wordleaf: one free hint when out of hints, a break ad after every fourth round from round 6.
 - mochis-cozy-cafe: double the away money or the daily bonus, or a tip jar box after 3 minutes of play if neither showed; once per visit. No break ads.
 - mochis-cozy-cafe pause menu (`pauseAd`): a "Watch ad" button for $(10 + 10 × level), then an offer to double it with one more ad; at most once every 4 minutes. Separate from the once-per-visit offer.
+- mochis-cozy-cafe `bonusAd`: double a goal or level-up reward ($25 or more) with one ad; one such offer every 3 minutes.
+- mochis-cozy-cafe Rush hour (`rushB`): after 4 minutes of play, a button gives 2 minutes of 2× money, more customers and faster helpers for one ad. Its timer only runs during play.
 
 Ads: ads.js runs all ads. `FOR_PLAYERS` is 'playgama' (the owner turned it on for everyone on Dec 25, 2026); 'off' stops all ads. Use 'google' only after Google approves the site and H5 Games Ads, and never two ad companies at once. `?adtest=1` shows Playgama ads on one browser only, for testing. /api/ads says where ads.js must ask first (EEA, UK, Switzerland, Quebec); no ad code loads there before a yes. It is our own prompt, not a certified TCF consent tool, so don't use it for Google ads in Europe. Keep /ads.txt (one line per ad company) and /privacy.
