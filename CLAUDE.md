@@ -16,6 +16,6 @@ Web address: the site lives at https://glowmitegames.com. cloud.js (`OLD`, `NEW`
 Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `GlowAds` to find its hooks (fresh-out keeps them in offers.js). Carry them over when replacing a game.
 - bug-basher, bug-basher-fps: double coins at game over (max +500), a break ad before every third run.
 - wordleaf: one free hint when out of hints, a break ad after every fourth round from round 6.
-- mochis-cozy-cafe: double the away money or the daily bonus, once per visit. No break ads.
+- mochis-cozy-cafe: double the away money or the daily bonus, or a tip jar box after 3 minutes of play if neither showed; once per visit. No break ads.
 
 Ads: ads.js runs all ads. `FOR_PLAYERS` is 'off' until the owner says otherwise. Use 'google' only after Google approves the site and H5 Games Ads, and never two ad companies at once. `?adtest=1` shows Playgama ads on one browser only, for testing. /api/ads says where ads.js must ask first (EEA, UK, Switzerland, Quebec); no ad code loads there before a yes. It is our own prompt, not a certified TCF consent tool, so don't use it for Google ads in Europe. Keep /ads.txt (one line per ad company) and /privacy.

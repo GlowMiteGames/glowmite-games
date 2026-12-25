@@ -1487,6 +1487,14 @@ function adOffer(x){
     offer(go){if(!e.isConnected||got)return;e.innerHTML='<button class="btn alt" data-ad style="width:100%;margin-top:12px">Watch an ad: +$'+fmt(x)+'</button>';e.firstChild.onclick=()=>{e.innerHTML='';go()}},
     done(){if(got)return;got=1;S.coins+=x;S.earned+=x;save();lastHud='';sfx('coin');bumpCoins();if(e.isConnected)e.innerHTML='<b>Doubled! +$'+fmt(x)+' more</b>';else toast('+$'+fmt(x)+' bonus')}});
 }
+// No offer yet this visit: after three minutes of play, one "tip jar" box offers coins for an ad.
+let tipT=0;setInterval(()=>{
+  if(!window.GlowAds||adUsed||mode!=='play'||paused||document.hidden||$('modal').classList.contains('on')||++tipT<180)return;
+  const x=30+S.lvl*20;adUsed=1;let shown=0;
+  GlowAds.reward('tip-jar',{mute:on=>{try{if(A.ctx)on?A.ctx.suspend():A.ctx.resume()}catch(_){}},
+    offer(go){if(shown||mode!=='play')return;shown=1;qModal('Fill the tip jar?','Watch a short ad and get <b>$'+fmt(x)+'</b> for the café.',[{t:'Watch an ad',f:go},{t:'No thanks',c:'alt'}])},
+    done(){S.coins+=x;S.earned+=x;save();lastHud='';sfx('coin');bumpCoins();toast('Tip jar: +$'+fmt(x))}});
+},1000);
 const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 function daily(){
   const td=dayKey(new Date()), yd=dayKey(new Date(Date.now()-864e5));
