@@ -34,5 +34,6 @@ Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `
 - cloud.js adds the "All games" button on each game's start screen, only in the installed app.
 - The bar shows after 5 minutes of play, or 1 minute plus a second day, hides for 30 days when closed, and never shows while the ad is on screen.
 - Install messages show in the `#sheet` pop-up. If a browser can't show it, `onPage` moves them into `#appin` on the page. `#testinfo` says what happened, on test copies only.
+- Two saves that both changed: cloud.js `COVERS` picks the one that holds everything in the other, and only asks when neither does. If a game's save gains a new field that isn't progress (a setting, a timestamp), add it to that game's skip list. A field where lower is better needs its own check. `TELL` writes the line shown for each save.
 
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.

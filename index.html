@@ -94,14 +94,14 @@ footer nav{display:flex;flex-wrap:wrap;gap:0 24px;margin-left:auto}footer nav a{
 <div id="nudge" hidden role="region" aria-label="Get the app"><img src="/img/app-192.png" alt="" width="48" height="48"><p><b id="nudgeh">Enjoying the games?</b>Get the free GlowMite Games app.</p><button class="btn dark" id="nudgego">Install</button><button class="x2" id="nudgex" aria-label="Not now">×</button></div>
 <dialog id="sheet" class="msg" aria-labelledby="sheeth"></dialog>
 <script src="cloud.js"></script><script>
-(()=>{const $=i=>document.getElementById(i),C=window.GlowCloud,N={'fresh-out':'Fresh Out','bug-basher':'Bug Basher','bug-basher-fps':'Bug Basher FPS','wordleaf':'Wordleaf','mochis-cozy-cafe':'Mochi’s Cozy Café'};
+(()=>{const $=i=>document.getElementById(i),C=window.GlowCloud;
 if(!C){$('about').textContent='This browser is blocking saves. Turn off private browsing to keep your progress.';$('f').hidden=true;return}
 let open=false;
 function draw(){const c=C.code();$('acts').hidden=$('code').hidden=!c;if(!c)return;$('about').textContent='Your games save online by themselves. Write down this code to get your progress back on any device. Keep it private, because anyone who has it can open your saves.';$('code').textContent=open?c:'GLOW-••••-••••-••••';$('show').textContent=open?'Hide my code':'Show my code'}
 $('show').onclick=()=>{open=!open;draw()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(C.code());$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy code',2000)}catch(e){open=true;draw()}};
 $('f').onsubmit=async e=>{e.preventDefault();const m=$('msg');$('go').disabled=true;m.textContent='Loading your saves…';
-try{const r=await C.link($('in').value,N);m.textContent=r==='ok'?'Your saves are ready. Pick a game and carry on.':r==='none'?'No saves found for that code. Check each letter and number.':'That code doesn’t look right. It has GLOW and then 12 letters and numbers.';if(r==='ok'){$('in').value='';open=false}}
+try{const r=await C.link($('in').value);m.textContent=r==='ok'?'Your saves are ready. Pick a game and carry on.':r==='none'?'No saves found for that code. Check each letter and number.':'That code doesn’t look right. It has GLOW and then 12 letters and numbers.';if(r==='ok'){$('in').value='';open=false}}
 catch(x){m.textContent='Couldn’t load your saves right now. Check your connection and try again.'}
 $('go').disabled=false;draw()};
 draw();C.recall().then(draw).catch(()=>{});if(C.arrive)C.arrive.then(draw);addEventListener('pageshow',draw)})();

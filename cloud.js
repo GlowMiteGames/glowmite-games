@@ -36,6 +36,49 @@
     setInfo(g, { rev: r.rev, hash: hash(data), wiped: 0 });
     return 'ok';
   }
+  /* When both saves changed, the one that already holds everything in the other wins without a question.
+     Just opening a game can change its save, so most differences are not real progress.
+     Only for games whose saves are fully understood here. Any doubt at all means the player is asked. */
+  // True when a has at least everything in b. Settings and things that change by themselves are in skip.
+  const holds = (a, b, skip = []) => {
+    if (b === undefined || b === null || b === '' || b === false || b === 0 || a === b) return true;
+    if (typeof b === 'number') return typeof a === 'number' && a >= b;
+    if (typeof b === 'string') { const d = /^(weekly-)?\d{4}-\d\d-\d\d$/; return typeof a === 'string' && d.test(a) && d.test(b) && a >= b; }
+    if (typeof b !== 'object' || !a || typeof a !== 'object') return false;
+    if (Array.isArray(b)) return Array.isArray(a) && b.every(x => a.some(y => JSON.stringify(y) === JSON.stringify(x)));
+    return Object.keys(b).every(k => skip.includes(k) || holds(a[k], b[k]));
+  };
+  const COVERS = {
+    wordleaf(a, b) {
+      const ad = a.done || {}, bd = b.done || {}, p = b.prog, q = a.prog, all = (x, y) => (y || []).every(w => (x || []).includes(w));
+      // Fewer seconds is better, so finished rounds are compared by hand. Found words in a half-done round count too.
+      if (!Object.keys(bd).every(k => ad[k] && ad[k].l >= bd[k].l && ad[k].t <= bd[k].t)) return false;
+      if (p && ((p.found || []).length || (p.bonus || []).length) && !ad[p.key] && !(q && q.key === p.key && all(q.found, p.found) && all(q.bonus, p.bonus))) return false;
+      // Daily challenges start again each day.
+      const day = o => (o.dc && o.dc.d) || '';
+      if (day(a) <= day(b) && !holds(a.dc, b.dc)) return false;
+      return holds(a, b, ['done', 'prog', 'dc', 'cur', 'sfx', 'timer', 'vib', 'auto', 'music', 'mPref', 'myst', 'track', 'big', 'hc', 'cb', 'look', 'lastShare', 'seenWinter', 'tut']);
+    },
+    'bug-basher-fps': (a, b) => holds(a, b, ['set', 'cur', 'mel', 'tip', 'refund', 'upv']),
+    'mochis-cozy-cafe': (a, b) => (a.lvl > b.lvl || (a.xp || 0) >= (b.xp || 0)) && holds(a, b, ['xp', 'last', 'music', 'sfx', 'mute', 'tut'])
+  };
+  const read = t => { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
+  function ahead(g, local, online) {
+    const a = read(local), b = read(online), f = COVERS[g];
+    try { return !a || !b || !f ? '' : f(a, b) ? 'local' : f(b, a) ? 'cloud' : ''; } catch (e) { return ''; }
+  }
+  // One line that tells the player what is in a save.
+  const num = n => (+n || 0).toLocaleString();
+  const many = (n, w) => num(n) + ' ' + w + (+n === 1 ? '' : 's');
+  const TELL = {
+    wordleaf: s => many(Object.keys(s.done || {}).length, 'round') + ' finished, ' + num(s.wal) + (s.wal === 1 ? ' leaf' : ' leaves'),
+    'fresh-out': s => 'Day ' + num(s.day) + ', level ' + num(s.lv) + ', $' + num(Math.floor((s.cash || 0) / 100)),
+    'bug-basher': s => 'Best wave ' + num(s.best) + ', ' + many(s.coins, 'coin'),
+    'bug-basher-fps': s => 'Best wave ' + num(s.best) + ', ' + many(s.coins, 'coin'),
+    'mochis-cozy-cafe': s => 'Level ' + num(s.lvl) + ', ' + many(s.served, 'customer') + ' served'
+  };
+  const tell = (g, t) => { const s = read(t); try { return s && TELL[g] ? TELL[g](s) : ''; } catch (e) { return ''; } };
+
   // What to do with this device's save (local) and the online one (cloud).
   function compare(g, local, cloud) {
     const i = info(g);
@@ -47,7 +90,10 @@
     // An upload sent while leaving may have arrived without this page hearing back.
     const changed = mark !== i.hash && !own.some(o => o[1] === mark && (cloud.past || []).includes(o[0]));
     if (cloud.rev === i.rev) return changed ? 'push' : 'same';
-    return changed ? 'ask' : 'pull';
+    if (!changed) return 'pull';
+    const best = ahead(g, local, cloud.data);
+    if (best === 'local') { setInfo(g, { rev: cloud.rev }); return 'push'; }
+    return best === 'cloud' ? 'pull' : 'ask';
   }
   const pull = (g, cloud) => { if (!put(KEYS[g], cloud.data)) return false; synced(g, cloud.rev, cloud.data); return true; };
 
@@ -63,17 +109,25 @@
   function question(title, text, a, b) {
     return new Promise(done => {
       const d = document.createElement('dialog');
-      d.setAttribute('style', css + 'border:0;border-radius:18px;padding:26px;max-width:min(400px,calc(100vw - 32px));box-shadow:0 20px 70px #000c;user-select:none');
+      d.setAttribute('style', css + 'margin:auto;border:0;border-radius:18px;padding:26px;max-width:min(400px,calc(100vw - 32px));box-shadow:0 20px 70px #000c;user-select:none');
       const btn = `display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:99px;font:700 16px 'Space Grotesk',system-ui,sans-serif;cursor:pointer;touch-action:manipulation;`;
       d.innerHTML = `<b style="font-size:21px;display:block;margin-bottom:8px"></b><p style="margin:0 0 8px;color:#b4bcae"></p>` + (a ? `<button data-v="${a[0]}" style="${btn}background:#c6ff3d;color:#10150a"></button><button data-v="${b[0]}" style="${btn}background:#2b3128;color:#eef1ea"></button>` : '');
       d.querySelector('b').textContent = title; d.querySelector('p').textContent = text;
-      d.querySelectorAll('button').forEach((e, i) => { e.textContent = [a, b][i][1]; });
+      d.querySelectorAll('button').forEach((e, i) => {
+        const [, label, detail] = [a, b][i]; e.textContent = label;
+        if (detail) { const m = document.createElement('span'); m.textContent = detail; m.setAttribute('style', 'display:block;font-weight:500;font-size:15px;opacity:.85'); e.append(m); e.style.cssText += ';padding:12px 16px;border-radius:18px;background:#2b3128;color:#eef1ea;box-shadow:inset 0 0 0 2px #c6ff3d'; }   // both look the same, so neither is suggested
+      });
       d.addEventListener('cancel', e => e.preventDefault());
       choose = v => { choose = box = null; d.close(); d.remove(); done(v); };
       document.body.append(d); box = d; d.showModal();
     });
   }
-  const ask = (name, at) => question('Which ' + name + ' save?', 'Your online save is from ' + new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. This device has different progress. The one you don’t pick gets replaced.', ['cloud', 'Use online save'], ['local', 'Keep this device\'s save']);
+  async function ask(g, cloud, local) {
+    const at = new Date(cloud.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const v = await question('Which ' + NAMES[g] + ' save?', 'You played in two places, and each save has something the other doesn’t. Pick the one to carry on with. It replaces the other one.', ['cloud', 'Use online save', [tell(g, cloud.data), 'saved ' + at].filter(Boolean).join(' · ')], ['local', 'Keep this device’s save', tell(g, local)]);
+    if (v === 'cloud' && local) put('glow_old_' + g, local);   // a spare copy, in case a player picks the wrong one and writes to us
+    return v;
+  }
   function toast(text) {
     const t = document.createElement('div'); t.setAttribute('role', 'status'); t.textContent = text;
     t.setAttribute('style', css + 'position:fixed;inset:auto auto max(18px,env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);margin:0;border:0;padding:12px 20px;border-radius:14px;text-align:center;pointer-events:none;z-index:2147483647');
@@ -106,7 +160,7 @@
       const [asks, saves] = await Promise.race([sync(), late]);
       if (asks.length) {
         close();
-        for (const g of asks) if (await ask(NAMES[g], saves[g].at) === 'cloud') { if (!pull(g, saves[g])) throw Error('full'); } else await upload(g, get(KEYS[g]), true);
+        for (const g of asks) if (await ask(g, saves[g], get(KEYS[g])) === 'cloud') { if (!pull(g, saves[g])) throw Error('full'); } else await upload(g, get(KEYS[g]), true);
       }
       location.replace(NEW + location.pathname + location.search + (code() ? '#glow=' + code() : ''));
       return true;
@@ -169,7 +223,7 @@
           if (what === 'pull') return take(save);
           if (what === 'ask') {
             await ready;
-            if (await ask(document.title.split(':')[0], save.at) === 'cloud') return take(save);
+            if (await ask(game, save, get(KEY) || before) === 'cloud') return take(save);
             const now = get(KEY) || before;
             if (now) await upload(game, now, true);
           }
@@ -186,11 +240,11 @@
   }
 
   // Bring this device and the online saves level, asking only where both have new progress. False if an upload was refused.
-  async function settle(saves, names) {
+  async function settle(saves) {
     let all = true;
     for (const g in KEYS) {
       const local = get(KEYS[g]), what = compare(g, local, saves[g]);
-      if (what === 'pull' || (what === 'ask' && await ask(names[g] || g, saves[g].at) === 'cloud')) { if (!pull(g, saves[g])) throw Error('full'); }
+      if (what === 'pull' || (what === 'ask' && await ask(g, saves[g], local) === 'cloud')) { if (!pull(g, saves[g])) throw Error('full'); }
       else if ((what === 'ask' || what === 'push') && await upload(g, local, what === 'ask') !== 'ok') all = false;
     }
     return all;
@@ -213,18 +267,18 @@
     // How many games have progress on this device.
     count: () => Object.values(KEYS).filter(k => get(k)).length,
     // Put everything on this device online now. True when it is all safely there.
-    async backup(names) {
+    async backup() {
       const c = await recall();
-      return settle(c ? (await call('saves', c)).saves : {}, names);
+      return settle(c ? (await call('saves', c)).saves : {});
     },
     arrive,
     code, recall, clean,
-    async link(input, names) {
+    async link(input) {
       const c = clean(input); if (!c) return 'format';
       const { saves } = await call('saves', c);
       if (!Object.keys(saves).length) return 'none';
       if (c !== code()) edit(m => { m.code = c; m.g = {}; m.told = 1; });
-      await settle(saves, names);
+      await settle(saves);
       return 'ok';
     }
   };

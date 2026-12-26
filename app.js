@@ -67,14 +67,14 @@
     if (embedded) return show('Open this page in your browser', `<p>You’re inside another app, which can’t install games. Open its menu, choose <b>Open in ${ios ? 'Safari' : 'browser'}</b>, then tap Install again.</p><button class="btn dark" data-close>Got it</button>`);
     if (prompt) {
       // Android and PC: the app shares this browser's saves. The online backup is an extra copy.
-      const p = prompt; prompt = null; C.backup(NAMES).catch(() => {}); p.prompt();
+      const p = prompt; prompt = null; C.backup().catch(() => {}); p.prompt();
       const r = await p.userChoice.catch(() => null); if (r && r.outcome === 'accepted') save({ inst: 1 });
       return draw();
     }
     if (!(ios || macSafari) || !C.count()) return show('Get the app', steps() + '<button class="btn dark" data-close>Done</button>');
     // iPhone, iPad and Mac Safari: the app starts with empty storage, so everything must be online before it is added.
     show('Get the app', '<p role="status">Backing up your progress…</p>');
-    const work = C.backup(NAMES).then(ok => { if (!ok) throw Error('conflict'); return C.code(); });
+    const work = C.backup().then(ok => { if (!ok) throw Error('conflict'); return C.code(); });
     // Safari only allows copying from inside the tap, so it is handed the code as a promise.
     let copied = Promise.resolve(false);
     try { copied = navigator.clipboard.write([new ClipboardItem({ 'text/plain': work.then(c => new Blob([c], { type: 'text/plain' })) })]).then(() => true, () => false); } catch (e) {}
@@ -102,7 +102,7 @@
     if (C.count() || C.code()) return save({ met: 1 });
     show('Welcome to GlowMite Games', '<p role="status">Looking for your saves…</p>', true);
     let found = 'none';
-    try { const c = await C.recall(); if (c) found = await C.link(c, NAMES); } catch (e) { found = 'fail'; }
+    try { const c = await C.recall(); if (c) found = await C.link(c); } catch (e) { found = 'fail'; }
     if (found === 'ok') return done();
     ask(found === 'fail' ? 'We couldn’t check for your saves. Make sure you’re online, then paste your code or try again.' : '');
   }
@@ -119,7 +119,7 @@
     const go = async v => {
       if (busy) return; busy = true; $('wm').textContent = 'Loading your progress…';
       try {
-        const r = await C.link(v, NAMES); if (r === 'ok') return done();
+        const r = await C.link(v); if (r === 'ok') return done();
         $('wm').textContent = r === 'none' ? 'No saves found for that code. Check each letter and number.' : 'That isn’t a save code. It has GLOW and then 12 letters and numbers.';
       } catch (e) { $('wm').textContent = 'Couldn’t load your progress. Check your connection and try again.'; }
       busy = false;
