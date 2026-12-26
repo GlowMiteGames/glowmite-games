@@ -95,7 +95,7 @@
     if (best === 'local') { setInfo(g, { rev: cloud.rev }); return 'push'; }
     return best === 'cloud' ? 'pull' : 'ask';
   }
-  const pull = (g, cloud) => { if (!put(KEYS[g], cloud.data)) return false; synced(g, cloud.rev, cloud.data); return true; };
+  const pull = (g, cloud) => { if (!put(KEYS[g], cloud.data)) return false; synced(g, cloud.rev, cloud.data); setInfo(g, { at: cloud.at }); return true; };
 
   const css = 'font:500 16px/1.45 "Space Grotesk",system-ui,sans-serif;color:#eef1ea;background:#141714;';
   // The studio intro swallows every tap and key, so the dialog has to hear them first.
@@ -115,7 +115,7 @@
       d.querySelector('b').textContent = title; d.querySelector('p').textContent = text;
       d.querySelectorAll('button').forEach((e, i) => {
         const [, label, detail] = [a, b][i]; e.textContent = label;
-        if (detail) { const m = document.createElement('span'); m.textContent = detail; m.setAttribute('style', 'display:block;font-weight:500;font-size:15px;opacity:.85'); e.append(m); e.style.cssText += ';padding:12px 16px;border-radius:18px;background:#2b3128;color:#eef1ea;box-shadow:inset 0 0 0 2px #c6ff3d'; }   // both look the same, so neither is suggested
+        if (detail) { for (const t of detail) { const m = document.createElement('span'); m.textContent = t; m.setAttribute('style', 'display:block;font-weight:500;font-size:15px;opacity:.85'); e.append(m); } e.style.cssText += ';padding:12px 16px;border-radius:18px;background:#2b3128;color:#eef1ea;box-shadow:inset 0 0 0 2px #c6ff3d'; }   // both look the same, so neither is suggested
       });
       d.addEventListener('cancel', e => e.preventDefault());
       choose = v => { choose = box = null; d.close(); d.remove(); done(v); };
@@ -123,8 +123,10 @@
     });
   }
   async function ask(g, cloud, local) {
-    const at = new Date(cloud.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    const v = await question('Which ' + NAMES[g] + ' save?', 'You played in two places, and each save has something the other doesn’t. Pick the one to carry on with. It replaces the other one.', ['cloud', 'Use online save', [tell(g, cloud.data), 'saved ' + at].filter(Boolean).join(' · ')], ['local', 'Keep this device’s save', tell(g, local)]);
+    const mine = info(g).at || 0, when = t => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    // Each button says what is in the save and when it is from. The newest is marked when both times are known.
+    const line = (data, t, other) => [tell(g, data), t ? when(t) + (other && t > other ? ' (newest)' : '') : ''].filter(Boolean);
+    const v = await question('Which ' + NAMES[g] + ' save?', 'You played in two places, and each save has something the other doesn’t. Pick the one to carry on with. It replaces the other one.', ['cloud', 'Use online save', line(cloud.data, cloud.at, mine)], ['local', 'Keep this device’s save', line(local, mine, cloud.at)]);
     if (v === 'cloud' && local) put('glow_old_' + g, local);   // a spare copy, in case a player picks the wrong one and writes to us
     return v;
   }
@@ -195,6 +197,7 @@
       if (this === ls && k === KEY) {
         if (locked) return;
         rawSet.call(this, k, v); dirty = true;
+        if (Date.now() - (info(game).at || 0) > 20000) setInfo(game, { at: Date.now() });   // when this device last played
         if (document.hidden) queueMicrotask(() => flush(true));
       } else rawSet.call(this, k, v);
     };
