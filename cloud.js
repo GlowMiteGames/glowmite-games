@@ -150,7 +150,11 @@
     };
     addEventListener('visibilitychange', () => { if (document.hidden) flush(true); });
     addEventListener('pagehide', () => flush(true));
-    setInterval(() => { if (Date.now() - last > EVERY) flush(); }, 5000);
+    setInterval(() => {
+      if (Date.now() - last > EVERY) flush();
+      // Seconds played, kept on this device only. The homepage uses it to know when to suggest the app.
+      if (!document.hidden) { let t; try { t = JSON.parse(get('glow_play')); } catch (e) {} put('glow_play', JSON.stringify({ g: game, s: ((t && t.s) || 0) + 5 })); }
+    }, 5000);
     const take = cloud => { locked = true; if (pull(game, cloud)) location.reload(); else locked = false; };
     (async () => {
       try {
@@ -181,7 +185,38 @@
     })();
   }
 
+  // Bring this device and the online saves level, asking only where both have new progress. False if an upload was refused.
+  async function settle(saves, names) {
+    let all = true;
+    for (const g in KEYS) {
+      const local = get(KEYS[g]), what = compare(g, local, saves[g]);
+      if (what === 'pull' || (what === 'ask' && await ask(names[g] || g, saves[g].at) === 'cloud')) { if (!pull(g, saves[g])) throw Error('full'); }
+      else if ((what === 'ask' || what === 'push') && await upload(g, local, what === 'ask') !== 'ok') all = false;
+    }
+    return all;
+  }
+
+  // In the installed app there is no browser back button, so each game's start screen gets a way back to the games.
+  // The first tap anywhere else (Play) removes it, so it never sits over a game in progress.
+  if (KEY && (matchMedia('(display-mode: standalone)').matches || navigator.standalone)) ready.then(() => {
+    const wait = setInterval(() => {
+      if (document.getElementById('gm-splash')) return;
+      clearInterval(wait);
+      const a = document.createElement('a'); a.href = '/'; a.id = 'glowback'; a.textContent = '‹ All games';
+      a.setAttribute('style', css + 'position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:2147480000;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;text-decoration:none;opacity:.92');
+      document.body.append(a);
+      addEventListener('click', e => { if (e.target !== a) a.remove(); }, { capture: true, once: true });
+    }, 500);
+  });
+
   window.GlowCloud = {
+    // How many games have progress on this device.
+    count: () => Object.values(KEYS).filter(k => get(k)).length,
+    // Put everything on this device online now. True when it is all safely there.
+    async backup(names) {
+      const c = await recall();
+      return settle(c ? (await call('saves', c)).saves : {}, names);
+    },
     arrive,
     code, recall, clean,
     async link(input, names) {
@@ -189,11 +224,7 @@
       const { saves } = await call('saves', c);
       if (!Object.keys(saves).length) return 'none';
       if (c !== code()) edit(m => { m.code = c; m.g = {}; m.told = 1; });
-      for (const g in KEYS) {
-        const local = get(KEYS[g]), what = compare(g, local, saves[g]);
-        if (what === 'pull' || (what === 'ask' && await ask(names[g] || g, saves[g].at) === 'cloud')) { if (!pull(g, saves[g])) throw Error('full'); }
-        else if (what === 'ask' || what === 'push') await upload(g, local, what === 'ask');
-      }
+      await settle(saves, names);
       return 'ok';
     }
   };

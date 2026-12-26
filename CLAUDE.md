@@ -24,3 +24,12 @@ Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `
 - mochis-cozy-cafe Rush hour (`rushB`): after 4 minutes of play, a button gives 2 minutes of 2× money, more customers and faster helpers for one ad. Its timer only runs during play.
 
 Ads: ads.js runs all ads. `FOR_PLAYERS` is 'playgama' (the owner turned it on for everyone on Dec 25, 2026); 'off' stops all ads. Use 'google' only after Google approves the site and H5 Games Ads, and never two ad companies at once. `?adtest=1` shows Playgama ads on one browser only, for testing. /api/ads says where ads.js must ask first (EEA, UK, Switzerland, Quebec); no ad code loads there before a yes. It is our own prompt, not a certified TCF consent tool, so don't use it for Google ads in Europe. Keep /ads.txt (one line per ad company) and /privacy.
+
+Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `#app` and bar `#nudge` on the homepage):
+- iPhone, iPad and Mac Safari give the installed app empty storage. app.js backs up every save (`GlowCloud.backup`) before showing the install steps, and must not show them if that fails. Safari (iOS 17.2+) copies the server-set `glow_code` cookie into the app, so `welcome()` loads the saves by itself; pasting the save code is the fallback. Never turn that cookie into one set by a script, and keep its Path so /api/me can read it.
+- sw.js asks the internet first and uses the saved copy only offline or after 4 seconds. Never make it cache-first: players would get stuck on old versions. It never handles /api or saves.
+- sw.js is only registered in the installed app or after "Save for offline".
+- Offline games are listed in `FILES` in app.js. If Wordleaf needs a new file, add it there. Every file must be on this site, not a CDN. Wordleaf's fonts are in /fonts: keep its @font-face lines when replacing the game.
+- To remove the service worker, replace sw.js with one that unregisters itself. Don't just delete the file.
+- cloud.js adds the "All games" button on each game's start screen, only in the installed app.
+- The bar shows after 5 minutes of play, or 1 minute plus a second day, hides for 30 days when closed, and never shows while the ad is on screen.
