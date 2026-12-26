@@ -139,7 +139,7 @@
     if (!await has(n)) throw Error('missing');
     save({ ['at_' + n]: Date.now() });
   }
-  const say = (n, t) => { const e = document.querySelector(`[data-state="${n}"]`); e.textContent = t; e.style.marginTop = t && !e.previousElementSibling.hidden ? '10px' : ''; };
+  const say = (n, t) => { const e = document.querySelector(`[data-state="${n}"]`); e.textContent = t; e.style.marginTop = t ? '10px' : ''; };
   for (const b of document.querySelectorAll('[data-save]')) b.onclick = async () => {
     const n = b.dataset.save; b.disabled = true; b.textContent = 'Saving…'; say(n, '');
     try { await store('home'); await store(n); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
@@ -150,7 +150,7 @@
     if (!canSave) return;
     for (const b of document.querySelectorAll('[data-save]')) {
       const n = b.dataset.save, ok = await has(n).catch(() => false);
-      b.hidden = ok; if (ok) say(n, '✓ Ready offline on this device'); else b.textContent = 'Save for offline';
+      b.hidden = ok; document.querySelector(`[data-play="${n}"]`).hidden = !ok; if (ok) say(n, '✓ Saved. Works without internet.'); else b.textContent = 'Save for offline';
     }
     for (const a of document.querySelectorAll('.g')) {
       const n = a.getAttribute('href').replace('/', ''), t = a.querySelector('.go2');
