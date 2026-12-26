@@ -1,7 +1,7 @@
 /* Fresh Out - phone orders: a neighbour calls, you pack the bag from your own shelves, they come and collect it */
 'use strict';
 /* the phone and the pick-up spot share the window end of the checkout counter */
-const PHX=[3.33,.94,3.52], BAGX=[2.71,.94,3.5], RINGT=26, PWAIT=22;
+const PH0=[3.33,.94,3.52], BG0=[2.71,.94,3.5], phAt=()=>{const [x,z]=tw(tillF(0),PH0[0],PH0[2]);return[x,PH0[1],z];}, bagAt=()=>{const [x,z]=tw(tillF(0),BG0[0],BG0[2]);return[x,BG0[1],z];}, RINGT=26, PWAIT=22;
 const phCur=()=>S.ph&&S.ph.cur, phBag=c=>c.bag.length, phNeed=c=>c.l.reduce((a,i)=>a+i.q,0), phGot=(c,p)=>c.bag.filter(i=>i.p===p).length;
 const phLeft=(c,p)=>{const i=c.l.find(q=>q.p===p);return i?i.q-phGot(c,p):0;}, phWho=c=>REG.find(r=>r.id===c.who), hhmm=t=>{const h=t/60|0,m=t%60|0;return(h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm');};
 const PASK=['Could you pack me a few things? I am stuck at home.','I am running late. Could you have a bag ready for me?','My hands are full today. Can you put this aside for me?','Company is coming and my cupboard is bare. Help!','I will swing by soon. Could you save me these?'];
@@ -18,18 +18,18 @@ function phAccept(){ const c=phCur();if(!c||c.st!=='ring')return;c.st='pack';c.a
 function phDecline(){ if(phCur())S.ph.cur=null;save(); }
 function phBack(c){ for(const i of c.bag){const q=slotsOf(i.p).find(q=>q.sl.e.length<cap(q.f,q.j,i.p));if(q)q.sl.e.push(i.e);else{S.d.waste+=PR[i.p].cost;S.d.wasteN++;}}c.bag=[];dirty=true; }
 function phStep(dt){ if(S.phase!=='open'&&S.phase!=='closing')return; if(!S.ph||S.ph.day!==S.day)phPlan(); const c=phCur();
-  if(!c){ if(S.phase==='open'&&S.ph.at.length&&S.t>=S.ph.at[0]&&S.tut>=5){ if(S.t>1070){S.ph.at=[];return;} if(P.reg||MV.on||Q.length>6||S.broken||people.some(q=>q.st==='run'))return; S.ph.at.shift();phRing(); } return; }
-  if(c.st==='ring'){ c.t-=dt;ringT-=dt;if(ringT<=0){ringT=2.6;Snd.ring(Math.hypot(P.x-PHX[0],P.z-PHX[2]));} if(c.t<=0||S.phase!=='open'){S.ph.cur=null;UI.toast('Missed the call. They will try another day');} return; }
+  if(!c){ if(S.phase==='open'&&S.ph.at.length&&S.t>=S.ph.at[0]&&S.tut>=5){ if(S.t>1070){S.ph.at=[];return;} if(P.reg||MV.on||TL.some(t=>t.q.length>6)||S.broken||people.some(q=>q.st==='run'))return; S.ph.at.shift();phRing(); } return; }
+  if(c.st==='ring'){ c.t-=dt;ringT-=dt;if(ringT<=0){ringT=2.6;{const h=phAt();Snd.ring(Math.hypot(P.x-h[0],P.z-h[2]));}} if(c.t<=0||S.phase!=='open'){S.ph.cur=null;UI.toast('Missed the call. They will try another day');} return; }
   /* they set off a little early so they are at the counter on time */
   if(!people.some(q=>q.pick)&&(S.t>=c.due-22||S.phase==='closing')){ const r=phWho(c);c.wait=PWAIT;mkPerson({pick:1,basket:false,v:1.5,look:{...r.look}}); } }
-function upPickup(q,dt){ const c=phCur(); if(!c){leave(q);return;} if(!walk(q,dt))return; q.yaw=angTo(q.yaw,PI/2,dt*7); if(!q.hi){q.hi=1;if(c.at==='counter'&&phBag(c)===phNeed(c))say(q,pickR(PTHX),2.6);else{say(q,'Hello! Is my order ready?',4);Snd.bell();}}
+function upPickup(q,dt){ const c=phCur(); if(!c){leave(q);return;} if(!walk(q,dt))return; q.yaw=angTo(q.yaw,PI/2+tA(tillF(0)),dt*7); if(!q.hi){q.hi=1;if(c.at==='counter'&&phBag(c)===phNeed(c))say(q,pickR(PTHX),2.6);else{say(q,'Hello! Is my order ready?',4);Snd.bell();}}
   if(c.at==='counter'&&phBag(c)===phNeed(c)){q.reach=1;c.g=(c.g||0)+dt;if(c.g>1)phPay(q,c);return;} c.wait-=dt;if(c.wait<7&&!q.hur){q.hur=1;say(q,'I have to go soon...',3,true);} if(c.wait<=0)phPay(q,c); }
 function phPay(q,c){ const n=c.at==='counter'?phBag(c):0,all=n===phNeed(c); if(!n){phBack(c);S.ph.cur=null;q.stars=2;finish(q);say(q,'Never mind, I will go without.',3,true);Snd.bad();UI.toast('The phone order was not ready in time','warn');leave(q);save();return;}
   const v=c.bag.reduce((a,i)=>a+phPrice(i.p),0),tip=all?phTip(v):0; q.stars=all?5:3.2;finish(q); S.cash+=v+tip;S.d.rev+=v;S.d.tips+=tip;S.d.served++;S.st.served++;S.d.sold+=n;S.st.sold+=n;S.tr.earnc=(S.tr.earnc||0)+v;track('sold',n);track('served',1);track('earn',Math.round(v/100));
   if(all){track('phone',1);track('five',1);addXP(n+4);}else{addXP(n);say(q,'Something is missing, but thank you.',3);} Snd.cash();UI.pop('+'+$m(v)+(tip?'  tip '+$m(tip):'')); q.look.bagged=true;q.bag=true;S.ph.cur=null;leave(q);save(); }
 
 /* ---------- looking and using ---------- */
-function phTargets(t){ t([COUNTER[0],.6,3.28,COUNTER[1],1.5,COUNTER[3]+.04],3.2,{k:'phone'}); }
+function phTargets(t){ const r=tr4(tillF(0),[COUNTER[0],COUNTER[1],3.28,COUNTER[3]+.04]);t([r[0],.6,r[2],r[1],1.5,r[3]],3.2,{k:'phone'}); }
 const phPack=t=>{const c=phCur();if(!c||c.st!=='pack'||c.at!=='hand'||P.hold||t.k!=='slot')return null;const s=S.sl[slotKey(t.f,t.j)];return s&&s.p&&s.e.length&&phLeft(c,s.p)>0?s:null;};
 function phDescribe(t){ const c=phCur(),s=phPack(t); if(s)return[PR[s.p].n,'Pack '+phLeft(c,s.p)+' for '+phWho(c).n,'Pack']; if(t.k!=='phone')return null;
   if(!c)return['Phone orders',S.lv<2?'Calls start at level 2':'No one is calling right now','']; if(c.st==='ring')return['The phone is ringing','Pick it up','Answer'];
@@ -40,10 +40,10 @@ function phUse(t,first,dt){ const c=phCur(),s=phPack(t); if(s){ actT-=dt;if(firs
 /* ---------- drawing ---------- */
 function bagShape(b){ b.add('box',0,.17,0,.24,.34,.17,0xcfa670,{b:.006,t:Atlas.r.bag,f:0});b.add('box',0,.365,0,.235,.055,.05,0xc0955e,{b:.004});b.add('box',0,.37,.027,.07,.045,.004,0x2f8f58,{b:0}); }
 function drawPhone(b){ const c=phCur(),ring=c&&c.st==='ring'&&ringT>1.3,j=ring?Math.sin(clock*48)*.035:0; const r=0xb83227,k=0x7f1f18; /* a red desk phone */
-  T.at(PHX[0],PHX[1],PHX[2],-PI/2-.3);b.add('box',0,.035,0,.19,.07,.2,r,{b:.022,g:.75});T.push().tr(0,.078,.02).rx(.42);b.add('box',0,0,0,.13,.02,.11,0xf3ead6,{b:.006,g:.4});for(let i=0;i<9;i++)b.add('box',(i%3-1)*.034,.012,(i/3|0)*.03-.03,.022,.008,.018,0x3a332b,{b:.003});T.pop();
+  const PHX=phAt(),BAGX=bagAt(),ta=tA(tillF(0));T.at(PHX[0],PHX[1],PHX[2],-PI/2-.3+ta);b.add('box',0,.035,0,.19,.07,.2,r,{b:.022,g:.75});T.push().tr(0,.078,.02).rx(.42);b.add('box',0,0,0,.13,.02,.11,0xf3ead6,{b:.006,g:.4});for(let i=0;i<9;i++)b.add('box',(i%3-1)*.034,.012,(i/3|0)*.03-.03,.022,.008,.018,0x3a332b,{b:.003});T.pop();
   T.push().tr(0,.115+(ring?.012:0),-.06).rz(j);b.add('cap',0,0,0,.045,.045,.045,r);b.add('box',0,.008,0,.2,.03,.04,r,{b:.014,g:.75});for(const s of[-1,1])b.add('sph',s*.1,-.008,0,.062,.05,.062,k,{g:.7});T.pop();
-  T.at(BAGX[0],BAGX[1]-.0,BAGX[2],0);b.add('box',0,.003,0,.27,.008,.32,0x2f8f58,{b:.002,g:.2});b.add('box',0,.008,0,.23,.004,.28,0xf3ead6,{b:0});
-  if(c&&c.st==='pack'&&c.at==='counter'){T.at(BAGX[0],BAGX[1]+.01,BAGX[2],PI/2);bagShape(b);}
+  T.at(BAGX[0],BAGX[1]-.0,BAGX[2],ta);b.add('box',0,.003,0,.27,.008,.32,0x2f8f58,{b:.002,g:.2});b.add('box',0,.008,0,.23,.004,.28,0xf3ead6,{b:0});
+  if(c&&c.st==='pack'&&c.at==='counter'){T.at(BAGX[0],BAGX[1]+.01,BAGX[2],PI/2+ta);bagShape(b);}
   const need=c&&playing&&(c.st==='ring'||(c.at==='hand'&&phBag(c)===phNeed(c))); if(need){const q=c.st==='ring'?PHX:BAGX;T.at(q[0],1.62+Math.sin(clock*4)*.04,q[2],clock*2).rx(PI);b.add('neck',0,0,0,.13,.17,.13,0xffb81f,{e:.3});}
   T.at(0,0,0,0); }
 /* the bag hangs at your left side while you shop for them */

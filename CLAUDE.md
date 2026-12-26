@@ -7,6 +7,7 @@ When replacing a game with a new version:
 - New versions must still load saves made by older versions.
 - wordleaf: `GAME_URL` must be `location.origin+location.pathname`, not a claude.ai link.
 - bug-basher: the two picture saves use a normal download when `window.claude` is missing.
+- fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.
 
 New game: add its folder to `KEYS` in cloud.js, `GAMES` in worker/index.js, and the homepage list and names.
 Never rename or remove the `SaveBox` class or its migration in wrangler.jsonc: that deletes every player's saves.

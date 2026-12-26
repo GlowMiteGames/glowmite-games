@@ -11,12 +11,12 @@ const slotKey=(f,j)=>f.k+'_'+f.i+'_'+j;
 const DOOR=[-4.15,-2.45], QUEUE=[1.95,2.65], COUNTER=[2.55,3.45,1.1,3.7], BIN=[-4.62,3.95], SIGN=[-1.72,1.62,4.86];
 
 function buildColliders(){
-  const x1=roomX1(); COL=[[X0-.4,X0,Z0,Z1],[x1,x1+.2,Z0,Z1],[X0-1,DOOR[0],Z1-.05,Z1+.1],[DOOR[1],10.2,Z1-.05,Z1+.1],COUNTER.slice(),[BIN[0]-.28,BIN[0]+.28,BIN[1]-.24,BIN[1]+.24]];
-  COL.push([TABLE[0]-.8,TABLE[0]+.8,TABLE[1]-.33,TABLE[1]+.33]);COL.push(...backCols());COL.push(...townCols()); fxList().forEach(f=>COL.push(fxRect(f))); Nav.build();
+  const x1=roomX1(); setBins();COL=[...wcCols(),[x1,x1+.2,Z0,Z1],[X0-1,DOOR[0],Z1-.05,Z1+.1],[DOOR[1],10.2,Z1-.05,Z1+.1],...BINS.map(b=>[b[0]-.28,b[0]+.28,b[1]-.24,b[1]+.24])];
+  COL.push(fxRect(tableF()));COL.push(...backCols());COL.push(...townCols()); fxList().forEach(f=>COL.push(fxRect(f))); Nav.build();
 }
 /* ---------- pathfinding on a grid ---------- */
-const Nav={c:.2,x0:-22,z0:-9,w:250,h:86,g:null,
-  build(){const g=this.g=new Uint8Array(this.w*this.h),r=.2;for(let j=0;j<this.h;j++)for(let i=0;i<this.w;i++){const x=this.x0+(i+.5)*this.c,z=this.z0+(j+.5)*this.c;for(const c of COL)if(x>c[0]-r&&x<c[1]+r&&z>c[2]-r&&z<c[3]+r){g[j*this.w+i]=1;break;}}},
+const Nav={c:.2,x0:-22,z0:-13,w:250,h:106,g:null,
+  build(){const g=this.g=new Uint8Array(this.w*this.h),r=.2;const lo=(v,o,n)=>Math.max(0,Math.min(n,Math.floor((v-o)/this.c-.5)+1)),hi=(v,o,n)=>Math.max(0,Math.min(n,Math.ceil((v-o)/this.c-.5)));for(const c of COL){const i0=lo(c[0]-r,this.x0,this.w),i1=hi(c[1]+r,this.x0,this.w),j1=hi(c[3]+r,this.z0,this.h);if(i1>i0)for(let j=lo(c[2]-r,this.z0,this.h);j<j1;j++)g.fill(1,j*this.w+i0,j*this.w+i1);}},
   cell(x,z){let i=Math.max(0,Math.min(this.w-1,(x-this.x0)/this.c|0)),j=Math.max(0,Math.min(this.h-1,(z-this.z0)/this.c|0));if(!this.g[j*this.w+i])return j*this.w+i;
     for(let r=1;r<8;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const p=i+a,q=j+b;if(p>=0&&q>=0&&p<this.w&&q<this.h&&!this.g[q*this.w+p])return q*this.w+p;}return j*this.w+i;},
   clear(ax,az,bx,bz){const n=Math.ceil(Math.hypot(bx-ax,bz-az)/.09);for(let k=1;k<n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n,i=(x-this.x0)/this.c|0,j=(z-this.z0)/this.c|0;if(this.g[j*this.w+i])return false;}return true;},
@@ -32,7 +32,7 @@ const Nav={c:.2,x0:-22,z0:-9,w:250,h:86,g:null,
 /* ---------- things that stand still ---------- */
 function priceTag(b,x,y,z,cents){const s='$'+(cents/100).toFixed(2),w=.034;b.add('box',x,y,z,s.length*w+.03,.062,.006,0xfffdf4,{b:.004,g:.4});[...s].forEach((c,i)=>b.add('box',x+(i-(s.length-1)/2)*w,y,z+.0036,w,.054,.001,0xfffdf4,{t:Atlas.r['c'+c],f:2,b:0,g:.4}));}
 function drawFixture(b,gb,f,broken){
-  const F=f.F,w=F.w,d=F.d,h=F.h; T.at(f.x,0,f.z,f.r);
+  const F=f.F,w=F.w,d=F.d,h=F.h; if(DEC[f.k])return drawDeco(b,f,b); if(f.k==='till')return drawTill(b,f); T.at(f.x,0,f.z,f.r);
   if(f.k==='shelf'){
     b.add('box',0,h/2,-d/2+.02,w,h,.03,0xe9e2d2,{b:.004});
     for(const s of[-1,1])b.add('box',s*(w/2-.015),h/2,0,.03,h,d,0xc79a66,{b:.006,g:.3});
@@ -58,7 +58,7 @@ function drawFixture(b,gb,f,broken){
   }
 }
 function drawSlot(b,f,j){const sl=S.sl[slotKey(f,j)];if(!sl||!sl.p)return;const cs=cells(f.k,j,sl.p),n=Math.min(sl.e.length,cs.length),s=f.F.s[j];
-  for(let i=0;i<n;i++){const c=cs[i];T.at(f.x,0,f.z,f.r).tr(c[0],c[1],c[2]).ry(c[3]);if(f.k==='freezer'&&sl.p==='icecream')T.ry(0);drawProduct(b,sl.p);}
+  for(let i=0;i<n;i++){const c=cs[i];bqN=i;T.at(f.x,0,f.z,f.r).tr(c[0],c[1],c[2]).ry(c[3]);if(f.k==='freezer'&&sl.p==='icecream')T.ry(0);drawProduct(b,sl.p);}bqN=0;
   T.at(f.x,0,f.z,f.r); const P=S.price[sl.p]||PR[sl.p].mkt;
   if(f.k==='shelf')priceTag(b,0,s[1]-.028,f.F.d/2+.013,P);else if(f.k==='fridge')priceTag(b,0,s[1]-.03,f.F.d/2-.045,P);else if(f.k==='produce')priceTag(b,s[0],.54,f.F.d/2-.017,P);else priceTag(b,s[0],.8,f.F.d/2+.004,P);
 }
@@ -71,21 +71,15 @@ function buildStatic(){
   // walls: painted above, tiled below
   const wall=(x,z,w,d)=>{rm.add('box',x,2.15,z,w,2,d,pt.w,{b:0,mode:9});rm.add('box',x,.575,z,w+(w<d?.012:0),1.15,d+(d<w?.012:0),0xf5f1e6,{b:0,mode:4,g:.55});rm.add('box',x,1.17,z,w+(w<d?.03:0),.05,d+(d<w?.03:0),0xb98a55,{b:.01});};
   if(hasBack()){wall((X0-.1+BD[0])/2,Z0-.05,BD[0]-X0+.1,.1);wall((BD[1]+x1+.1)/2,Z0-.05,x1+.1-BD[1],.1);rm.add('box',(BD[0]+BD[1])/2,2.68,Z0-.05,BD[1]-BD[0],.96,.1,pt.w,{b:0,mode:9});}else wall(cx,Z0-.05,rw+.2,.1);
-  drawBack(rm,st,gb,pt.w);wall(X0-.05,0,.1,10);wall(x1+.05,0,.1,10);
+  drawBack(rm,st,gb,pt.w);wcWall(wall);drawWC(rm,st,pt.w);wall(x1+.05,0,.1,10);
   rm.add('box',cx,3.16,0,rw,.08,10,0xf2efe6,{b:0});
   for(let x=X0+1.7;x<x1;x+=2.25)for(const z of[-3.4,-.6,2.2]){rm.add('box',x,3.11,z,1.25,.03,.34,0xfffaf0,{e:1.1,b:.01});}
   for(const z of[-4.2,1,4])rm.add('box',cx,3.0,z,rw,.09,.09,0xcfc9ba);
   // hanging aisle signs
   const sg=(i,x,z,r)=>{T.at(x,2.52,z,r||0);rm.add('box',0,0,0,.95,.27,.03,0xffffff,{t:A['sg'+i],f:1,b:.008,g:.3});for(const s of[-1,1])rm.add('box',s*.38,.32,0,.01,.4,.01,0x888888);T.at(0,0,0,0);};
-  sg(4,3,2.4);if(Object.keys(S.pos).length)['shelf','fridge','produce','freezer'].forEach((k,i)=>{const f=fxList().find(q=>q.k===k);if(f&&!(MV.f&&MV.f.k===k&&MV.f.i===f.i)){const [x,z]=loc(f,0,f.F.d/2+.25);sg(i,x,z,f.r);}});else{sg(0,-1.28,1.2);sg(5,-1.28,-1.3);sg(1,-2.8,-3.5);sg(2,-1.7,3.0);if(S.fx.freezer)sg(3,3.6,-2.4,-PI/2);}
-  // checkout
-  const C=COUNTER;st.add('box',3,.45,2.4,.86,.9,2.56,0x9b6b3d,{mode:2,b:.02,g:.3});st.add('box',3,.12,2.4,.9,.24,2.6,0x2e2a26);st.add('box',3,.915,2.4,.92,.05,2.62,0xe9e2d2,{g:.6,b:.015});
-  st.add('box',2.95,.945,1.95,.62,.02,1.5,0x25282a,{g:.35});st.add('box',2.95,.95,2.75,.5,.03,.2,0xb9c1c4,{g:.95});st.add('box',2.95,.967,2.75,.3,.004,.1,0xff5a4a,{e:.5,b:0});
-  st.add('box',3.34,.98,3.0,.16,.08,.3,0x33393b,{g:.5});T.at(3.32,1.17,3.0,PI/2-.25);st.add('box',0,0,0,.36,.25,.03,0x1a1f20,{g:.7,b:.012});st.add('box',0,0,.017,.32,.21,.002,0xffffff,{t:A.screen,f:2,b:0,e:.18});T.at(0,0,0,0);st.add('box',3.32,1.02,3.0,.05,.14,.05,0x33393b);
-  T.at(2.63,.97,2.95,-PI/2).rx(-.5);st.add('box',0,.03,0,.09,.04,.15,0x2a2f31,{g:.6});st.add('box',0,.052,-.02,.07,.004,.05,0x9fe0b8,{e:.3,b:0});T.at(3.0,.94,3.45,PI/2);st.add('box',0,.17,0,.3,.34,.2,0xcfa670,{t:A.bag,f:0,b:.006});T.at(0,0,0,0);
-  st.add('box',4.72,.4,3.4,.4,.8,.6,0x9b6b3d,{mode:2});st.add('cyl',4.72,.9,3.4,.16,.2,.16,0xd6d6d0,{g:.7});
+  tills().forEach((f,i)=>{const [x,z]=tw(f,3,2.4);if(!(MV.f&&MV.f.k==='till'&&MV.f.i===i))sg(4,x,z,tA(f));});if(Object.keys(S.pos).length)['shelf','fridge','produce','freezer'].forEach((k,i)=>{const f=fxList().find(q=>q.k===k);if(f&&!(MV.f&&MV.f.k===k&&MV.f.i===f.i)){const [x,z]=loc(f,0,f.F.d/2+.25);sg(i,x,z,f.r);}});else{sg(0,-1.28,1.2);sg(5,-1.28,-1.3);sg(1,-2.8,-3.5);sg(2,-1.7,3.0);if(S.fx.freezer)sg(3,3.6,-2.4,-PI/2);}
   // bin, mat, door frame, front of the shop
-  st.add('box',BIN[0],.42,BIN[1],.5,.84,.42,0x2f6fb5,{b:.03,g:.4});st.add('box',BIN[0],.86,BIN[1],.54,.06,.46,0x24578f,{b:.02,g:.4});st.add('box',BIN[0],.895,BIN[1],.3,.01,.12,0x10151a);
+
   st.add('box',-3.3,.008,4.35,1.5,.016,.85,0x4a4640,{g:0});
   const br=0xa3553c,gr=signF(),sm=SG().m||0,aw=signA(),front=(a,b2)=>{const w=b2-a,c=(a+b2)/2;rm.add('box',c,.28,Z1+.03,w,.56,.16,br,{mode:3,b:0});rm.add('box',c,.58,Z1+.03,w,.05,.24,0xe9e2d2);gb.add('box',c,1.55,Z1+.03,w,1.9,.02,0xdff0ff,{g:1,b:0});const n=Math.max(1,Math.round(w/2.3));for(let i=0;i<=n;i++)rm.add('box',a+w*i/n,1.55,Z1+.03,.07,1.95,.1,gr,{g:.4});};
   front(DOOR[1]+.1,x1);rm.add('box',(X0+DOOR[0])/2,1.25,Z1+.03,DOOR[0]-X0,2.5,.16,br,{mode:3,b:0});for(const x of DOOR)rm.add('box',x,1.25,Z1+.03,.09,2.5,.18,gr,{g:.4});
@@ -93,10 +87,13 @@ function buildStatic(){
   rm.add('box',0,3.52,Z1+.22,4.2,.92,.012,dim(gr,S.up.neon||SG().k==='neon'?.62:.93),{t:A.logo,f:2,b:0,mode:sm,e:SG().k==='neon'?.9:S.up.neon?.38:.1});rm.add('box',0,2.95,Z1+.22,2.9,.32,.012,dim(gr,.93),{mode:sm,t:A.grocery,f:2,b:0,e:.1});
   if(S.up.neon)for(const y of[3.98,3.08])rm.add('box',0,y,Z1+.25,4.5,.035,.035,0xffb13a,{e:1.4});
   T.at(cx,2.52,Z1+.72,0).rx(.42);st.add('box',0,0,0,rw,.03,1.2,aw,{mode:7,b:0,g:.1});T.at(cx,2.2,Z1+1.27,0);rm.add('box',0,0,0,rw,.2,.02,aw,{mode:7,b:0});T.at(0,0,0,0);
+  // scalloped edge, cut to match the stripes
+  for(let x=Math.ceil((cx-rw/2)*4)/4;x<cx+rw/2-.01;x+=.25){T.at(x+.125,2.1,Z1+1.27,0).rx(PI/2);rm.add('cyl',0,0,0,.25,.02,.25,(Math.floor(x*4+1e-6)&1)?aw:0xfff5de,{g:0});}T.at(0,0,0,0);
+  // painted window signs, and Pip up on the sign
+  const cut=(n,x,y,z,w,h,r)=>{T.at(x,y,z,0).rz(r||0);rm.add('box',0,0,0,w,h,.004,0xffffff,{t:A[n],f:2,b:0,mode:20,g:0});T.at(0,0,0,0);};
+  cut('pip',-3.05,3.5,Z1+.24,1.16,1.16,.04);cut('win1',4.05,1.92,Z1+.06,.98,.68,.05);cut('win2',.95,2.02,Z1+.06,.8,.56,-.04);
   if(!S.up.expand){rm.add('box',7.5,1.25,Z1+.03,5,2.5,.16,0x8c7f72,{mode:3,b:0});rm.add('box',7.5,1.45,Z1+.12,3.6,1.7,.04,0x4a5560,{g:.9});rm.add('box',7.5,1.5,Z1+.16,1.7,.88,.02,0xfff6e3,{t:A.lease,f:2,b:.006});rm.add('box',7.5,3.35,Z1+.12,5,1.7,.18,0x8c7f72,{mode:3,b:0});rm.add('box',7.5,4.2,Z1+.14,5.2,.1,.3,0xd8d0c4);}
   if(snowy())rm.add('box',cx,4.24,Z1+.14,rw+.3,.1,.34,0xf5f9fb,{b:.04});
-  if(S.up.plants){for(const [x,z]of[[-4.65,1.2],[4.6,.2]]){st.add('tub',x,.2,z,.42,.4,.42,0xe9e2d2,{g:.4});for(let i=0;i<11;i++){const a=i*2.4;T.at(x,.38,z,a).rx(.25+.05*(i%6));st.add('sph',0,.38,0,.13,.75,.03,i%2?0x3f8a4c:0x57a35c,{g:.4});}T.at(0,0,0,0);}
-    for(const [z,c,c2]of[[1.2,0xd6382c,0xffcf4a],[2.6,0x2b6fb5,0xf4efe2]]){rm.add('box',X0+.03,1.95,z,.04,.8,.62,0x3a2c20);rm.add('box',X0+.055,1.95,z,.01,.7,.52,c2);rm.add('sph',X0+.06,1.95,z,.02,.36,.36,c);}}
   // fixtures and stock
   seasonShop(st,rm); T.at(0,0,0,0);
   fxList().forEach(f=>{if(MV.f&&MV.f.k===f.k&&MV.f.i===f.i)return;const bk=S.broken&&S.broken.k===f.k&&S.broken.i===f.i;drawFixture(st,gb,f,bk);f.F.s.forEach((_,j)=>drawSlot(st,f,j));});
