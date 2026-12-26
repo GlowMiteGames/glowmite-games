@@ -24,7 +24,7 @@
     const b = await r.json(); if (!r.ok && r.status !== 409) throw Error(b.error); return { status: r.status, ...b };
   };
   let locked = false;
-  const synced = (g, rev, data) => setInfo(g, { rev, hash: hash(data), own: [], wiped: 0 });
+  const synced = (g, rev, data) => setInfo(g, { rev, hash: hash(data), base: progress(g, data), own: [], wiped: 0 });
 
   async function upload(g, data, force, keepalive) {
     if (!code()) edit(m => { m.code = 'GLOW-' + rnd(12).match(/.{4}/g).join('-'); });
@@ -33,7 +33,7 @@
     const r = await call('save/' + g, c, { method: 'PUT', keepalive, body: JSON.stringify({ data, sid, own: own.map(o => o[0]), base: i.rev || 0, force: !!force }) });
     if (code() !== c) return 'ok';
     if (r.status === 409) return 'conflict';
-    setInfo(g, { rev: r.rev, hash: hash(data), wiped: 0 });
+    setInfo(g, { rev: r.rev, hash: hash(data), base: progress(g, data), wiped: 0 });
     return 'ok';
   }
   /* When both saves changed, the one that already holds everything in the other wins without a question.
@@ -43,7 +43,11 @@
   const holds = (a, b, skip = []) => {
     if (b === undefined || b === null || b === '' || b === false || b === 0 || a === b) return true;
     if (typeof b === 'number') return typeof a === 'number' && a >= b;
-    if (typeof b === 'string') { const d = /^(weekly-)?\d{4}-\d\d-\d\d$/; return typeof a === 'string' && d.test(a) && d.test(b) && a >= b; }
+    if (typeof b === 'string') {
+      const d = /^(weekly-)?\d{4}-\d\d-\d\d$/, long = /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d\d \d{4}$/;
+      if (typeof a !== 'string') return false;
+      return d.test(a) && d.test(b) ? a >= b : long.test(a) && long.test(b) && Date.parse(a) >= Date.parse(b);
+    }
     if (typeof b !== 'object' || !a || typeof a !== 'object') return false;
     if (Array.isArray(b)) return Array.isArray(a) && b.every(x => a.some(y => JSON.stringify(y) === JSON.stringify(x)));
     return Object.keys(b).every(k => skip.includes(k) || holds(a[k], b[k]));
@@ -62,6 +66,29 @@
     'bug-basher-fps': (a, b) => holds(a, b, ['set', 'cur', 'mel', 'tip', 'refund', 'upv']),
     'mochis-cozy-cafe': (a, b) => (a.lvl > b.lvl || (a.xp || 0) >= (b.xp || 0)) && holds(a, b, ['xp', 'last', 'music', 'sfx', 'mute', 'tut'])
   };
+  // Things in these two saves that change without the player getting anywhere: settings, what is worn, the shop clock, daily lists.
+  // Daily and weekly lists are safe here because every bit of progress on them also moves a total that is compared (kills, items sold, cash).
+  const IDLE = {
+    'bug-basher': ['set', 'mute', 'wp', 'skin', 'hat', 'hair', 'body', 'gsel', 'title', 'tsy', 'pnSeen', 'tips', 'khint', 'stt', 'sset', 'orbT', 'fh', 'anew', 'cfo', 'rch', 'ns', 'lkn', 'lo', 'mseen', 'cq', 'cw', 'mq', 'mwq', 'wq', 'pt', 'fxf', 'fxd', 'fxt', 'svw', 'rec', 'xsp'],
+    'fresh-out': ['v', 'gv', 't', 'ev', 'evp', 'next', 'nextp', 'evs', 'ph', 'sp', 'mk', 'fwk', 'fly', 'spills', 'broken', 'regs', 'hp', 'dy', 'wk', 'card', 'd', 'cm', 'late', 'pip', 'coffee', 'fd', 'tut', 'boxes', 'pend', 'store', 'sl']
+  };
+  // Stock moves between the road, boxes and racks, so only the total of each item counts, and how much of it is on the shelves.
+  function stock(s) {
+    const n = {}, shelf = {}, add = (p, k) => { if (p) n[p] = (n[p] || 0) + (k || 0); };
+    for (const b of [].concat(s.boxes || [], s.pend || [], s.store || [])) add(b.p, b.n);
+    for (const x of Object.values(s.sl || {})) { add(x.p, (x.e || []).length); if (x.p) shelf[x.p] = (shelf[x.p] || 0) + (x.e || []).length; }
+    return { all: n, shelf };
+  }
+  const plain = (g, s) => { const o = Object.assign({}, s); for (const k of IDLE[g]) delete o[k]; if (g === 'fresh-out') { o.stock = stock(s); if (o.tr) { o.tr = Object.assign({}, o.tr); delete o.tr.visits; } } return o; };
+  COVERS['bug-basher'] = (a, b) => (!b.rs || JSON.stringify(a.rs) === JSON.stringify(b.rs)) && holds(plain('bug-basher', a), plain('bug-basher', b), ['rs']);
+  COVERS['fresh-out'] = (a, b) => {
+    const x = plain('fresh-out', a), y = plain('fresh-out', b), same = k => JSON.stringify(x[k]) === JSON.stringify(y[k]);
+    return (x.lv > y.lv || (x.lv === y.lv && x.xp >= y.xp)) && (x.day > y.day || same('phase')) && same('name') && same('pos') && same('price') && holds(x, y, ['xp', 'phase', 'name', 'pos', 'price', 'style', 'paint']);
+  };
+  // A short mark of the real progress in a save, kept from the last time this device and the online save matched.
+  // If one side still has that mark, it was only opened since, and the other side has the real play.
+  const sorted = o => Array.isArray(o) ? o.map(sorted) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, sorted(o[k])])) : o;
+  const progress = (g, t) => { const o = IDLE[g] && read(t); try { return o ? hash(JSON.stringify(sorted(plain(g, o)))) : ''; } catch (e) { return ''; } };
   const read = t => { try { const o = JSON.parse(t); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
   function ahead(g, local, online) {
     const a = read(local), b = read(online), f = COVERS[g];
@@ -73,8 +100,8 @@
   const TELL = {
     wordleaf: s => many(Object.keys(s.done || {}).length, 'round') + ' finished, ' + num(s.wal) + (s.wal === 1 ? ' leaf' : ' leaves'),
     'fresh-out': s => 'Day ' + num(s.day) + ', level ' + num(s.lv) + ', $' + num(Math.floor((s.cash || 0) / 100)),
-    'bug-basher': s => 'Best wave ' + num(s.best) + ', ' + many(s.coins, 'coin'),
-    'bug-basher-fps': s => 'Best wave ' + num(s.best) + ', ' + many(s.coins, 'coin'),
+    'bug-basher': s => 'Best wave ' + num(s.best) + ', ' + many((s.w || []).length, 'weapon') + ', ' + many(s.coins, 'coin'),
+    'bug-basher-fps': s => 'Best wave ' + num(s.best) + ', ' + many((s.own || []).length, 'weapon') + ', ' + many(s.coins, 'coin'),
     'mochis-cozy-cafe': s => 'Level ' + num(s.lvl) + ', ' + many(s.served, 'customer') + ' served'
   };
   const tell = (g, t) => { const s = read(t); try { return s && TELL[g] ? TELL[g](s) : ''; } catch (e) { return ''; } };
@@ -91,7 +118,7 @@
     const changed = mark !== i.hash && !own.some(o => o[1] === mark && (cloud.past || []).includes(o[0]));
     if (cloud.rev === i.rev) return changed ? 'push' : 'same';
     if (!changed) return 'pull';
-    const best = ahead(g, local, cloud.data);
+    const base = i.base, best = base && base === progress(g, local) ? 'cloud' : base && base === progress(g, cloud.data) ? 'local' : ahead(g, local, cloud.data);
     if (best === 'local') { setInfo(g, { rev: cloud.rev }); return 'push'; }
     return best === 'cloud' ? 'pull' : 'ask';
   }
