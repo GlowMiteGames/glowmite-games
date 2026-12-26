@@ -12,7 +12,7 @@ const DOOR=[-4.15,-2.45], QUEUE=[1.95,2.65], COUNTER=[2.55,3.45,1.1,3.7], BIN=[-
 
 function buildColliders(){
   const x1=roomX1(); setBins();COL=[...wcCols(),[x1,x1+.2,Z0,Z1],[X0-1,DOOR[0],Z1-.05,Z1+.1],[DOOR[1],10.2,Z1-.05,Z1+.1],...BINS.map(b=>[b[0]-.28,b[0]+.28,b[1]-.24,b[1]+.24])];
-  COL.push(fxRect(tableF()));COL.push(...backCols());COL.push(...townCols()); fxList().forEach(f=>COL.push(fxRect(f))); Nav.build();
+  COL.push(fxRect(tableF()));for(const i of[0,1,2])if(evOn(i)&&evBig('dec',i)&&decAt('dec',i).z<Z1)COL.push(fxRect(decAt('dec',i)));COL.push(...backCols());COL.push(...townCols()); fxList().forEach(f=>COL.push(fxRect(f))); Nav.build();
 }
 /* ---------- pathfinding on a grid ---------- */
 const Nav={c:.2,x0:-22,z0:-13,w:250,h:106,g:null,
@@ -104,4 +104,4 @@ function buildStatic(){
 }
 /* sky and light through the day */
 const SKY=[[420,[.80,.72,.74],[1.0,.70,.48],.25],[540,[.70,.80,.94],[1.05,.90,.70],0],[780,[.62,.80,1.0],[1.15,1.08,.95],0],[1020,[.86,.76,.74],[1.05,.78,.50],0],[1110,[.62,.38,.42],[.55,.30,.22],.55],[1190,[.075,.095,.19],[.06,.07,.12],1],[1500,[.05,.06,.14],[.04,.05,.09],1]];
-function skyAt(t){let i=0;while(i<SKY.length-2&&t>SKY[i+1][0])i++;const a=SKY[i],b=SKY[i+1],k=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),m=(p,q)=>p.map((v,n)=>v+(q[n]-v)*k);const o={sky:m(a[1],b[1]),sun:m(a[2],b[2]),night:a[3]+(b[3]-a[3])*k};if(S.ev==='snow'||S.ev==='rain'){const g=(o.sky[0]+o.sky[1]+o.sky[2])/3;o.sky=[g*.98,g*1.0,g*1.04];o.sun=o.sun.map(v=>v*.55);}return o;}
+function skyAt(t){let i=0;while(i<SKY.length-2&&t>SKY[i+1][0])i++;const a=SKY[i],b=SKY[i+1],k=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),m=(p,q)=>p.map((v,n)=>v+(q[n]-v)*k);const o={sky:m(a[1],b[1]),sun:m(a[2],b[2]),night:a[3]+(b[3]-a[3])*k};if(S.ev==='snow'||S.ev==='rain'){const g=(o.sky[0]+o.sky[1]+o.sky[2])/3;o.sky=[g*.98,g*1.0,g*1.04];o.sun=o.sun.map(v=>v*.55);}else if(snowing()>=400){const g=(o.sky[0]+o.sky[1]+o.sky[2])/3;o.sky=o.sky.map((v,i)=>v*.5+g*[.45,.47,.5][i]);o.sun=o.sun.map(v=>v*.86);}return o;}

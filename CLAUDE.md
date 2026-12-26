@@ -16,7 +16,7 @@ Web address: the site lives at https://glowmitegames.com. cloud.js (`OLD`, `NEW`
 
 Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `GlowAds` to find its hooks (fresh-out keeps them in offers.js). Carry them over when replacing a game.
 - bug-basher, bug-basher-fps: one ad revive per run (bug-basher also keeps its coin revive, one of the two), double coins at game over (max +500), a break ad before every third run.
-- fresh-out: double tips or free delivery on the receipt, plus tablet offers (rush delivery, local ad, double daily challenge). Each once a shop day, three ads a day at most.
+- fresh-out: double tips or free delivery on the receipt, plus tablet offers (rush delivery, local ad, double daily challenge). Each once a shop day, three ads a day at most. Outside that limit: pause menu cash of $(10 + 5 × level) every 4 minutes and a happy hour and an extra stocker (3 minutes, `helpStep`, also a button during rushes) once a shop day each (`PX`), and doubling a level-up bonus from level 3 (`adLevel`). No break ad within 2.5 minutes of these.
 - wordleaf: one free hint when out of hints, double leaves after a round that earned some, a break ad after every fourth round from round 6.
 - mochis-cozy-cafe: double the away money or the daily bonus, or a tip jar box after 3 minutes of play if neither showed; once per visit. No break ads.
 - mochis-cozy-cafe pause menu (`pauseAd`): a "Watch ad" button for $(10 + 10 × level), then an offer to double it with one more ad; at most once every 4 minutes. Separate from the once-per-visit offer.

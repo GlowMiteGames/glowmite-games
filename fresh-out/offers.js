@@ -27,8 +27,30 @@ function adOffer(){ const A=window.GlowAds,d=S.d,day=S.day;if(!A||d.ad||S.day<2|
   A.reward(tips?'double-tips':'free-delivery',{ mute:adMute,
     offer(show){const e=$('adr');if(!e||!live())return;e.innerHTML=`<button class="btn g" data-ad>${tips?'Watch an ad to double your tips: +'+$m(d.tips):'Watch an ad for free delivery on your next order'}</button>`;e.firstChild.onclick=ev=>{ev.stopPropagation();e.innerHTML='';show();};},
     done(){if(!live())return;d.ad=1;d.adk={...d.adk,receipt:1};if(tips){const t=d.tips;S.cash+=t;d.tips+=t;d.net+=t;}else S.fd=1;Snd.cash();save();UI.summary();UI.toast(tips?'Tips doubled!':'Your next delivery is free','good');} }); }
+/* the pause menu: a little cash every four minutes, and one happy hour and one extra stocker a shop day. Both are the player's choice */
+let adLast=0; const PGAP=240000, HHT=90, pauseCash=()=>1000+Math.min(S.lv,20)*500, happy=()=>S.d.hh>0, m$=v=>$m(v).replace('.00','');
+const HELP=180, mmss=t=>{t=Math.max(0,Math.ceil(t));return(t/60|0)+':'+String(t%60).padStart(2,'0');};
+const isRush=()=>S.phase==='open'&&((S.t>=660&&S.t<840)||(S.t>=960&&S.t<1140)||happy()), helpWork=()=>S.boxes.some(b=>!b.bad)||S.store.length>0||orders.length>0||!!truck;
+const PX={
+  help:{name:'extra-stocker',show:()=>S.phase==='open'&&S.day>=2,ok:()=>S.d.hw===undefined&&!(S.hp>0)&&!staff.temp&&helpWork(),t:()=>'Extra stocker',d:()=>'Watch an ad: fast help for 3 minutes',off:()=>S.hp>0?'Working: '+mmss(S.hp)+' left':S.d.hw!==undefined?'Back tomorrow':staff.temp?'Heading home':'Order some stock first',done(){S.d.hw=1;S.hp=HELP;const k=staff.temp=mkStaff('temp');k.x=-3.3;k.z=5.7;go(k,3.3,-3.4);say(k,'Hi! I can start right now',4);UI.close();Snd.bell();UI.banner('Extra stocker!','Very fast help on your shelves for 3 minutes');}},
+  cash:{name:'pause-cash',ok:()=>Date.now()-(S.adAt||0)>=PGAP||S.adAt>Date.now(),t:()=>'+'+m$(pauseCash()),d:()=>'Watch a short ad',off:()=>'Next one in '+Math.max(1,Math.ceil((PGAP-(Date.now()-S.adAt))/60000))+' min',done(){const v=pauseCash();S.adAt=Date.now();S.cash+=v;S.d.other+=v;Snd.cash();UI.toast(m$(v)+' added to your till','good');}},
+  happy:{name:'happy-hour',show:()=>S.phase==='open'&&S.day>=2,ok:()=>S.d.hh===undefined&&S.t<1080,t:()=>'Happy hour',d:()=>'Watch an ad: shoppers spend 40% more',off:()=>happy()?'On right now':S.d.hh!==undefined?'Back tomorrow':'Too late today',done(){S.d.hh=HHT;UI.close();Snd.bell();UI.banner('Happy hour!','A busy crowd that spends 40% more, and a faster cashier');}} };
+function pxAsk(){ if(!window.GlowAds||!playing)return; for(const k in PX){const q=PX[k];if(!q.asked){q.asked=1;window.GlowAds.reward(q.name,{mute:adMute,offer(go){q.go=go;if(ovKind==='menu')adPause();},done(){if(!playing||!q.ok())return;adLast=Date.now();q.done();save();if(ovKind==='menu')UI.menu();}});}} }
+function adPause(){ const e=$('adp');if(!e||!window.GlowAds||!playing)return; pxAsk();
+  e.replaceChildren(...Object.values(PX).filter(q=>q.go&&(!q.show||q.show())).map(q=>{const b=document.createElement('button'),on=q.ok();b.className='mi adi';b.disabled=!on;b.innerHTML=`<b>${q.t()}</b><small>${on?q.d():q.off()}</small>`;b.onclick=ev=>{ev.stopPropagation();if(q.ok())q.go();};return b;})); }
+function happyStep(dt){ if(!(S.d.hh>0))return; S.d.hh-=dt; if(S.d.hh<=0){S.d.hh=0;UI.toast('Happy hour is over. It brought in '+m$(S.d.hb||0)+' extra','good');} }
+/* the extra stocker: his time only runs while the shop is moving, and any left over is kept for the next day.
+   In a rush a button offers him for 45 seconds; it opens the pause menu, so the shop waits while the ad plays */
+let hlT=0,hlR=false,hlS='';
+function helpStep(dt){ if(S.hp>0){S.hp-=dt;if(S.hp<=0){S.hp=0;if(staff.temp){staff.temp.bye=1;say(staff.temp,'That was fun! See you tomorrow',3.5);}UI.toast('Your extra stocker is heading home','good');}}
+  const r=isRush();if(r&&!hlR){hlT=45;pxAsk();}hlR=r;if(hlT>0)hlT-=dt; const q=PX.help,on=S.hp>0,of=!on&&r&&hlT>0&&!!window.GlowAds&&!!q.go&&q.show()&&q.ok(),e=$('hlp'),t=P.reg||MV.on||!(on||of)?'':on?'Stocker '+mmss(S.hp):'ask'; if(t===hlS)return; hlS=t;e.hidden=!t;e.disabled=on;e.className=on?'on':'';if(t)e.innerHTML=on?`<b>${t}</b>`:`<b>Extra stocker</b><small>${body.classList.contains('touch')?'':'Press H: '}Watch an ad</small>`; }
+function helpAsk(){ const q=PX.help;if(!playing||ovKind||!q.go||!q.show()||!q.ok())return; UI.menu(); q.go(); }
+$('hlp').addEventListener('click',e=>{e.stopPropagation();helpAsk();});
+/* a level up: double the bonus once */
+function adLevel(l,r){ const e=$('adl');if(!e||!window.GlowAds||l<3)return; let got=0; const live=()=>ovKind==='lvl'&&$('adl')===e&&!got;
+  window.GlowAds.reward('double-level',{mute:adMute,offer(go){if(!live())return;e.innerHTML=`<button class="btn y">Watch an ad to double it: +${m$(r)}</button>`;e.firstChild.onclick=ev=>{ev.stopPropagation();go();};},done(){if(!live())return;got=1;adLast=Date.now();S.cash+=r;S.d.other+=r;Snd.cash();save();e.innerHTML=`<p><b>Doubled! ${m$(r)} more in your till.</b></p>`;}}); }
 /* at most one short ad between days: never in the first two days, every other day, and not after a reward ad */
-function adNext(go){ const A=window.GlowAds;if(!A||S.day<3||S.day%2===0||S.d.ad)return false; A.pause('next-day',{mute:adMute,done:go});return true; }
+function adNext(go){ const A=window.GlowAds;if(!A||S.day<3||S.day%2===0||S.d.ad||Date.now()-adLast<150000)return false; A.pause('next-day',{mute:adMute,done:go});return true; }
 { const sum=UI.summary;UI.summary=function(){sum.call(this);adOffer();}; }
 /* offers can appear above the list. The list stays where the player left it */
 { const tb=UI.tablet;let deep=0;const mark=()=>{const bd=ovKind==='tab'&&$('ov').querySelector('.bd'),e=bd&&[...bd.children].find(c=>!c.classList.contains('adx'));return e?[tab+UI.cat,e.offsetTop,bd]:null;};

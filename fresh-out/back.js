@@ -67,18 +67,20 @@ function backUse(t){ if(t.k==='bdoor'){if(S.lv>=UPS.find(q=>q.id==='back').lv){U
 function shelfFor(p,min,frac){ let best=null;const all=fxList().filter(f=>f.k===PR[p].k); for(const f of all)for(let j=0;j<f.F.s.length;j++){const s=S.sl[slotKey(f,j)];if(s&&s.p===p){const c=cap(f,j,p);if(c-s.e.length>=min&&s.e.length<=c*frac&&(!best||s.e.length<best.n))best={f,j,n:s.e.length};}}
   if(!best&&!slotsOf(p).length)for(const f of all)for(let j=0;j<f.F.s.length;j++){const s=S.sl[slotKey(f,j)];if(!best&&(!s||!s.p))best={f,j,n:0};} return best; }
 const topBox=b=>b.y===Math.max(...S.boxes.filter(o=>Math.abs(o.x-b.x)<.4&&Math.abs(o.z-b.z)<.3).map(o=>o.y));
-function clerkJob(){ const old=S.store.slice().sort((a,b)=>a.exp-b.exp);
+const stockers=()=>[staff.clerk,staff.temp].filter(Boolean), FAST=1.7;
+function clerkJob(me){ const tk=stockers().filter(q=>q!==me&&q.job).map(q=>q.job.b), old=S.store.filter(b=>!tk.includes(b)).sort((a,b)=>a.exp-b.exp);
   if(hasBack())for(const b of old){const s=shelfFor(b.p,1,0);if(s&&slotsOf(b.p).every(q=>!q.sl.e.length))return{b,st:1,...s};}
-  const urge=b=>S.boxes.some(o=>!o.bad&&isCold(o.p)&&!inCooler(o)&&Math.abs(o.x-b.x)<.4&&Math.abs(o.z-b.z)<.3)?isCold(b.p)?2:1:0, fl=S.boxes.filter(b=>!b.bad&&topBox(b)).map(b=>[urge(b),b]).sort((a,b)=>b[0]-a[0]).map(q=>q[1]); /* cold food first, and whatever is on top of it */
+  const urge=b=>S.boxes.some(o=>!o.bad&&isCold(o.p)&&!inCooler(o)&&Math.abs(o.x-b.x)<.4&&Math.abs(o.z-b.z)<.3)?isCold(b.p)?2:1:0, fl=S.boxes.filter(b=>!b.bad&&!tk.includes(b)&&topBox(b)).map(b=>[urge(b),b]).sort((a,b)=>b[0]-a[0]).map(q=>q[1]); /* cold food first, and whatever is on top of it */
    for(const b of fl){const s=shelfFor(b.p,Math.min(4,b.n),1);if(s)return{b,...s};if(hasBack()&&!inCooler(b)){const r=freeRack(b.p);if(r)return{b,away:r};}}
   if(hasBack())for(const b of old){const s=shelfFor(b.p,Math.min(4,b.n),.5);if(s)return{b,st:1,...s};} return null; }
 const goSlot=(k,f,j)=>{const w=f.F.s[j],[x,z]=loc(f,w[0],f.F.d/2+.46);go(k,x,z);}, goRack=(k,r)=>{const [x,z]=rackFront(r[0]);go(k,x,z);};
 function clerkRest(k){ // leftovers: another shelf, then the back room, then the floor
   const h=k.hold,n=slotsOf(h.p).find(q=>q.sl.e.length<cap(q.f,q.j,h.p)); if(n){k.job={b:h,f:n.f,j:n.j};k.s=1;goSlot(k,n.f,n.j);return;} const r=hasBack()&&freeRack(h.p); if(r){k.job={b:h,away:r};k.s=1;goRack(k,r);return;}
   S.boxes.push({...h,x:hasBack()?2.4+rnd(-.4,.4):3.2+rnd(-.5,.5),y:0,z:hasBack()?-7.2+rnd(-.3,.3):-4.5+rnd(0,.4),r:0});dirty=true;k.hold=null;k.job=null;k.t=.4; }
-function upClerk(k,dt){ k.v=1.75+lu('train')*.22;k.reach=Math.max(0,(k.reach||0)-dt*3); const hx=2.4,hz=hasBack()?-6.6:-3.4;
-  if(!k.job){k.t-=dt;walk(k,dt);if(k.t<0){k.t=1.2;const j=clerkJob();if(j){k.job=j;k.s=0;if(j.st)goRack(k,[j.b.k]);else go(k,j.b.x,j.b.z+(j.b.z>5?.55:.5));}else if(Math.hypot(k.x-hx,k.z-hz)>.6&&!k.path?.length)go(k,hx,hz);}return;}
+function upClerk(k,dt){ const tp=k===staff.temp,sp=tp?FAST:1; k.v=(1.75+lu('train')*.22)*sp;k.reach=Math.max(0,(k.reach||0)-dt*3); const hx=tp?3.3:2.4,hz=hasBack()?-6.6:-3.4;
+  if(k.bye&&!k.hold){ /* the extra stocker is done: out of the door and up the street */ if(k.bye<2){k.bye=2;k.job=null;go(k,-3.3,5.9);} if(walk(k,dt)){if(k.bye<3){k.bye=3;go(k,-15.6,5.8);}else delete staff.temp;} return; }
+  if(!k.job){k.t-=dt*sp;walk(k,dt);if(k.t<0){k.t=1.2;const j=clerkJob(k);if(j){k.job=j;k.s=0;if(j.st)goRack(k,[j.b.k]);else go(k,j.b.x,j.b.z+(j.b.z>5?.55:.5));}else if(Math.hypot(k.x-hx,k.z-hz)>.6&&!k.path?.length)go(k,hx,hz);}return;}
   const j=k.job; if(k.s===0){ if(!(j.st?S.store:S.boxes).includes(j.b)){k.job=null;return;} if(walk(k,dt)){ if(j.st){k.yaw=RACKS[j.b.k].r+PI;k.hold=takeOut(j.b);}else{S.boxes.splice(S.boxes.indexOf(j.b),1);k.hold=j.b;j.b.warm=0;dirty=true;} k.s=1; if(j.away)goRack(k,j.away);else goSlot(k,j.f,j.j); } return; }
-  if(!walk(k,dt))return; k.t-=dt;
+  if(!walk(k,dt))return; k.t-=dt*sp;
   if(j.away){k.yaw=angTo(k.yaw,RACKS[j.away[0]].r+PI,dt*8);if(k.t<0){k.t=.5;k.reach=1;const r=storeAt(...j.away)?freeRack(k.hold.p):j.away;if(!r){clerkRest(k);return;}putAway(k.hold,r[0],r[1]);k.hold=null;k.job=null;}return;}
   k.yaw=angTo(k.yaw,j.f.r+PI,dt*8); if(k.t<0){k.t=.3;k.reach=1;const r=addTo(j.f,j.j,k.hold);if(k.hold.n<=0){k.hold=null;k.job=null;k.t=.4;}else if(r!=='ok')clerkRest(k);} }

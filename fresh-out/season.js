@@ -33,8 +33,8 @@ const today=()=>window.__date?new Date(window.__date):new Date();
 /* the list for one year: [id, first day, last day]. Holidays that move are laid over the fixed seasons */
 function yearPlan(y){ const D=(m,d)=>day0(y,m,d),E=easter(y),o=[];
   const L=LUNAR[y],W=DIWALI[y]; if(L){const t=D(...L);o.push(['lunar',t-3*DAY,t+3*DAY]);} if(W){const t=D(...W);o.push(['lights',t-3*DAY,t+DAY]);}
-  o.push(['newyear',D(1,1),D(1,4)],['newyear',D(12,27),D(12,31)],['love',D(2,1),D(2,14)],['easter',E-13*DAY,E+DAY],['lucky',D(3,8),D(3,17)],['blossom',nth(y,5,0,2)-7*DAY,nth(y,5,0,2)],['fireworks',D(6,28),D(7,6)],['thanks',nth(y,10,1,2)-8*DAY,nth(y,10,1,2)],['spooky',D(10,13),D(10,31)],['deals',nth(y,11,4,4)-4*DAY,nth(y,11,4,4)+4*DAY]);
-  o.push(['winter',D(1,5),D(1,31)],['carnival',D(2,15),D(3,7)],['spring',D(3,18),D(5,31)],['kickoff',D(6,1),D(6,27)],['beach',D(7,7),D(8,19)],['school',D(8,20),D(9,10)],['harvest',D(9,11),D(10,12)],['cozy',D(11,1),D(11,30)],['holiday',D(12,1),D(12,26)]); return o; }
+  o.push(['newyear',D(1,1),D(1,4)],['newyear',D(12,28),D(12,31)],['love',D(2,1),D(2,14)],['easter',E-13*DAY,E+DAY],['lucky',D(3,8),D(3,17)],['blossom',nth(y,5,0,2)-7*DAY,nth(y,5,0,2)],['fireworks',D(6,28),D(7,6)],['thanks',nth(y,10,1,2)-8*DAY,nth(y,10,1,2)],['spooky',D(10,13),D(10,31)],['deals',nth(y,11,4,4)-4*DAY,nth(y,11,4,4)+4*DAY]);
+  o.push(['winter',D(1,5),D(1,31)],['carnival',D(2,15),D(3,7)],['spring',D(3,18),D(5,31)],['kickoff',D(6,1),D(6,27)],['beach',D(7,7),D(8,19)],['school',D(8,20),D(9,10)],['harvest',D(9,11),D(10,12)],['cozy',D(11,1),D(11,30)],['holiday',D(12,1),D(12,27)]); return o; }
 function seasonAt(dt){ const y=dt.getFullYear(),t=day0(y,dt.getMonth()+1,dt.getDate())+DAY/2,p=yearPlan(y),f=p.find(s=>t>=s[1]&&t<=s[2]+DAY)||p[p.length-1]; let e=t; const cur=f[0]; for(let i=1;i<80;i++){const q=new Date(t+i*DAY),pp=q.getFullYear()===y?p:yearPlan(q.getFullYear()),tt=t+i*DAY,g=pp.find(s=>tt>=s[1]&&tt<=s[2]+DAY);if(!g||g[0]!==cur)break;e=tt;} const nx=new Date(e+DAY),np=(nx.getFullYear()===y?p:yearPlan(nx.getFullYear())).find(s=>e+DAY>=s[1]&&e+DAY<=s[2]+DAY); return {id:cur,left:Math.round((e-t)/DAY),key:cur+'-'+(cur==='newyear'&&dt.getMonth()===11?y+1:y),next:np?np[0]:'winter'}; }
 let curSea={id:'holiday',left:9,key:'holiday-2026',next:'newyear'};
 const SE=()=>SEA[curSea.id], snowy=()=>S.ev==='snow'||!!SE().snow, hex=c=>'#'+c.toString(16).padStart(6,'0');
@@ -96,8 +96,8 @@ const DP={
 };
 const deco=(b,k,x,z,s,r)=>{T.at(x,0,z,r||0).sc(s||1);DP[k](b,SE().c);T.at(0,0,0,0);};
 const DSPOT=[[2.7,5.55],[4.3,5.55],[-12.9,7.75],[-20,20.45],[10.4,23.4],[-6.2,24.2],[-3.9,28.6],[3.9,35.4],[-24.6,20.5],[14.2,7.7]];
-function seasonTown(b){ const s=SE(),c=s.c,L=(x,y,z,i,k)=>b.add('lsp',x,y,z,k||.075,k||.075,k||.075,c[i%3]===0x20242a?0xffd21f:c[i%3],{e:.45,mode:11,g:.8});
-  deco(b,s.big,0,20.45,2.0,PI);DSPOT.forEach(([x,z],i)=>deco(b,i%3===2&&s.big!=='xmas'&&s.big!=='lanterns'&&s.big!=='sun'?s.big:s.small,x,z,.95+(i%2)*.15,z<9?0:PI));
+function seasonTown(b){ nyTown(b); const s=SE(),c=s.c,L=(x,y,z,i,k)=>b.add('lsp',x,y,z,k||.075,k||.075,k||.075,c[i%3]===0x20242a?0xffd21f:c[i%3],{e:.45,mode:11,g:.8});
+  if(!nyDay())deco(b,s.big,0,20.45,2.0,PI);DSPOT.forEach(([x,z],i)=>(i<2&&frontTaken(x,z))||deco(b,i%3===2&&s.big!=='xmas'&&s.big!=='lanterns'&&s.big!=='sun'?s.big:s.small,x,z,.95+(i%2)*.15,z<9?0:PI));
   const x1=roomX1();for(let x=X0+.15,i=0;x<x1;x+=.32,i++)L(x,2.06+Math.sin(i*1.05)*.03,6.33,i);
   const Q=[[-5.500,28],[5.5,28],[5.5,36.5],[-5.5,36.5]];for(let k=0;k<4;k++){const a=Q[k],q=Q[(k+1)%4];for(let i=1;i<20;i++){const t=i/20;L(a[0]+(q[0]-a[0])*t,3.4-Math.sin(t*PI)*.7,a[1]+(q[1]-a[1])*t,i,.1);}}
   for(const g of CROSS)for(let i=0;i<=10;i++)L(g-1.75+i*.35,3.55+Math.sin(i/10*PI)*.18,22.4,i,.1);
@@ -112,7 +112,7 @@ function hat(b,h,k){ const c=SE().c; if(h==='santa'){b.add('cyl',0,.075,-.004,.2
   else if(h==='green'){b.add('cyl',0,.09,-.01,.32,.015,.32,0x2f7a3c);b.add('cyl',0,.17,-.01,.21,.16,.21,0x2f7a3c);b.add('cyl',0,.12,-.01,.215,.03,.215,0xffcf4a);} }
 /* fireworks over the skyline, rain, light snow */
 const bursts=[];
-function skyShow(b,dt){ if(!SE().fw||R.env.night<.6||(playing&&R.cam.z<4.8))return; if(bursts.length<3&&Math.random()<dt*1.1){bursts.push({x:rnd(-24,24),y:rnd(19,28),z:46,t:-.9,c:pickR(SE().c.concat(0xffd76a)),r:rnd(4,6.5)});}
+function skyShow(b,dt){ if(nyOn()||!SE().fw||R.env.night<.6||(playing&&R.cam.z<4.8))return; if(bursts.length<3&&Math.random()<dt*1.1){bursts.push({x:rnd(-24,24),y:rnd(19,28),z:46,t:-.9,c:pickR(SE().c.concat(0xffd76a)),r:rnd(4,6.5)});}
   for(const f of bursts){f.t+=dt;if(f.t<0){b.add('lsp',f.x,f.y+f.t*16,f.z,.16,.6,.16,0xffe9b8,{e:2});continue;}if(!f.p){f.p=1;Snd.boom&&Snd.boom();}const k=1-Math.pow(1-Math.min(1,f.t/1.1),3),z=Math.max(.02,1-f.t/2);for(let i=0;i<34;i++){const y=1-2*(i+.5)/34,a=i*2.4,q=Math.sqrt(1-y*y);b.add('lsp',f.x+Math.cos(a)*q*f.r*k,f.y+y*f.r*k-f.t*f.t*.8,f.z+Math.sin(a)*q*f.r*k*.4,.46*z,.46*z,.46*z,i%6?f.c:0xfff2c8,{e:.62,g:0});}} for(let i=bursts.length-1;i>=0;i--)if(bursts[i].t>2)bursts.splice(i,1); }
 const rainD=[...Array(150)].map(()=>[Math.random()*20-9,Math.random()*7,5.5+Math.random()*9]);
 function drawRain(b,dt){ if(S.ev!=='rain'||!playing)return; const sx=P.z>9?P.x:0,sz=P.z>9?P.z-9:0;for(const f of rainD){f[1]-=dt*11;if(f[1]<0){f[1]=7;f[0]=Math.random()*20-9;}b.add('lsp',f[0]+sx,f[1],f[2]+sz,.012,.34,.012,0xcfe2ee,{e:.15});} }
