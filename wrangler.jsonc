@@ -6,5 +6,7 @@
   "routes": [{ "pattern": "glowmitegames.com", "custom_domain": true }],
   "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "SAVES", "class_name": "SaveBox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SaveBox"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SaveBox"] }],
+  // Test copies made from other branches. Each gets its own empty save storage, never the players' saves.
+  "previews": { "durable_objects": { "bindings": [{ "name": "SAVES", "class_name": "SaveBox" }] } }
 }

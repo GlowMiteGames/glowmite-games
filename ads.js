@@ -14,6 +14,8 @@
     if (localStorage.getItem('glow_adtest') === '1') use = 'playgama';
   } catch (e) {}
   if (local && window.__adTest) use = 'google';
+  // Test copies of the site show no ads: they aren't the address the ad company approved.
+  if (/-glowmite-games\.glowmite\.workers\.dev$/.test(location.hostname)) use = 'off';
 
   // The ad choice. 'yes' and 'no' are kept on this device, and 'no' is asked again after six months.
   const KEY = 'glow_ads';

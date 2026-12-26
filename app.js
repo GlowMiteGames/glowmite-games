@@ -2,7 +2,8 @@
 (() => {
   const $ = i => document.getElementById(i), C = window.GlowCloud, ua = navigator.userAgent;
   // Not on the old workers.dev address: cloud.js sends those players on to glowmitegames.com.
-  if (!C || !/^(glowmitegames\.com|localhost)$/.test(location.hostname)) return;
+  // Test copies (BRANCH-glowmite-games.glowmite.workers.dev) are allowed.
+  if (!C || !/^(glowmitegames\.com|localhost|[a-z0-9-]+-glowmite-games\.glowmite\.workers\.dev)$/.test(location.hostname)) return;
   const NAMES = { 'fresh-out': 'Fresh Out', 'bug-basher': 'Bug Basher', 'bug-basher-fps': 'Bug Basher FPS', 'wordleaf': 'Wordleaf', 'mochis-cozy-cafe': 'Mochi’s Cozy Café' };
   // Every file a page needs with no internet. To add a game: list its files here and give it a row in #offl.
   const FILES = {
