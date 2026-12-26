@@ -22,12 +22,33 @@
   const st = load('glow_app', {}), save = o => keep('glow_app', Object.assign(st, o));
 
   /* ---------- the pop-up sheet ---------- */
-  const sheet = $('sheet');
+  const sheet = $('sheet'), inline = $('appin');
+  let holder = sheet;   // where messages go: the pop-up, or the page itself if this browser can't show the pop-up
+  const shut = () => { if (sheet.open) sheet.close(); inline.hidden = true; };
   function show(title, html, locked) {
-    sheet.innerHTML = '<h2 id="sheeth"></h2>' + html; $('sheeth').textContent = title;
+    holder.innerHTML = '<h2 id="sheeth"></h2>' + html; $('sheeth').textContent = title;
+    for (const b of holder.querySelectorAll('[data-close]')) b.onclick = shut;
+    if (holder === inline) { inline.hidden = false; return; }
     sheet.oncancel = e => { if (locked) e.preventDefault(); };
-    if (!sheet.open) sheet.showModal();
-    for (const b of sheet.querySelectorAll('[data-close]')) b.onclick = () => sheet.close();
+    try { if (!sheet.open) sheet.showModal(); } catch (e) { return onPage(e.message); }
+    setTimeout(() => {
+      // A question about two different saves may be on top. That one is meant to cover this.
+      if (holder !== sheet || !sheet.open || document.querySelector('dialog[open]:not(#sheet)')) return;
+      const b = sheet.getBoundingClientRect(), top = document.elementFromPoint(innerWidth / 2, Math.max(b.top, 0) + 40);
+      if (b.width < 100 || b.height < 60 || !top || !(top === sheet || sheet.contains(top))) onPage('pop-up not visible ' + [b.left, b.top, b.width, b.height].map(Math.round));
+      else note('pop-up shown');
+    }, 400);
+  }
+  function onPage(why) {
+    holder = inline; $('app').hidden = false; inline.hidden = false;
+    while (sheet.firstChild) inline.append(sheet.firstChild);   // moved, so the buttons keep working
+    try { if (sheet.open) sheet.close(); } catch (e) {}
+    inline.scrollIntoView({ block: 'center' }); note(why);
+  }
+  // Only on test copies: a line that says what happened, for a photo or screenshot.
+  function note(t) {
+    if (!/workers\.dev$|^localhost$/.test(location.hostname)) return;
+    $('testinfo').hidden = false; $('testinfo').textContent = 'Test info: ' + t + ' | ' + ((/OS (\d+[_\d]*)/.exec(ua) || [])[1] || '?') + ' | ' + (/Version\/[\d.]+/.exec(ua) || ['no version'])[0] + ' | in another app: ' + embedded + ' | app: ' + inApp;
   }
   const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
   const steps = () => ios
@@ -39,7 +60,7 @@
   /* ---------- install ---------- */
   let prompt = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; if (st.inst) save({ inst: 0 }); draw(); });
-  addEventListener('appinstalled', () => { save({ inst: 1 }); prompt = null; if (sheet.open) sheet.close(); draw(); });
+  addEventListener('appinstalled', () => { save({ inst: 1 }); prompt = null; shut(); draw(); });
 
   async function install() {
     hideNudge();
@@ -64,8 +85,15 @@
       if ($('cp')) $('cp').onclick = async e => { try { await navigator.clipboard.writeText(code); e.target.textContent = 'Copied'; } catch (x) { e.target.textContent = 'Press and hold the code to copy it'; } };
     } catch (e) {
       show('Your progress isn’t backed up yet', '<p class="bad">We couldn’t reach our save service, so please wait before installing. Your progress is still safe in this browser.</p><button class="btn dark" id="again">Try again</button><button class="btn line" data-close>Not now</button>');
-      $('again').onclick = install;
+      $('again').onclick = tap;
     }
+  }
+
+  // The button answers every tap at once, and an error still leads somewhere.
+  async function tap() {
+    const b = $('install'); b.textContent = 'One moment…'; note('tapped');
+    setTimeout(() => { b.textContent = 'Install GlowMite Games'; }, 900);
+    try { await install(); } catch (e) { show('Get the app', '<p>Something went wrong. Please refresh the page and try again.</p><button class="btn dark" data-close>OK</button>'); note('error ' + e.message); }
   }
 
   /* ---------- first time the app is opened ---------- */
@@ -86,7 +114,7 @@
   function ask(problem) {
     show('Played with us before?', `<p>Bring your progress into the app with your save code. It may already be copied from when you tapped Install. You can also find it under Your saves on our website.</p>${problem ? '<p class="bad"></p>' : ''}
 <button class="btn dark" id="paste">Paste my code</button><form id="wf"><label for="wi" style="margin-top:20px">Or type it</label><input id="wi" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GLOW-XXXX-XXXX-XXXX"><button class="btn line">Load my progress</button></form><p id="wm" role="status" style="margin:12px 0 0"></p><button class="btn line" id="new">I’m new here</button>`, true);
-    if (problem) sheet.querySelector('.bad').textContent = problem;
+    if (problem) holder.querySelector('.bad').textContent = problem;
     let busy = false;
     const go = async v => {
       if (busy) return; busy = true; $('wm').textContent = 'Loading your progress…';
@@ -98,7 +126,7 @@
     };
     $('paste').onclick = async () => { try { const t = await navigator.clipboard.readText(); $('wi').value = t.trim().slice(0, 30); go(t); } catch (e) { $('wm').textContent = 'Press and hold the box above, then choose Paste.'; $('wi').focus(); } };
     $('wf').onsubmit = e => { e.preventDefault(); go($('wi').value); };
-    $('new').onclick = () => { save({ met: 1 }); sheet.close(); };
+    $('new').onclick = () => { save({ met: 1 }); shut(); };
   }
 
   /* ---------- offline copies ---------- */
@@ -141,7 +169,7 @@
   addEventListener('online', offline); addEventListener('offline', offline);
   // An app left open in the background shows the newest homepage when the player comes back.
   let left = 0;
-  document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 36e5 && navigator.onLine && !sheet.open) location.reload(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 36e5 && navigator.onLine && !sheet.open && inline.hidden) location.reload(); });
 
   /* ---------- the bar shown after someone has played a while ---------- */
   const nudge = $('nudge'), seen = new Set();
@@ -151,8 +179,8 @@
   const place = () => { nudge.hidden = !want || seen.size > 0; };
   const watch = new IntersectionObserver(l => { for (const x of l) x.isIntersecting ? seen.add(x.target) : seen.delete(x.target); place(); });
   watch.observe($('ad')); watch.observe($('app'));
-  $('nudgego').onclick = install; $('nudgex').onclick = () => { save({ no: Date.now() }); hideNudge(); };
-  $('install').onclick = install;
+  $('nudgego').onclick = tap; $('nudgex').onclick = () => { save({ no: Date.now() }); hideNudge(); };
+  $('install').onclick = tap;
 
   const day = new Date().toDateString();
   if (st.day !== day) save({ day, days: (st.days || 0) + 1 });
@@ -162,6 +190,7 @@
     $('install').hidden = !on;
     $('appsay').textContent = inApp ? 'You’re in the GlowMite Games app. Your progress saves online by itself, and you always get the newest version of every game.'
       : st.inst ? 'The app is installed. Look for the GlowMite icon with your other apps.'
+      : ios && canInstall ? 'Get the GlowMite Games app. It’s free, and your progress comes with you. On iPhone and iPad you add it yourself in three quick taps. Press Install and we’ll show you how.'
       : canInstall ? 'Get the GlowMite Games app. It’s free, with no app store needed, and your progress comes with you.'
       : 'To install our free app on this computer, open this page in Chrome or Edge.';
     $('offl').hidden = !canSave;
