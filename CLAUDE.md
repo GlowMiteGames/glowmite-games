@@ -41,6 +41,8 @@ Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `
 - Install messages show in the `#sheet` pop-up. If a browser can't show it, `onPage` moves them into `#appin` on the page. `#testinfo` says what happened, on test copies only.
 - Two saves that both changed: cloud.js `COVERS` picks the one that holds everything in the other, and only asks when neither does. If a game's save gains a new field that isn't progress (a setting, a timestamp), add it to that game's skip list. A field where lower is better needs its own check. For bug-basher and fresh-out the list is `IDLE`: only add a field there if losing it costs the player nothing. Those two also keep a mark of the last matching progress (`base`), so a side that was only opened never wins over one that was played. `TELL` writes the line shown for each save.
 
+Mochi's seasons: `EVENTS` in mochis-cozy-cafe/index.html switches by date every year (month*100+day): Christmas to Dec 26, New Year Dec 27 to Jan 7, snow festival to Jan 31, and so on. The treat is free and is not in saves. Its drawing is in `drawItem`, its decorations in `eventDecor`.
+
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.
 
 Info pages (for players and the AdSense review): about.html, contact.html, news.html and games/GAME.html, styled by pages.css. They load no ads and no save code.
