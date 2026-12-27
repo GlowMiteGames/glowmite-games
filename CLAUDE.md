@@ -48,7 +48,10 @@ Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/caf
 - Café names come from the two lists `NAME1` and `NAME2` (16 each, same as `NAMES` in the worker). Codes save the position in the list, so never reorder them. No free text, so there is nothing to moderate.
 - During a visit `S` is the friend's café and `HOME` is the player's own save. `save()` always writes `HOME`. Anything new that gives money must check `mode==='play'`.
 - `S.fr` counts up each time a friend is added or removed (odd means added), so cloud.js can compare saves.
+- Helping: serving 10 customers on a visit calls `/api/cafe/CODE/help`. The server works out both amounts (`reward`) and the limits (one paid shift per friend and 5 in all per helper, 10 helpers per café, over 20 hours). Gifts wait in the owner's box until collected; `S.gid` is the last one collected and only goes up.
 - The button hides without cloud.js, so copies on other sites work as before.
+
+Mochi's seasons: `EVENTS` in mochis-cozy-cafe/index.html switches by date every year (month*100+day): Christmas to Dec 26, New Year Dec 27 to Jan 7, snow festival to Jan 31, and so on. The treat is free and is not in saves. Its drawing is in `drawItem`, its decorations in `eventDecor`.
 
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.
 

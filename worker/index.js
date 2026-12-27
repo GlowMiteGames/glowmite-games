@@ -15,6 +15,27 @@ const friendCode = async code => {
   const s = [...h.slice(0, 8)].map(x => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[x % 31]).join('');
   return s.slice(0, 4) + '-' + s.slice(4);
 };
+// A friend's shift: serving 10 customers leaves a set gift for the owner and a tip for the helper, both from their own level.
+// Limits count over 20 hours, so they work the same in every time zone. Nothing here can take money away.
+const REST = 20 * 36e5, SHIFTS = 5, HELPERS = 10, WAITING = 30;
+const reward = lvl => Math.round(Math.pow(Math.max(1, Math.min(60, lvl)), 1.6)) * 10;
+const ask = async (box, path, body) => (await box.fetch('https://box/' + path, { method: 'POST', body: JSON.stringify(body) })).json();
+// ok: a finished shift here pays. done: this helper was just here. full: enough help today. max: the helper's five are used up.
+async function shift(env, friend, code, add) {
+  const { cafe } = await (await boxOf(env, 'cafe:' + friend).fetch('https://box/_cafe')).json();
+  if (!cafe || cafe.owner === code) return { state: 'no' };
+  const by = await friendCode(code), there = boxOf(env, 'cafe:' + friend), here = boxOf(env, 'cafe:' + by), o = { owner: cafe.owner, by };
+  let { state } = await ask(there, '_help', o);
+  if (state === 'ok') ({ state } = await ask(here, '_shift', {}));
+  if (state !== 'ok' || !add) return { state };
+  const level = async c => { const { save } = await (await boxOf(env, c).fetch('https://box/' + MOCHI)).json(); return save ? count(JSON.parse(save.data).lvl, 9999) : 0; };
+  const [mine, theirs] = await Promise.all([level(code), level(cafe.owner)]);
+  if (!mine || !theirs) return { state: 'no save' };
+  const gift = reward(theirs), done = await ask(there, '_help', { ...o, gift });
+  if (done.state !== 'ok') return done;
+  await ask(here, '_shift', { add: 1 });
+  return { state: 'ok', tip: reward(mine), gift };
+}
 const boxOf = (env, name) => env.SAVES.get(env.SAVES.idFromName(name));
 const count = (v, max) => Math.max(0, Math.min(max, Math.floor(+v) || 0));
 // Only what a visitor can see. Money, goals and everything else in the save stays private.
@@ -47,7 +68,10 @@ export default {
       }
       if (url.pathname === '/api/ads' && req.method === 'GET') return json({ ask: !req.cf?.country || ASK_FIRST.has(req.cf.country) || (req.cf.country === 'CA' && req.cf.regionCode === 'QC') });
       const v = /^\/api\/cafe\/([^/]+)$/.exec(url.pathname);
-      if (v && req.method === 'GET') return FRIEND.test(v[1]) ? json({ cafe: await visit(env, v[1]) }) : json({ error: 'code' }, 400);
+      if (v && req.method === 'GET') return FRIEND.test(v[1]) ? (async () => {
+        const mine = req.headers.get('x-save-code') || '', cafe = await visit(env, v[1]);
+        return json({ cafe, shift: !cafe ? 'no' : CODE.test(mine) ? (await shift(env, v[1], mine)).state : 'ok' });
+      })() : json({ error: 'code' }, 400);
       if (url.pathname === '/api/cafes' && req.method === 'GET') {
         const list = [...new Set((url.searchParams.get('c') || '').split(','))].filter(c => FRIEND.test(c)).slice(0, LOOKUPS);
         const all = await Promise.all(list.map(async c => { const x = await visit(env, c); return [c, x && { name: x.name, lvl: x.lvl, served: x.served }]; }));
@@ -55,11 +79,18 @@ export default {
       }
       const code = req.headers.get('x-save-code') || '';
       if (!CODE.test(code)) return json({ error: 'code' }, 400);
+      const hp = /^\/api\/cafe\/([^/]+)\/help$/.exec(url.pathname);
+      if (hp && req.method === 'POST') return FRIEND.test(hp[1]) ? json(await shift(env, hp[1], code, true)) : json({ error: 'code' }, 400);
+      if (url.pathname === '/api/cafe/gifts' && req.method === 'DELETE') {
+        const upto = count(url.searchParams.get('upto'), 1e9);
+        return json(await ask(boxOf(env, 'cafe:' + await friendCode(code)), '_gifts', { owner: code, upto }));
+      }
       if (url.pathname === '/api/cafe') {
         const friend = await friendCode(code), mine = boxOf(env, 'cafe:' + friend);
         if (req.method === 'GET') {
           const { cafe } = await (await mine.fetch('https://box/_cafe')).json();
-          return json({ friend, open: !!cafe && cafe.owner === code, name: cafe && cafe.owner === code ? cafe.name : null });
+          const { gifts } = await ask(mine, '_gifts', { owner: code, upto: 0 });
+          return json({ friend, open: !!cafe && cafe.owner === code, name: cafe && cafe.owner === code ? cafe.name : null, gifts });
         }
         if (req.method === 'PUT') {
           if (+req.headers.get('content-length') > 200) return json({ error: 'too big' }, 413);
@@ -115,6 +146,25 @@ export class SaveBox {
       if (cafe && cafe.owner !== b.owner) return json({ error: 'taken' }, 409);
       if (req.method === 'DELETE') await this.s.delete('cafe'); else await this.s.put('cafe', { owner: b.owner, name: b.name });
       return json({ ok: 1 });
+    }
+    // Gifts friends left, and who helped lately (their friend code, forgotten after 20 hours).
+    if (game === '_help' || game === '_gifts') {
+      const b = await req.json(), now = Date.now(), h = (await this.s.get('help')) || { owner: b.owner, n: 0, gifts: [], by: {} };
+      if (h.owner !== b.owner) return json({ state: 'no', gifts: [] });
+      if (game === '_gifts') {
+        if (b.upto && h.gifts.some(g => g.id <= b.upto)) { h.gifts = h.gifts.filter(g => g.id > b.upto); await this.s.put('help', h); }
+        return json({ gifts: h.gifts });
+      }
+      h.by = Object.fromEntries(Object.entries(h.by).filter(([, t]) => now - t < REST));
+      const state = h.by[b.by] ? 'done' : Object.keys(h.by).length >= HELPERS || h.gifts.length >= WAITING ? 'full' : 'ok';
+      if (state === 'ok' && b.gift) { h.by[b.by] = now; h.gifts.push({ id: ++h.n, amt: b.gift }); await this.s.put('help', h); }
+      return json({ state });
+    }
+    if (game === '_shift') {
+      const b = await req.json(), now = Date.now(), list = ((await this.s.get('shifts')) || []).filter(t => now - t < REST);
+      if (list.length >= SHIFTS) return json({ state: 'max' });
+      if (b.add) await this.s.put('shifts', [...list, now]);
+      return json({ state: 'ok' });
     }
     const cur = await this.s.get('save:' + game);
     if (req.method === 'GET') return json({ save: cur || null });
