@@ -308,14 +308,7 @@ h2{font:22px Bungee,Impact,sans-serif;color:#39e6c8;margin:0 0 8px;text-shadow:0
     if (cfg.oncePerSession) sessionStorage.setItem(KEY, '1');
   } catch (e) { /* storage blocked: just show it */ }
 
-  // Font (falls back to the device's own font if offline)
-  if (!document.getElementById('gm-splash-font')) {
-    var font = document.createElement('link');
-    font.id = 'gm-splash-font';
-    font.rel = 'stylesheet';
-    font.href = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap';
-    document.head.appendChild(font);
-  }
+  // Font: Space Grotesk comes from this site (/fonts/space-grotesk.woff2), declared in this page's styles. Never load it from Google.
 
   var E = 'cubic-bezier(.22,.61,.36,1)';
   var css = [
