@@ -6,9 +6,9 @@ function phoCam(v){ const x1=roomX1(),cx=(X0+x1)/2; if(v==='front')return {x:cx,
 /* draw one frame without buttons at a fixed size, whatever screen the player has */
 function phoShoot(v){ const W=1080,H=1200,B=150,old={...R.cam},cw=canvas.width,ch=canvas.height,out=R.outside,lm=R.lamps,sg=P.reg,cr=cars.slice(),tk=truck;
   const c=document.createElement('canvas');c.width=W;c.height=H+B;const g=c.getContext('2d');
-  try{ Object.assign(R.cam,phoCam(v));P.reg=false;if(v==='front'){cars.length=0;truck=null;} R.outside=R.cam.z>5.25;{const q=LAMPS.map(l=>[l,(l[0]-R.cam.x)**2+(l[1]-R.cam.z)**2]).sort((a,b)=>a[1]-b[1]).slice(0,5);R.lamps=new Float32Array(q.flatMap(o=>[o[0][0],3.6,o[0][1]]));}
+  try{ Object.assign(R.cam,phoCam(v));P.reg=false;R.env.room=roomBox();floorStep();dirty=true;if(v==='front'){cars.length=0;truck=null;} R.outside=R.cam.z>5.25;{const q=LAMPS.map(l=>[l,(l[0]-R.cam.x)**2+(l[1]-R.cam.z)**2]).sort((a,b)=>a[1]-b[1]).slice(0,5);R.lamps=new Float32Array(q.flatMap(o=>[o[0][0],3.6,o[0][1]]));}
     canvas.width=W;canvas.height=H;if(townDirty)buildTown();drawTown(R.b.out.clear());drawDyn(0);R.b.held.clear();if(dirty){buildStatic();dirty=false;R.render(true);}else R.render(false);g.drawImage(canvas,0,0,W,H); }
-  finally{ canvas.width=cw;canvas.height=ch;Object.assign(R.cam,old);R.outside=out;R.lamps=lm;P.reg=sg;cars.push(...cr.filter(q=>!cars.includes(q)));truck=tk; }
+  finally{ canvas.width=cw;canvas.height=ch;Object.assign(R.cam,old);R.outside=out;R.lamps=lm;P.reg=sg;cars.push(...cr.filter(q=>!cars.includes(q)));truck=tk;dirty=true; }
   const f=signF(),k=dark(f);g.fillStyle=css(f);g.fillRect(0,H,W,B);g.fillStyle='#ffcf4a';g.fillRect(0,H,W,8);const ink=k?'#fff6e3':'#20281f';txt(g,shopName(),44,H+62,64,ink,0,620,'left');txt(g,'Day '+S.day+'  ·  Level '+S.lv+'  ·  '+S.rating.toFixed(1)+' stars',46,H+116,27,ink,FB,620,'left');txt(g,'Fresh Out',W-44,H+62,38,k?'#ffcf4a':ink,0,300,'right');txt(g,'by GlowMite Games',W-44,H+112,25,ink,FB,300,'right');
   return c.toDataURL('image/jpeg',.92); }
 function phoOpen(v){ if(!playing)return; phoV=v||phoV; const url=phoShoot(phoV),bin=atob(url.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i); const nm=(shopName().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'my')+'-shop.jpg';phoFile=new File([u],nm,{type:'image/jpeg'});

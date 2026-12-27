@@ -10,12 +10,12 @@ const fxRect=f=>{const sw=Math.abs(Math.sin(f.r))>.5,w=(sw?f.F.d:f.F.w)/2,d=(sw?
 const slotKey=(f,j)=>f.k+'_'+f.i+'_'+j;
 const DOOR=[-4.15,-2.45], QUEUE=[1.95,2.65], COUNTER=[2.55,3.45,1.1,3.7], BIN=[-4.62,3.95], SIGN=[-1.72,1.62,4.86];
 
-function buildColliders(){
+function buildColliders(){ setBack();
   const x1=roomX1(); setBins();COL=[...wcCols(),[x1,x1+.2,Z0,Z1],[X0-1,DOOR[0],Z1-.05,Z1+.1],[DOOR[1],10.2,Z1-.05,Z1+.1],...BINS.map(b=>[b[0]-.28,b[0]+.28,b[1]-.24,b[1]+.24])];
-  COL.push(fxRect(tableF()));for(const i of[0,1,2])if(evOn(i)&&evBig('dec',i)&&decAt('dec',i).z<Z1)COL.push(fxRect(decAt('dec',i)));COL.push(...backCols());COL.push(...townCols()); fxList().forEach(f=>COL.push(fxRect(f))); Nav.build();
+  COL.push(fxRect(tableF()));for(const i of[0,1,2])if(evOn(i)&&evBig('dec',i)&&decAt('dec',i).z<Z1)COL.push(fxRect(decAt('dec',i)));COL.push(...backCols(),...upCols());COL.push(...townCols()); fxList().forEach(f=>COL.push(fxRect(f))); Nav.build(); if(hasUp())NavU.build();
 }
 /* ---------- pathfinding on a grid ---------- */
-const Nav={c:.2,x0:-22,z0:-13,w:250,h:106,g:null,
+const Nav={c:.2,x0:-22,z0:-21.2,w:250,h:148,g:null,
   build(){const g=this.g=new Uint8Array(this.w*this.h),r=.2;const lo=(v,o,n)=>Math.max(0,Math.min(n,Math.floor((v-o)/this.c-.5)+1)),hi=(v,o,n)=>Math.max(0,Math.min(n,Math.ceil((v-o)/this.c-.5)));for(const c of COL){const i0=lo(c[0]-r,this.x0,this.w),i1=hi(c[1]+r,this.x0,this.w),j1=hi(c[3]+r,this.z0,this.h);if(i1>i0)for(let j=lo(c[2]-r,this.z0,this.h);j<j1;j++)g.fill(1,j*this.w+i0,j*this.w+i1);}},
   cell(x,z){let i=Math.max(0,Math.min(this.w-1,(x-this.x0)/this.c|0)),j=Math.max(0,Math.min(this.h-1,(z-this.z0)/this.c|0));if(!this.g[j*this.w+i])return j*this.w+i;
     for(let r=1;r<8;r++)for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const p=i+a,q=j+b;if(p>=0&&q>=0&&p<this.w&&q<this.h&&!this.g[q*this.w+p])return q*this.w+p;}return j*this.w+i;},
@@ -32,8 +32,12 @@ const Nav={c:.2,x0:-22,z0:-13,w:250,h:106,g:null,
 /* ---------- things that stand still ---------- */
 function priceTag(b,x,y,z,cents){const s='$'+(cents/100).toFixed(2),w=.034;b.add('box',x,y,z,s.length*w+.03,.062,.006,0xfffdf4,{b:.004,g:.4});[...s].forEach((c,i)=>b.add('box',x+(i-(s.length-1)/2)*w,y,z+.0036,w,.054,.001,0xfffdf4,{t:Atlas.r['c'+c],f:2,b:0,g:.4}));}
 function drawFixture(b,gb,f,broken){
-  const F=f.F,w=F.w,d=F.d,h=F.h; if(DEC[f.k])return drawDeco(b,f,b); if(f.k==='till')return drawTill(b,f); T.at(f.x,0,f.z,f.r);
-  if(f.k==='shelf'){
+  const F=f.F,w=F.w,d=F.d,h=F.h; if(DEC[f.k])return drawDeco(b,f,b); if(f.k==='till')return drawTill(b,f); if(VK(f.k))return drawVend(b,gb===b?null:gb,f); T.at(f.x,0,f.z,f.r);
+  if(f.k==='gift'){
+    const c=0xfaf3e6,e=0xb9a26a;b.add('box',0,h/2,-d/2+.02,w,h,.03,0xf0c9b8,{b:.004});for(const s of[-1,1])b.add('box',s*(w/2-.02),h/2,0,.04,h,d,c,{b:.008,g:.4});b.add('box',0,.05,0,w-.06,.1,d-.04,0x7a3b52,{g:.3});
+    F.s.forEach(s=>{b.add('box',0,s[1]-.018,.005,w-.06,.03,d-.02,c,{b:.004,g:.4});b.add('box',0,s[1]-.028,d/2+.002,w-.06,.06,.012,e,{b:.004,g:.7});b.add('box',0,s[1]+.4,-d/2+.05,w-.2,.02,.03,0xfff1d2,{e:.7});});
+    b.add('box',0,h+.01,0,w+.04,.04,d+.03,0x7a3b52,{g:.4,b:.01});
+  } else if(f.k==='shelf'){
     b.add('box',0,h/2,-d/2+.02,w,h,.03,0xe9e2d2,{b:.004});
     for(const s of[-1,1])b.add('box',s*(w/2-.015),h/2,0,.03,h,d,0xc79a66,{b:.006,g:.3});
     b.add('box',0,.05,.02,w-.04,.1,d-.06,0x3a332b,{g:.3});
@@ -60,17 +64,19 @@ function drawFixture(b,gb,f,broken){
 function drawSlot(b,f,j){const sl=S.sl[slotKey(f,j)];if(!sl||!sl.p)return;const cs=cells(f.k,j,sl.p),n=Math.min(sl.e.length,cs.length),s=f.F.s[j];
   for(let i=0;i<n;i++){const c=cs[i];bqN=i;T.at(f.x,0,f.z,f.r).tr(c[0],c[1],c[2]).ry(c[3]);if(f.k==='freezer'&&sl.p==='icecream')T.ry(0);drawProduct(b,sl.p);}bqN=0;
   T.at(f.x,0,f.z,f.r); const P=S.price[sl.p]||PR[sl.p].mkt;
-  if(f.k==='shelf')priceTag(b,0,s[1]-.028,f.F.d/2+.013,P);else if(f.k==='fridge')priceTag(b,0,s[1]-.03,f.F.d/2-.045,P);else if(f.k==='produce')priceTag(b,s[0],.54,f.F.d/2-.017,P);else priceTag(b,s[0],.8,f.F.d/2+.004,P);
+  if(f.k==='shelf'||f.k==='gift')priceTag(b,0,s[1]-.028,f.F.d/2+.013,P);else if(f.k==='fridge')priceTag(b,0,s[1]-.03,f.F.d/2-.045,P);else if(f.k==='produce')priceTag(b,s[0],.54,f.F.d/2-.017,P);else priceTag(b,s[0],.8,f.F.d/2+.004,P);
 }
 function drawBox(b,p,open){const t=Atlas.r['bx'+p]||Atlas.r[p];b.add('box',0,.17,0,.48,.34,.36,0xc79a62,{b:.006,g:.12});b.add('box',0,.341,0,.485,.004,.07,0xdfc08e,{b:0,g:.4});b.add('box',0,.17,.181,.2,.2,.002,0xfffaf0,{t,f:2,b:0});b.add('box',0,.17,-.181,.2,.2,.002,0xfffaf0,{t,f:1,b:0});T.push().ry(PI/2);b.add('box',0,.17,.241,.16,.16,.002,0xfffaf0,{t,f:2,b:0});b.add('box',0,.17,-.241,.16,.16,.002,0xfffaf0,{t,f:1,b:0});T.pop();}
 
 function buildStatic(){
   const rm=R.b.room.clear(),st=R.b.stat.clear(),fl=R.b.floor.clear(),gb=R.b.glass.clear(),x1=roomX1(),pt=PAINT[S.paint||0],A=Atlas.r; T.at(0,0,0,0);
+  {const z=zoneOfX(R.cam.x);if(z){drawZone(z,rm,st,fl,gb);return;}} zoneSheet('');
+  if(isUp(R.cam.x)&&hasUp()){drawUp(rm,st,fl,gb);return;}
   const cx=(X0+x1)/2,rw=x1-X0;
   {const F=FLOORS[S.style.floor];fl.add('box',cx,-.05,0,rw,.1,10,F.m===1?pt.t:F.w,{mode:F.m,g:F.m===18||F.m===14?.6:.88,b:0});}
   // walls: painted above, tiled below
   const wall=(x,z,w,d)=>{rm.add('box',x,2.15,z,w,2,d,pt.w,{b:0,mode:9});rm.add('box',x,.575,z,w+(w<d?.012:0),1.15,d+(d<w?.012:0),0xf5f1e6,{b:0,mode:4,g:.55});rm.add('box',x,1.17,z,w+(w<d?.03:0),.05,d+(d<w?.03:0),0xb98a55,{b:.01});};
-  if(hasBack()){wall((X0-.1+BD[0])/2,Z0-.05,BD[0]-X0+.1,.1);wall((BD[1]+x1+.1)/2,Z0-.05,x1+.1-BD[1],.1);rm.add('box',(BD[0]+BD[1])/2,2.68,Z0-.05,BD[1]-BD[0],.96,.1,pt.w,{b:0,mode:9});}else wall(cx,Z0-.05,rw+.2,.1);
+  backWall(rm,wall,pt.w,X0-.1,x1+.1,gapsDown(),0); if(S.up.expand)drawShaft(rm,0,hasUp()); drawFacade(rm,gb);
   drawBack(rm,st,gb,pt.w);wcWall(wall);drawWC(rm,st,pt.w);wall(x1+.05,0,.1,10);
   rm.add('box',cx,3.16,0,rw,.08,10,0xf2efe6,{b:0});
   for(let x=X0+1.7;x<x1;x+=2.25)for(const z of[-3.4,-.6,2.2]){rm.add('box',x,3.11,z,1.25,.03,.34,0xfffaf0,{e:1.1,b:.01});}
@@ -96,8 +102,8 @@ function buildStatic(){
   if(snowy())rm.add('box',cx,4.24,Z1+.14,rw+.3,.1,.34,0xf5f9fb,{b:.04});
   // fixtures and stock
   seasonShop(st,rm); T.at(0,0,0,0);
-  fxList().forEach(f=>{if(MV.f&&MV.f.k===f.k&&MV.f.i===f.i)return;const bk=S.broken&&S.broken.k===f.k&&S.broken.i===f.i;drawFixture(st,gb,f,bk);f.F.s.forEach((_,j)=>drawSlot(st,f,j));});
-  S.boxes.forEach(o=>{T.at(o.x,o.y,o.z,o.r);drawBox(st,o.p);});
+  fxList().forEach(f=>{if(UPK(f.k))return;if(MV.f&&MV.f.k===f.k&&MV.f.i===f.i)return;const bk=S.broken&&S.broken.k===f.k&&S.broken.i===f.i;drawFixture(st,gb,f,bk);f.F.s.forEach((_,j)=>drawSlot(st,f,j));});
+  S.boxes.filter(o=>!isUp(o.x)).forEach(o=>{T.at(o.x,o.y,o.z,o.r);drawBox(st,o.p);});
   drawSpecial(st,rm);
   S.spills.forEach(o=>{T.at(o.x,.004,o.z,o.r||0);for(const [a,c,r]of[[0,0,.55],[.2,.12,.35],[-.22,.05,.3],[.05,-.2,.32]])st.add('cyl',a,0,c,r,.006,r*.8,o.c||0xe7c9a0,{g:1});});
   T.at(0,0,0,0);

@@ -37,25 +37,43 @@ const PR = {
   cake:    {n:'Strawberry Cake',  k:'fridge', lv:7,d:[.25,.19,.25],life:4, box:6, cost:890,mkt:1595,w:.65},
   flowers: {n:'Fresh Bouquet',    k:'produce',lv:6,d:[.22,.31,.22],life:4, box:8, cost:420,mkt:795,w:.7},
   mag:     {n:'Wordleaf Magazine',k:'shelf',  lv:5,d:[.19,.25,.03],life:9999,box:10,cost:340,mkt:595,w:.75},
-  pad:     {n:'GlowMite Controller',k:'shelf',lv:7,d:[.27,.20,.11],life:9999,box:4, cost:2350,mkt:3695,w:.22}
+  pad:     {n:'GlowMite Controller',k:'shelf',lv:7,d:[.27,.20,.11],life:9999,box:4, cost:2350,mkt:3695,w:.22},
+  candle:  {n:'Maple Candle',     k:'gift',lv:15,d:[.11,.13,.11],life:9999,box:12,cost:640, mkt:1195,w:.5},
+  mug:     {n:'Mato Mug',         k:'gift',lv:15,d:[.13,.12,.10],life:9999,box:12,cost:560, mkt:1095,w:.5},
+  plush:   {n:'Mato Plush',       k:'gift',lv:15,d:[.24,.26,.20],life:9999,box:6, cost:1250,mkt:2295,w:.45},
+  pillow:  {n:'Cosy Pillow',      k:'gift',lv:16,d:[.35,.33,.15],life:9999,box:6, cost:1380,mkt:2495,w:.4},
+  frame:   {n:'Picture Frame',    k:'gift',lv:17,d:[.22,.27,.12],life:9999,box:8, cost:890, mkt:1695,w:.4},
+  lamp:    {n:'Bedside Lamp',     k:'gift',lv:18,d:[.25,.37,.25],life:9999,box:4, cost:2450,mkt:4295,w:.3},
+  clock:   {n:'Kitchen Clock',    k:'gift',lv:19,d:[.26,.27,.10],life:9999,box:6, cost:1720,mkt:3095,w:.32},
+  teapot:  {n:'Rose Teapot',      k:'gift',lv:21,d:[.24,.20,.18],life:9999,box:6, cost:1980,mkt:3495,w:.32},
+  lsoap:   {n:'Corner Laundry Soap',k:'gift',lv:17,d:[.17,.26,.10],life:9999,box:10,cost:780, mkt:1395,w:.5},
+  lsoft:   {n:'Cloudy Softener',  k:'gift',lv:17,d:[.13,.26,.10],life:9999,box:10,cost:620, mkt:1150,w:.45},
+  lbask:   {n:'Laundry Basket',   k:'gift',lv:17,d:[.30,.23,.21],life:9999,box:4, cost:1480,mkt:2595,w:.35},
+  refill:  {n:'Snack Refill',     k:'snack',lv:12,d:[.48,.34,.36],life:9999,box:1, cost:6000,mkt:6000,w:0}
 };
 const lasts=p=>PR[p].life>999, keeps=p=>lasts(p)?'Never spoils':'Keeps '+PR[p].life+' days';
-const PID = Object.keys(PR);
+/* the snack machine refill is ordered like food but never sold on a shelf, so it stays off this list */
+const PID = Object.keys(PR).filter(p=>p!=='refill');
 const FX = { // fixtures: size, and where each shelf slot sits. s: [x,y,z,w,h,d]
   shelf:  {w:1.8,d:.5, h:1.72,s:[[0,.16,.0,1.66,.44,.42],[0,.68,.0,1.66,.44,.42],[0,1.2,.0,1.66,.44,.42]],cost:18000},
   fridge: {w:1.8,d:.75,h:2.2, s:[[0,.3,.08,1.62,.46,.46],[0,.88,.08,1.62,.46,.46],[0,1.46,.08,1.62,.46,.46]],cost:42000},
   produce:{w:1.8,d:.95,h:1.0, s:[[-.44,.72,0,.8,.45,.78],[.44,.72,0,.8,.45,.78]],cost:22000},
   freezer:{w:1.8,d:.85,h:.92, s:[[-.42,.5,0,.76,.38,.66],[.42,.5,0,.76,.38,.66]],cost:46000},
-  till:   {w:2.6,d:.9,h:1.0,s:[],cost:45000,lv:5}
+  gift:   {w:1.7,d:.52,h:1.66,s:[[0,.14,0,1.56,.42,.44],[0,.64,0,1.56,.42,.44],[0,1.14,0,1.56,.42,.44]],cost:32000},
+  till:   {w:2.6,d:.9,h:1.0,s:[],cost:45000,lv:5},
+  snack:  {w:.98,d:.72,h:1.88,s:[],cost:180000,lv:12},
+  snackup:{w:.98,d:.72,h:1.88,s:[],cost:240000,lv:15}
 };
-const FXN = {shelf:'Shelf unit',fridge:'Glass-door fridge',produce:'Produce stand',freezer:'Freezer chest',till:'Cash register'};
+const FXN = {shelf:'Shelf unit',fridge:'Glass-door fridge',produce:'Produce stand',freezer:'Freezer chest',gift:'Gift shelf',till:'Cash register',snack:'Snack machine',snackup:'Upstairs snack machine'};
 const PI=Math.PI;
 const SPOTS = { // where the next fixture of each type goes: x, z, facing. e: needs the expansion
   shelf:[[-2.2,.9,0],[-.35,.9,0],[-2.2,.38,PI],[-.35,.38,PI],[-2.2,-1.62,0],[-.35,-1.62,0],[-2.2,-2.14,PI],[-.35,-2.14,PI],[7,.9,0,1],[8.9,.9,0,1],[7,.38,PI,1],[8.9,.38,PI,1]],
   fridge:[[-3.7,-4.6,0],[-1.85,-4.6,0],[0,-4.6,0],[7,-4.6,0,1],[8.85,-4.6,0,1]],
   produce:[[-1.7,2.95,0],[-4.5,-1.2,PI/2],[7.6,3,0,1],[9.4,-1.6,-PI/2,1],[5.7,2.9,0,1]],
   freezer:[[4.55,-1.5,-PI/2],[4.55,-3.45,-PI/2],[7.9,-1.9,0,1]],
-  till:[[3,2.4,-PI/2],[6.7,2.4,-PI/2]]
+  gift:[[96.9,1.2,0],[98.7,1.2,0],[96.9,.62,PI],[98.7,.62,PI],[100,-4.6,0],[104,-4.6,0],[109.6,-3.25,-PI/2],[109.6,-1.4,-PI/2],[95.4,-1.9,PI/2],[109.6,.6,-PI/2]], // upstairs, see upstairs.js
+  till:[[3,2.4,-PI/2],[6.7,2.4,-PI/2]],
+  snack:[[-4.62,1.4,PI/2]], snackup:[[95.38,2.6,PI/2]] // see vendSpot in vend.js
 };
 
 /* ---------- label artwork, all drawn in code ---------- */
@@ -96,7 +114,7 @@ function pip(g,x,y,r,pose){ g.save();g.translate(x,y);g.scale(r/100,r/100);g.lin
   if(pose==='point'){D('M58 8 Q82 14 92 34',0,11);D('M-58 12 Q-80 22 -62 40',0,11);}else{D('M58 4 Q84 -8 84 -38',0,11);D('M84 -38 m-11 0 a11 12 0 1 0 22 0 a11 12 0 1 0 -22 0','#fff6e3',6);D('M-58 12 Q-80 22 -62 40',0,11);}
   D('M0 -46 C-18 -62 -66 -56 -68 -6 C-70 44 -34 70 -14 66 Q0 60 12 66 C36 70 72 42 68 -8 C64 -56 20 -62 0 -46Z','#d92f25',8);D('M-54 -22 Q-50 -40 -36 -44',0,0);g.strokeStyle='#ff9c86';g.lineWidth=9;g.stroke(P('M-53 -14 Q-51 -30 -40 -38'));g.strokeStyle=INK;
   D('M-44 22 Q0 34 45 20 L48 34 Q34 64 12 63 Q0 58 -14 63 Q-34 62 -47 36Z','#fff6e3',6);D('M-14 40 h26 v12 q-13 6 -26 0Z','#fff6e3',5);
-  D('M-38 -48 Q-34 -76 0 -76 Q36 -76 39 -48 Q0 -60 -38 -48Z','#1f6b45',7);D('M-44 -46 Q0 -64 45 -46 Q52 -36 42 -36 Q0 -50 -40 -36 Q-52 -38 -44 -46Z','#fff6e3',6);D('M2 -76 Q4 -90 16 -94',0,8);D('M16 -90 Q34 -100 40 -84 Q26 -76 16 -90Z','#5aa336',5);
+  D('M0 -60 Q0 -78 10 -90',0,15);D('M0 -60 Q0 -78 10 -90',0,0);g.strokeStyle='#5f7d36';g.lineWidth=7;g.stroke(P('M0 -60 Q0 -78 10 -89'));g.strokeStyle=INK;D('M0 -66 Q-34 -80 -58 -46 Q-38 -52 -27 -30 Q-14 -50 0 -32 Q14 -50 27 -30 Q38 -52 58 -46 Q34 -80 0 -66Z','#3f9a45',7);
   g.fillStyle=INK;for(const s of[-1,1]){g.beginPath();g.ellipse(s*20-2,-16,7,11,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(s*20-4,-20,2.800,0,7);g.fill();g.fillStyle=INK;}
   g.fillStyle='#ff8a74';for(const s of[-1,1]){g.beginPath();g.ellipse(s*40-2,-1,9,6,0,0,7);g.fill();} D('M-16 0 Q-1 18 15 0 Q-1 5 -16 0Z','#7a1520',5); g.restore(); }
 /* a jagged price burst, a little uneven so it looks cut by hand */
@@ -139,6 +157,22 @@ function buildAtlas(){
     lb('cake','#ffe3ea','CAKES',g=>{g.fillStyle='#f0cf94';g.fillRect(18,34,64,36);g.fillStyle='#e5436b';g.fillRect(18,49,64,6);g.fillStyle='#ffffff';g.fillRect(15,26,70,12);for(let i=0;i<5;i++)disc(g,22+i*14,38,7,'#ffffff');for(const x of[28,50,72]){ball(g,x,18,8.5,'#e0202c','#ff9a90');g.fillStyle='#4a9a3a';g.fillRect(x-5,8,10,3.5);}});
     lb('flowers','#f7dfe6','FLOWERS',g=>{for(const [x,y,c]of[[30,30,'#e5436b'],[50,20,'#f0b51e'],[70,30,'#b06fd0']]){g.strokeStyle='#4a9a3a';g.lineWidth=4;g.beginPath();g.moveTo(x,y);g.lineTo(50,70);g.stroke();for(let i=0;i<6;i++)disc(g,x+Math.cos(i*1.05)*9,y+Math.sin(i*1.05)*9,6.5,c);disc(g,x,y,5.5,'#fff6e3');}});
     lb('carrot','#dfeadf','CARROTS',g=>{for(const [x,a]of[[34,-.25],[50,0],[66,.25]]){g.save();g.translate(x,24);g.rotate(-a);g.fillStyle='#4a9a3a';for(const q of[-.4,0,.4]){g.save();g.rotate(q);g.fillRect(-2,-20,4,20);g.restore();}g.fillStyle='#f0801e';g.beginPath();g.moveTo(-9,0);g.lineTo(9,0);g.lineTo(0,48);g.fill();g.restore();}}); }
+  { const lb=(k,bg,t,f)=>Atlas.add('bx'+k,100,100,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=INK;g.lineWidth=3;g.lineJoin='round';f(g,(c,...q)=>{g.fillStyle=c;g.beginPath();g.roundRect(...q);g.fill();g.stroke();});g.fillStyle='rgba(255,255,255,.92)';g.fillRect(0,76,w,24);txt(g,t,w/2,89,17,'#2a2a24',0,w*.9);}), ring=(g,x,y,r,c)=>{disc(g,x,y,r,c);g.beginPath();g.arc(x,y,r,0,7);g.stroke();};
+    lb('candle','#fbe6ea','CANDLES',(g,r)=>{g.fillStyle='#f0a01e';g.beginPath();g.ellipse(50,14,5,9,0,0,7);g.fill();r('#f6c9d2',32,26,36,44,5);r('#fff6e3',32,40,36,15,1);});
+    lb('mug','#e6efe2','MUGS',(g,r)=>{g.lineWidth=8;g.strokeStyle='#a81f17';g.beginPath();g.arc(66,42,12,0,7);g.stroke();g.lineWidth=3;g.strokeStyle=INK;r('#d92f25',26,18,40,50,6);pip(g,46,44,17,'wave');});
+    lb('plush','#fdeecb','PLUSHIES',(g)=>pip(g,49,40,34,'wave'));
+    lb('pillow','#dfeff2','PILLOWS',(g,r)=>{r('#d97b8a',18,16,64,52,16);r('#f7d3da',36,30,28,24,8);});
+    lb('frame','#efe6d6','FRAMES',(g,r)=>{r('#b9a26a',26,8,48,62,3);r('#fff6e3',33,15,34,48,1);pip(g,49,41,15,'wave');});
+    lb('lamp','#e4e0ef','LAMPS',(g,r)=>{r('#b9a26a',46,34,8,24,1);r('#7a3b52',32,58,36,11,5);g.fillStyle='#ffe08a';g.beginPath();g.moveTo(36,8);g.lineTo(64,8);g.lineTo(76,38);g.lineTo(24,38);g.closePath();g.fill();g.stroke();});
+    lb('clock','#e2efe6','CLOCKS',(g)=>{ring(g,50,38,30,'#2f7d45');ring(g,50,38,22,'#fff9ee');g.lineWidth=4;g.beginPath();g.moveTo(50,24);g.lineTo(50,38);g.lineTo(61,43);g.stroke();});
+    /* drawn last, so they use up gaps on the sheet */ Atlas.late=()=>{
+    lb('lsoap','#dff0fa','SOAP',(g,r)=>{r('#2f7fb8',28,18,44,54,8);r('#ffcf4a',34,6,18,14,3);r('#fff6e3',34,34,32,26,4);disc(g,44,46,6,'#8fd0f0');disc(g,56,50,4,'#8fd0f0');});
+    lb('lsoft','#f3e6fb','SOFTENER',(g,r)=>{r('#b48ae0',34,20,32,52,9);r('#fff6e3',40,6,20,15,4);r('#fff6e3',38,38,24,20,5);});
+    lb('lbask','#e6f4ee','BASKETS',(g,r)=>{r('#e48f9c',26,18,24,20,5);r('#8fd0f0',48,14,24,24,5);r('#fff6e3',14,32,72,40,7);g.fillStyle='#2b5a78';for(let y=0;y<2;y++)for(let x=0;x<5;x++)g.fillRect(22+x*12,40+y*14,6,9);});
+    };
+    lb('teapot','#fbe6ea','TEAPOTS',(g,r)=>{g.lineWidth=7;g.strokeStyle='#7fb8c2';g.beginPath();g.arc(24,42,12,0,7);g.stroke();g.beginPath();g.moveTo(70,48);g.lineTo(88,28);g.stroke();g.lineWidth=3;g.strokeStyle=INK;g.fillStyle='#bfe0e6';g.beginPath();g.ellipse(48,46,27,22,0,0,7);g.fill();g.stroke();ring(g,48,21,5,'#d92f25');for(const x of[36,48,60])disc(g,x,47,5,'#e5436b');}); }
+  const usg=(k,w0,h0,bg,l)=>Atlas.add(k,w0,h0,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);l.forEach(([t,y,s,c,f])=>txt(g,t,w/2,h*y,s,c||'#fff6e3',f||0,w*.9));});
+  usg('uhome',520,124,'#7a3b52',[['Home & Gifts',.55,82]]);usg('uoff',220,48,'#7a3b52',[['OFFICE',.54,34]]);usg('ustf',220,48,'#7a3b52',[['STAFF ROOM',.54,34]]);usg('ustr',220,48,'#7a3b52',[['STORAGE',.54,34]]);usg('ulv',100,52,'#ffcf4a',[['Level 20',.54,26,'#2b1720']]);Atlas.add('ugus',150,52,(g,w,h)=>{g.fillStyle='#fff6e3';g.fillRect(0,0,w,h);g.strokeStyle='#b98a2a';g.lineWidth=7;g.strokeRect(3,3,w-6,h-6);txt(g,'GUS',w/2,h*.54,36,'#1b222c',0,w*.8);});Atlas.add('usec',170,46,(g,w,h)=>{g.fillStyle='#18202b';g.fillRect(0,0,w,h);txt(g,'SECURITY',w/2,h*.54,30,'#ffcf4a',0,w*.92);});for(const [n,w,h]of[['phcrew',520,300],['phmato',400,420],['ushift',560,420]])Atlas.add(n,w,h,(g,w,h)=>{g.fillStyle='#fffdf6';g.fillRect(0,0,w,h);});Atlas.add('uscr',440,264,(g,w,h)=>{g.fillStyle='#12241c';g.fillRect(0,0,w,h);});Atlas.add('uboard',1000,482,(g,w,h)=>{g.fillStyle='#cf9f68';g.fillRect(0,0,w,h);});for(const n of['phloc','phstar'])Atlas.add(n,384,403,(g,w,h)=>{g.fillStyle='#fffdf6';g.fillRect(0,0,w,h);});Atlas.add('ucity',250,161,(g,w,h)=>{g.scale(w/280,h/180);w=280;h=180;g.fillStyle='#f6c98a';g.fillRect(0,0,w,h);g.fillStyle='#f0986a';g.fillRect(0,h*.45,w,h*.55);disc(g,w*.72,h*.42,26,'#fff1c4');for(let l=0;l<3;l++){g.fillStyle=['#b06a78','#7a4a6a','#43304f'][l];for(let i=0;i<14;i++){const q=30+((i*37+l*53)%60)-l*12;g.fillRect(i*22-l*6,h-24-q-(2-l)*18,18,q+80);}}g.fillStyle='#ffd88a';for(let i=0;i<46;i++)g.fillRect((i*47)%w,h-16-(i*29)%62,3,4);});usg('ucrew',300,100,'#fff6e3',[['Best crew in town',.36,34,'#7a3b52'],['Wash your own mug, please',.74,19,'#2b1720',FB]]);usg('liftu',204,60,'#2b1720',[['Home & gifts, up',.54,30,'#ffcf4a']]);usg('liftd',204,60,'#2b1720',[['Shop, down',.54,32,'#ffcf4a']]);
   Atlas.add('special',220,300,()=>{});
   Atlas.add('stock',240,52,(g,w,h)=>{g.fillStyle='#3a4648';g.fillRect(0,0,w,h);txt(g,'STOCK ROOM',w/2,h*.54,38,'#fff6e3',0,w*.9);});for(const [k,s,c]of[['wcm','Men','#2f6fb5'],['wcw','Women','#c9546a']])Atlas.add(k,200,75,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);g.fillStyle='#fff6e3';disc(g,34,17,9,'#fff6e3');g.beginPath();if(k==='wcw'){g.moveTo(34,24);g.lineTo(54,55);g.lineTo(14,55);}else{g.moveTo(20,27);g.lineTo(48,27);g.lineTo(43,55);g.lineTo(25,55);}g.fill();g.fillRect(26,54,6,15);g.fillRect(36,54,6,15);txt(g,s,125,h*.54,40,'#fff6e3',0,130);});
   for(const [k,s,c]of[['zdry','DRY FOOD','#9a5a1e'],['zveg','VEG CORNER','#2f7d45'],['zfrz','FREEZER','#1b4f7a']])Atlas.add(k,220,46,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);txt(g,s,w/2,h*.54,32,'#fff6e3',0,w*.9);});
@@ -153,7 +187,7 @@ function buildAtlas(){
   Atlas.add('post1',150,205,(g,w,h)=>{g.fillStyle='#f4a62a';g.fillRect(0,0,w,h);g.fillStyle='#f7bf55';for(let i=0;i<12;i++){g.save();g.translate(w/2,h*.58);g.rotate(i*PI/6);g.beginPath();g.moveTo(0,0);g.lineTo(-14,-190);g.lineTo(14,-190);g.fill();g.restore();}g.fillStyle='#fff6e3';g.fillRect(0,0,w,46);txt(g,'EAT YOUR',w/2,16,21,'#d92f25',0,w*.9);txt(g,'GREENS',w/2,35,21,'#1f6b45',0,w*.9);pip(g,w*.47,h*.62,62,'wave');});
   Atlas.add('post2',150,205,(g,w,h)=>{g.fillStyle='#1f6b45';g.fillRect(0,0,w,h);g.fillStyle='#2f8f58';for(let y=0;y<h;y+=17)for(let x=(y/17%2)*8;x<w;x+=17)disc(g,x,y,3.500,'#2f8f58');burst(g,w/2,h*.4,60,13,'#fff6e3',6);txt(g,'YOUR',w/2,h*.33,24,'#d92f25',0,70);txt(g,'CORNER',w/2,h*.45,26,'#d92f25',0,84);brush(g,'since today',w/2,h*.8,27,'#ffd23a',-.08,0,w*.86);});
   for(const c of '0123456789.$') Atlas.add('c'+c,34,52,(g,w,h)=>txt(g,c,w/2,h*.55,50,'#20281f',0,w));
-  Atlas.add('face',8,8,(g)=>{g.clearRect(0,0,8,8);});
+  vendArt(); Atlas.add('face',8,8,(g)=>{g.clearRect(0,0,8,8);});
   if(Atlas.y+Atlas.h>Atlas.tall)console.warn('atlas full',Atlas.y+Atlas.h); Atlas.upload();
 }
 /* draw one product at the current position, standing on its base */
@@ -171,6 +205,7 @@ function bouquetDraw(b){ const [ro,da,tu,pa,ri]=BQ[bqN%3],G={g:.05},lf=[0x3f8a45
   at(0,0,.1,rose,ro); for(let i=0;i<6;i++)at(i*PI/3+.3,.72,.1,[rose,daisy,tulip][i%3],[ro,da,tu][i%3]); for(let i=0;i<3;i++)at(i*PI*2/3+.85,.36,.112,daisy,da);
   for(let i=0;i<8;i++){const a=i*2.4;T.push().tr(0,.15,0).ry(a).rx(.3+(i%3)*.3).tr(0,.128,0);b.add('lsp',0,0,0,.013,.013,.013,0xffffff,{g:0,e:.1});T.pop();} }
 function drawProduct(b,id){
+  if(HOME[id])return drawHome(b,id);
   if(id==='basket')return drawBasket(b);
   const p=PR[id],[w,h,d]=p.d,t=Atlas.r[id];
   switch(id){
@@ -216,60 +251,21 @@ function slotCells(kind,s,id){
 const CELLS={}; function cells(kind,j,id){const k=kind+j+id;return CELLS[k]||(CELLS[k]=slotCells(kind,FX[kind].s[j],id));}
 
 /* ---------- people ---------- */
-const SKIN=[0xf3cfb3,0xe6b48f,0xc98f66,0xa46b45,0x7a4a2e,0x5a3522],HAIR=[0x2a1a12,0x4b2e1c,0x7a4a24,0xb98a4a,0x1a1a1e,0x9b9b9b,0x8a3a1e],
- TOPS=[0xb8433a,0x2f5f8a,0x3c7a57,0xe0a63a,0x6b4b86,0xd9d4c8,0x32383f,0xc9738a,0x4d8f93,0x8a5a3a],LEGS=[0x2b3a55,0x33363d,0x6b5b48,0x1f2430,0x55606b],HST=['short','long','bun','curly','bald','cap','bob'];
-const pickR=a=>a[Math.random()*a.length|0], mixc=(a,b,k)=>{const f=n=>Math.round((a>>n&255)*(1-k)+(b>>n&255)*k)<<n;return f(16)|f(8)|f(0);};
-function randLook(){return {s:pickR(SKIN),h:pickR(HAIR),t:pickR(TOPS),l:pickR(LEGS),st:pickR(HST),k:.86+Math.random()*.2,coat:Math.random()<.35,g:Math.random()<.24,bw:pickR([.9,1,1,1.12,1.28,1.42]),pat:Math.random()<.4,mo:Math.random()<.14,nw:.04+Math.random()*.026,nh:.044+Math.random()*.03};}
 /* o: {ph:walk phase, sp:walk speed 0-1, reach:0-1, basket, look}. Feet at the current position, facing +z */
-function drawPerson(b,k,o){ // o.wave: one arm up, waving
-  if(o.far){ const a=Math.sin(o.ph||0)*.5*(o.sp||0); T.push().sc(k.k||1); for(const s of[-1,1]){T.push().tr(s*.088,.87,0).rx(-a*s);b.add('lsp',0,-.4,0,.17,.98,.19,k.l);T.pop();T.push().tr(s*.2,1.37,0).rz(s*.07).rx(a*s);b.add('lsp',0,-.27,0,.12,.66,.13,k.t);T.pop();} b.add('lsp',0,1.13,0,k.coat?.46:.42,.82,.3,k.t); b.add('lsp',0,1.67,.01,.25,.31,.27,k.s); if(k.st!=='bald')b.add('lsp',0,1.735,-.025,.29,.26,.30,k.tuque||(k.st==='cap'?k.hat||0x2f5f8a:k.h)); if(k.st==='long')b.add('lsp',0,1.54,-.07,.22,.36,.12,k.h); T.pop(); return; }
-  const w=o.sp||0,ph=o.ph||0,a=Math.sin(ph)*.52*w,bob=Math.abs(Math.cos(ph))*.022*w,br=Math.sin((o.t||0)*1.6)*.004;
-  T.push().sc(k.k||1); T.tr(0,bob-(o.sit?.4:0),0);
-  for(const s of [-1,1]){const f=a*s,kn=Math.max(0,Math.sin(ph*1+(s>0?0:PI)-.9))*.8*w; T.push().tr(s*.088,.87,0).rx(o.sit?-1.5:-f);b.add('cap',0,-.2,0,.155,.5,.165,k.l,{g:0});T.tr(0,-.41,0).rx(o.sit?1.45:kn);b.add('cap',0,-.19,0,.12,.47,.13,k.l,{g:0});b.add('box',0,-.41,.055,.125,.105,.29,k.shoe||0x2a2420,{b:.045,g:.1});T.pop();}
-  b.add('cap',0,.93,0,.33,.25,.215,k.l,{g:0});
-  const bw=k.bw||1,tw=(k.coat?.40:.365)*(1+(bw-1)*.75),pm={g:0,mode:k.pat&&!k.coat&&!k.apron?19:0}; b.add('cap',0,1.16+br,0,tw,.60,(k.coat?.27:.235)*bw,k.t,pm);if(bw>1.1)b.add('sph',0,1.05+br,.02,tw*1.02,.44,.26*bw,k.t,pm); if(k.coat){b.add('box',0,.94,0,.36*bw,.2,.24*bw,k.t,{b:.05,g:.05});b.add('box',0,1.16,.128*bw+(bw>1.1?.02:0),.012,.42,.02,0xe8dfcf,{b:.002});} else {const bt=mixc(k.l,0x2b1720,.5);b.add('cap',0,.90,0,.345*(1+(bw-1)*.6),.12,.232*Math.min(bw,1.2),bt,{g:0});}
-  if(k.apron){const az=.112*bw+(bw>1.1?.03:0);b.add('box',0,1.08,az,.27*bw,.52,.03,k.apron,{b:.012});b.add('box',0,.80,az-.012,.33*bw,.26,.05,k.apron,{b:.02});}
-  for(const s of [-1,1]){const re=(o.reach&&s>0)?o.reach:0,car=o.carry?1:0; const wv=o.wave&&s>0; T.push().tr(s*(tw/2-.008),1.375,0).rz(wv?2.35+Math.sin((o.t||0)*11)*.16:s*.07).rx(wv?0:car?-.75:re?-1.45*re:a*s*.95);b.add('cap',0,-.14,0,.105,.35,.115,k.t,{g:0});T.tr(0,-.28,0).rz(wv?.35+Math.sin((o.t||0)*11)*.4:0).rx(wv?0:car?-.8:re?-.25:-.22-.25*w);b.add('cap',0,-.12,0,.084,.31,.09,k.coat?k.t:k.s,{g:.1});b.add('sph',0,-.29,0,.098,.118,.104,k.s,{g:.1});
-    if(o.basket&&s<0){T.rx(.3);b.add('box',0,-.42,0,.22,.15,.32,0xc93a2a,{b:.02,g:.4});b.add('box',0,-.33,0,.015,.05,.26,0x2a2420);}T.pop();}
-  b.add('cyl',0,1.47,0,.10,.12,.10,k.s);
-  T.push().tr(0,1.672,.012).rx(o.nod||0).ry(o.turn||0).sc(1.34);
-  const nz=mixc(k.s,0xd0402c,.34),ink=0x2b1720,fz=(x,y)=>.012+.089*Math.sqrt(Math.max(.05,1-(x/(.091+(k.bw>1.12?.011:0)))**2-((y+.052)/.069)**2));
-  b.add('sph',0,0,0,.196,.235,.205,k.s,{g:.1});b.add('sph',0,-.052,.012,.182+(k.bw>1.12?.022:0),.138,.178,k.s,{g:.1});b.add('sph',0,-.016,.116,k.nw||.050,k.nh||.052,.058,nz,{g:.1});
-  for(const s of [-1,1]){b.add('sph',s*.043,.021,.0935,.021,.032,.016,ink,{g:0});b.add('sph',s*.043-.005,.029,.1015,.0075,.009,.005,0xfffdf6,{g:0,e:.2});T.push().tr(s*.046,.062,.0935).ry(s*.4).rz(PI/2+s*(o.sad?-.34:.16));b.add('cap',0,0,0,.016,.052,.016,k.h);T.pop();b.add('sph',s*.104,-.004,0,.03,.058,.036,nz);
-    b.add('sph',s*.064,-.036,fz(.064,-.036)-.0035,.036,.026,.014,mixc(k.s,0xe5533d,.38),{g:0});
-    if(k.g)b.add('box',s*.1,.026,.055,.006,.009,.11,ink,{b:.002,g:0});}
-  if(k.g)b.add('box',0,.021,.121,.196,.084,.002,0xffffff,{t:Atlas.r.specs,f:2,b:0,mode:20,g:0});
-  if(k.mo){for(const s of[-1,1]){T.push().tr(s*.022,-.05,.103).rz(s*1.25);b.add('cap',0,0,0,.026,.058,.024,k.h);T.pop();}}
-  {const up=o.sad?-1:1;for(let i=-4;i<=4;i++){const q=i/4,y=-.084+q*q*.022*up+(o.sad?.012:0),x=q*.041;b.add('lsp',x,y,fz(x,y)-.0035,.021,.0115,.0125,0x3d1220,{g:0});}}
-  const H=k.h,G={g:.12}; switch((k.tuque||k.sh||k.hood)&&(k.st==='curly'||k.st==='bun')?'short':k.st){
-    case 'bald':break;
-    case 'cap':b.add('sph',0,.055,-.008,.215,.19,.24,k.hat||0x2f5f8a);b.add('box',0,.062,.125,.16,.014,.12,k.hat||0x2f5f8a,{b:.006});break;
-    case 'curly':for(let i=0;i<13;i++){const q=i*2.4,r=.035+.0052*i;const hy=.115-i*.0075,hz=-.022+Math.sin(q)*r;b.add('sph',Math.cos(q)*r*1.05,hz>.02?Math.max(hy,.092):hy,Math.min(hz,.045),.095,.09,.095,H);}break;
-    default:b.add('sph',0,.045,-.02,.212,.2,.226,H,G);b.add('sph',0,.09,.045,.17,.075,.12,H,G);
-      if(k.st==='long'){b.add('cap',0,-.09,-.07,.2,.32,.11,H,G);for(const s of[-1,1])b.add('cap',s*.092,-.07,-.01,.045,.24,.1,H,G);}
-      if(k.st==='bob'){b.add('sph',0,-.03,-.05,.23,.2,.17,H,G);for(const s of[-1,1])b.add('cap',s*.095,-.03,.0,.04,.17,.11,H,G);}
-      if(k.st==='buns')for(const s of[-1,1])b.add('sph',s*.085,.135,-.03,.1,.1,.1,H,G);
-      if(k.st==='bun')b.add('sph',0,.13,-.08,.11,.1,.11,H,G);
-  }
-  if(k.sh)hat(b,k.sh,k);
-  if(k.hood){b.add('sph',0,.02,-.035,.25,.27,.24,k.t);}
-  if(k.tuque){b.add('sph',0,.078,-.006,.246,.2,.262,k.tuque);b.add('cyl',0,.062,.004,.25,.045,.262,mixc(k.tuque,0xfff6e3,.55),{g:0});b.add('sph',0,.19,-.006,.075,.075,.075,0xfff6e3);}
-  T.pop(); T.pop();
-}
 
 /* ---------- regulars: each has a favourite and a story told a bit at a time ---------- */
 const REG=[
- {id:'rosa',n:'Rosa',job:'retired baker',fav:'bread',look:{s:0xe6b48f,h:0xb9b9b9,t:0x9a3b52,l:0x55606b,st:'bun',k:.88,coat:true,g:true,bw:1.3,nw:.058},at:560,
+ {id:'rosa',n:'Rosa',job:'retired baker',fav:'bread',look:{s:0xe6b48f,h:0xb9b9b9,t:0x9a3b52,l:0x55606b,st:'bun',wo:1,k:.88,coat:true,g:true,bw:1.3,nw:.058},at:560,
   s:["I ran the bakery on this corner for thirty-one years. Your shelf smells almost right.","My son says sell the old oven. I say an oven has a memory.","I baked last night. First time since I closed up. Burnt it. It was wonderful.","I'm teaching a class on Sundays now. Six students! They all shop here. I made sure of it."]},
- {id:'dev',n:'Dev',job:'night-class student',fav:'chips',look:{s:0xa46b45,h:0x1a1a1e,t:0x2f5f8a,l:0x2b3a55,st:'curly',k:1.04,bw:.9,pat:true,nh:.066},at:1010,
+ {id:'dev',n:'Dev',job:'night-class student',fav:'chips',look:{s:0xa46b45,h:0x1a1a1e,t:0x2f5f8a,l:0x2b3a55,st:'curly',top:'hoodie',k:1.04,bw:.95,nh:.066},at:1010,
   s:["Exam tomorrow. These chips are technically study supplies.","I failed it. By two marks. Don't tell my sister.","Retake is Friday. I've stopped eating chips at 2 a.m. Now it's midnight.","I PASSED. Eighty-one! I came straight here. You're the first person I told."]},
- {id:'marcel',n:'Marcel',job:'bus driver, route 29',fav:'soup',look:{s:0x7a4a2e,h:0x2a1a12,t:0x32506b,l:0x1f2430,st:'cap',hat:0x24425c,k:1.05,bw:1.36,mo:true,nw:.064},at:750,
+ {id:'marcel',n:'Marcel',job:'bus driver, route 29',fav:'soup',look:{s:0x7a4a2e,h:0x2a1a12,t:0x32506b,l:0x1f2430,st:'cap',top:'shirt',hat:0x24425c,k:1.05,bw:1.36,mo:true,nw:.064},at:750,
   s:["Eleven minutes until my next run. Soup, please, and make it quick, my friend.","A little girl waves at my bus every morning. I honk twice. It's our whole thing.","She wasn't at the stop this week. I keep honking anyway.","She's back! Broken arm, bright green cast. She let me sign it. Soup's on me today."]},
- {id:'june',n:'June',job:'nurse',fav:'milk',look:{s:0xf3cfb3,h:0x8a3a1e,t:0x4d8f93,l:0x4d8f93,st:'bob',k:.97,nw:.042},at:620,
+ {id:'june',n:'June',job:'nurse',fav:'milk',look:{s:0xf3cfb3,h:0x8a3a1e,t:0x4d8f93,l:0x4d8f93,st:'bob',wo:1,k:.97,nw:.042},at:620,
   s:["Fourteen-hour shift. If I fall asleep in the dairy aisle, just roll me out.","You remembered how I like my change. Nobody remembers things like that.","I got offered a day job. Regular hours. I don't know who I'd be with regular hours.","I took it. I've seen the sunset four days in a row. Did you know it does that daily?"]},
- {id:'okafor',n:'Mrs. Okafor',job:'grade 3 teacher',fav:'apple',look:{s:0x5a3522,h:0x1a1a1e,t:0xe0a63a,l:0x3a2a40,st:'bun',k:.98,coat:true,bw:1.12,g:true},at:960,
+ {id:'okafor',n:'Mrs. Okafor',job:'grade 3 teacher',fav:'apple',look:{s:0x5a3522,h:0x1a1a1e,t:0xe0a63a,l:0x3a2a40,st:'braids',wo:1,k:.98,coat:true,bw:1.12,g:true},at:960,
   s:["Twenty-six children, one apple each. The mathematics is simple. The children are not.","We planted your apple seeds in paper cups. I haven't told them it takes eight years.","One sprouted. One! They named it Kevin.","Kevin's in the school garden now. The class wants you at the ribbon cutting. Wear something nice."]},
- {id:'theo',n:'Theo',job:'painter',fav:'cereal',look:{s:0xe6b48f,h:0x7a4a24,t:0xd9d4c8,l:0x6b5b48,st:'long',k:1.06,bw:.88,pat:true,mo:true,nh:.07},at:860,
+ {id:'theo',n:'Theo',job:'painter',fav:'cereal',look:{s:0xe6b48f,h:0x7a4a24,t:0xd9d4c8,l:0x6b5b48,st:'long',top:'shirt',k:1.06,bw:.95,be:true,nh:.07},at:860,
   s:["I'm between paintings. Which is a job, if you say it confidently.","I sketched your window last night. The light in it, I mean. Don't get a big head.","A gallery wants three pieces. I only have one good one. It's your window.","It sold! The window sold! Somebody has your shop hanging over their sofa."]}
 ];
 const NEED=[1,2,4,6]; // hearts needed for each part of a story
@@ -289,7 +285,7 @@ const GOALS=[
   {t:'Reach store level 3',f:s=>s.lv,n:3,r:8000},{t:'Earn $500 in one day',f:s=>s.st.bestDay/100|0,n:500,r:10000},{t:'Pack 3 full phone orders',f:s=>s.tr.phone||0,n:3,r:8000},{t:'Move something in your shop',v:5,f:s=>s.tr.moved||0,n:1,r:5000},{t:'Keep your shop going to day 7',v:8,f:s=>s.day,n:7,r:6000},{t:'Get a new design for your open sign',v:11,f:s=>s.own.door.length>1?1:0,n:1,r:7500},{t:'Hire your first helper',f:s=>crewN(s),n:1,r:8000},{t:'Sell 20 weekly specials',f:s=>s.tr.spec||0,n:20,r:10000},{t:'Team up with Wordleaf Books',v:4,f:s=>s.deal.mag||0,n:1,r:10000},{t:'Open a second checkout',v:4,f:s=>s.fx.till,n:2,r:15000},
   {t:'Sell 300 items',f:s=>s.st.sold,n:300,r:12000},{t:'Open the back room',f:s=>s.up.back?1:0,n:1,r:12000},{t:'Open the washrooms',v:4,f:s=>s.up.wc?1:0,n:1,r:15000},{t:'Hear a local\'s whole story',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:1,r:15000},{t:'Make 12 gift baskets',v:6,f:s=>s.tr.made||0,n:12,r:15000},{t:'Put up an event decoration',v:7,f:s=>Object.values(s.dz).filter(q=>q.own.length).length?1:0,n:1,r:6000},{t:'Put something outside your shop',v:7,f:s=>Object.entries(s.pos).some(([k,p])=>/^(dec|plant)/.test(k)&&p[1]>5)?1:0,n:1,r:6000},{t:'Complete an event',v:7,f:s=>Object.values(s.sea).filter(q=>q.done).length,n:1,r:15000},{t:'Serve 60 customers in one day',v:6,f:s=>s.st.most||0,n:60,r:20000},{t:'Earn $1,000 in one day',f:s=>s.st.bestDay/100|0,n:1000,r:20000},{t:'Meet '+MASCOT+', your mascot, at level 8',v:4,f:s=>s.pip?1:0,n:1,r:15000},{t:'High-five '+MASCOT+' on 3 days',v:5,f:s=>s.tr.pip||0,n:3,r:12000},{t:'Sell 15 bouquets',v:5,f:s=>s.tr.s_flowers||0,n:15,r:15000},{t:'Stop 3 shoplifters',v:4,f:s=>(s.tr.thief||0)+(s.tr.guard||0),n:3,r:15000},{t:'Team up with the arcade',v:4,f:s=>s.deal.pad||0,n:1,r:20000},
   {t:'Knock through to the shop next door',f:s=>s.up.expand?1:0,n:1,r:30000},{t:'Stock 14 different products',f:s=>s.st.kinds,n:14,r:25000},{t:'Sell 12 strawberry cakes',v:5,f:s=>s.tr.s_cake||0,n:12,r:20000},{t:'Hire the whole crew of 4',v:4,f:s=>crewN(s),n:4,r:40000},{t:'Collect 3 event stamps',v:7,f:s=>Object.keys(s.book).length,n:3,r:40000},{t:'Sell 1,500 items',f:s=>s.st.sold,n:1500,r:50000},{t:'Reach store level 7',v:10,f:s=>s.lv,n:7,r:20000},{t:'Sell 800 items',v:10,f:s=>s.st.sold,n:800,r:25000},{t:'Give perfect change 50 times',v:9,f:s=>s.st.change,n:50,r:20000},{t:'Serve 500 customers',v:9,f:s=>s.st.served,n:500,r:30000},{t:'Keep your shop going to day 30',v:8,f:s=>s.day,n:30,r:40000},{t:'Finish all eight locals\' stories',f:s=>Object.values(s.reg).filter(v=>v>=6).length,n:8,r:100000},
-  {t:'Reach store level 12',f:s=>s.lv,n:12,r:60000},{t:'Stock 20 different products',f:s=>s.st.kinds,n:20,r:60000},{t:'Sell 60 magazines and controllers',v:4,f:s=>s.tr.dls||0,n:60,r:60000},{t:'Pack 25 full phone orders',f:s=>s.tr.phone||0,n:25,r:60000},{t:'Stock all 34 products at once',f:s=>s.st.kinds,n:34,r:120000},{t:'Sell 5,000 items',f:s=>s.st.sold,n:5000,r:150000}
+  {t:'Reach store level 12',f:s=>s.lv,n:12,r:60000},{t:'Stock 20 different products',f:s=>s.st.kinds,n:20,r:60000},{t:'Sell 60 magazines and controllers',v:4,f:s=>s.tr.dls||0,n:60,r:60000},{t:'Pack 25 full phone orders',f:s=>s.tr.phone||0,n:25,r:60000},{t:'Reach store level 15',v:12,f:s=>s.lv,n:15,r:80000},{t:'Open the home and gifts floor',v:12,f:s=>s.up.loft?1:0,n:1,r:100000},{t:'Serve 5 customers at your upstairs register',v:12,f:s=>s.tr.upserve||0,n:5,r:50000},{t:'Sell 25 home and gift items',v:12,f:s=>s.tr.gifts||0,n:25,r:60000},{t:'Store 10 boxes in the upstairs storage room',v:12,f:s=>s.tr.upstore||0,n:10,r:60000},{t:'Reach store level 20',v:12,f:s=>s.lv,n:20,r:120000},{t:'Open the staff room and office',v:12,f:s=>s.up.suite?1:0,n:1,r:120000},{t:'Try 3 decorations in your office',v:12,f:s=>s.tr.office||0,n:3,r:50000},{t:'Build the level 2 stock room',v:12,f:s=>s.up.back2?1:0,n:1,r:50000},{t:'Read The Story of GlowMite Games',v:12,f:s=>s.tr.story||0,n:1,r:30000},{t:'Squash 10 bugs in the arcade demo',v:12,f:s=>s.arc||0,n:10,r:30000},{t:'Team up with Corner Laundry',v:12,f:s=>s.deal&&s.deal.lsoap?1:0,n:1,r:80000},{t:'Sell 30 laundry things',v:12,f:s=>s.tr.ldy||0,n:30,r:80000},{t:'Make the upstairs storage bigger',v:12,f:s=>s.up.ustore2?1:0,n:1,r:80000},{t:'Build the level 3 stock room',v:12,f:s=>s.up.back3?1:0,n:1,r:90000},{t:'Buy a snack machine',v:12,f:s=>s.fx.snack||s.fx.snackup?1:0,n:1,r:50000},{t:'Sell 100 snacks from your machines',v:12,f:s=>s.tr.vend||0,n:100,r:60000},{t:'Hire a second stocker',v:12,f:s=>s.up.clerk2?1:0,n:1,r:60000},{t:'Hire your upstairs helper',v:12,f:s=>s.up.helper?1:0,n:1,r:80000},{t:'Try 3 decorations in the crew room',v:12,f:s=>s.tr.croom||0,n:3,r:50000},{t:'Let your crew take 4 breaks in the staff room',v:12,f:s=>s.tr.brk||0,n:4,r:60000},{t:'Sell 200 home and gift items',v:12,f:s=>s.tr.gifts||0,n:200,r:150000},{t:'Stock all 34 products at once',f:s=>s.st.kinds,n:34,r:120000},{t:'Sell 5,000 items',f:s=>s.st.sold,n:5000,r:150000}
 ];
 const UPS=[
   {id:'scanner',n:'Turbo scanner',d:'Each scan grabs two items at once.',c:30000,lv:2},
@@ -297,12 +293,20 @@ const UPS=[
   {id:'cashier',n:'Hire a cashier',d:'Runs a checkout for you, wherever you move it. $38 a day.',c:45000,lv:3,wage:3800},
   {id:'led',n:'Energy-saver kit',d:'LED lights and better fridge seals. Cuts the power bill in half.',c:16000,lv:2},
   {id:'boots',n:'Good sneakers',d:'You walk 25% faster.',c:20000,lv:3},
-  {id:'clerk',n:'Hire a stock clerk',d:'Puts deliveries away and keeps shelves full. $42 a day.',c:60000,lv:4,wage:4200},
+  {id:'clerk',n:'Hire a stock clerk',d:'Puts deliveries away and keeps shelves full. Carries two boxes at a time from level 8. $42 a day.',c:60000,lv:4,wage:4200},
   {id:'back',n:'Back room',d:'Dry racks, a veg corner, a walk-in cooler and a freezer room behind the shop. Cold food keeps until its date. Adds a little to rent and power.',c:70000,lv:4},
+  {id:'clerk2',n:'Hire a second stocker',d:'Faster than your first one, and wheels four boxes at a time. $60 a day.',c:150000,lv:10,wage:6000,need:'clerk'},
   {id:'cleaner',n:'Hire a cleaner',d:'Mops up spills you do not get to and keeps the floors shining. $22 a day.',c:38000,lv:4,wage:2200},
   {id:'guard',n:'Hire a security guard',d:'Walks the shop, watches for shoplifters and chases them down. $15 a day.',c:42000,lv:5,wage:1500},
   {id:'wc',n:'Washrooms',d:'A men\'s and a women\'s washroom. Shoppers who stop by wait longer and leave happier. Adds a little to power.',c:55000,lv:5},
   {id:'plants',n:'Plants and pictures',d:'A cosier shop. Customers wait longer.',c:28000,lv:4},
-  {id:'expand',n:'Knock through next door',d:'Doubles the shop with room for more shelves.',c:180000,lv:6}
+  {id:'expand',n:'Knock through next door',d:'Doubles the shop with room for more shelves.',c:180000,lv:6},
+  {id:'back2',n:'Level 2 stock room',d:'A deeper room with more racks for dry food, veg, fridge and freezer. Holds 135 boxes, up from 81. Adds a little to rent and power.',c:180000,lv:9,need:'back'},
+  {id:'back3',n:'Level 3 stock room',d:'The biggest one, with even more racks in every area. Holds 189 boxes. Adds a little to rent and power.',c:400000,lv:16,need:'back2'},
+  {id:'loft',n:'Elevator, home and gifts floor',d:'A new floor above the shop with mugs, plushies, lamps and more. Comes with a storage room, two gift shelves and a register you can work yourself. Adds to rent and power.',c:450000,lv:15,need:'expand'},
+  {id:'ustore2',n:'Level 2 upstairs storage',d:'A deeper storage room on the home and gifts floor. Holds 81 boxes, up from 45. Adds a little to rent and power.',c:250000,lv:17,need:'loft'},
+  {id:'ustore3',n:'Level 3 upstairs storage',d:'The biggest one. Holds 117 boxes of gifts and dry food. Adds a little to rent and power.',c:500000,lv:19,need:'ustore2'},
+  {id:'suite',n:'Staff room and office',d:'Make coffee for a faster crew, pick a plan for the day at your desk, and decorate your office and the crew room. When it is quiet, your crew take breaks on the sofa.',c:600000,lv:20,need:'loft'},
+  {id:'helper',n:'Hire an upstairs helper',d:'Runs a second checkout on the home and gifts floor. $45 a day.',c:180000,lv:20,wage:4500,need:'suite'}
 ];
 const PAINT=[{n:'Fresh green',w:0x9cc5a5,t:0xf4efe2},{n:'Butter',w:0xf0d48a,t:0xf8f3e6},{n:'Blueberry',w:0x7d9cc4,t:0xf1f3f3},{n:'Tomato',w:0xd98472,t:0xf8efe4},{n:'Glowmite',w:0xa9d64a,t:0xf3f5ea,secret:1}];

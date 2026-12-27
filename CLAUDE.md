@@ -10,13 +10,16 @@ When replacing a game with a new version:
 - fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.
 
 New game: add its folder to `KEYS` in cloud.js, `GAMES` in worker/index.js, and the homepage list and names.
+- fresh-out racks: saves remember stock room racks by their number in `RACKS` (back.js). New racks only go at the end.
+- fresh-out rooms: visit.js holds the bookshop, the arcade and the demo. Their pictures are painted over rows 2290 to 3512 of the picture sheet while inside, and the windows draw the real street again (`R.win`, `street` in engine.js).
+
 Never rename or remove the `SaveBox` class or its migration in wrangler.jsonc: that deletes every player's saves.
 
 Web address: the site lives at https://glowmitegames.com. cloud.js (`OLD`, `NEW`) uploads the saves of players who open the old workers.dev address and sends them on with their save code. Keep `workers_dev` on and never make a new Cloudflare project, or those players lose their way back to their progress.
 
 Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `GlowAds` to find its hooks (fresh-out keeps them in offers.js). Carry them over when replacing a game.
 - bug-basher, bug-basher-fps: one ad revive per run (bug-basher also keeps its coin revive, one of the two), double coins at game over (max +500), a break ad before every third run.
-- fresh-out: double tips or free delivery on the receipt, plus tablet offers (rush delivery, local ad, double daily challenge). Each once a shop day, three ads a day at most. Outside that limit: pause menu cash of $(10 + 5 × level) every 4 minutes and a happy hour and an extra stocker (3 minutes, `helpStep`, also a button during rushes) once a shop day each (`PX`), and doubling a level-up bonus from level 3 (`adLevel`). No break ad within 2.5 minutes of these.
+- fresh-out: all offers sit in the tablet's red bar (`txBar`, one at a time with an arrow; none in the pause menu): rush delivery, local ad and double daily challenge (each once a shop day, three ads a day at most), extra stocker (3 minutes, then a 4 minute break), `more` (he stays 2 minutes longer once, and his break is 3 minutes), happy hour once a shop day, and cash of $(10 + 5 × level) every 4 minutes. The Tablet button shows a small AD tag for a new stocker or happy hour offer. `helpStep` also shows a side button in rushes and in the stocker's last minute. On the receipt: double tips or free delivery (`adOffer`) and save food that goes off (`adSave`, each item once). An empty snack machine: one free fill a day each (`vendCard`). After the arcade demo: 15 more seconds once a round (`xadAsk` in visit.js). Doubling a level-up bonus from level 3 (`adLevel`). No break ad within 2.5 minutes of these.
 - wordleaf: one free hint when out of hints, double leaves after a round that earned some, a break ad after every fourth round from round 6.
 - mochis-cozy-cafe: double the away money or the daily bonus, or a tip jar box after 3 minutes of play if neither showed; once per visit. No break ads.
 - mochis-cozy-cafe pause menu (`pauseAd`): a "Watch ad" button for $(10 + 10 × level), then an offer to double it with one more ad; at most once every 4 minutes. Separate from the once-per-visit offer.

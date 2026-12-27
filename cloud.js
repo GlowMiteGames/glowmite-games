@@ -70,7 +70,7 @@
   // Daily and weekly lists are safe here because every bit of progress on them also moves a total that is compared (kills, items sold, cash).
   const IDLE = {
     'bug-basher': ['set', 'mute', 'wp', 'skin', 'hat', 'hair', 'body', 'gsel', 'title', 'tsy', 'pnSeen', 'tips', 'khint', 'stt', 'sset', 'orbT', 'fh', 'anew', 'cfo', 'rch', 'ns', 'lkn', 'lo', 'mseen', 'cq', 'cw', 'mq', 'mwq', 'wq', 'pt', 'fxf', 'fxd', 'fxt', 'svw', 'rec', 'xsp'],
-    'fresh-out': ['v', 'gv', 't', 'ev', 'evp', 'next', 'nextp', 'evs', 'ph', 'sp', 'mk', 'fwk', 'fly', 'spills', 'broken', 'regs', 'hp', 'dy', 'wk', 'card', 'd', 'cm', 'late', 'pip', 'coffee', 'fd', 'tut', 'boxes', 'pend', 'store', 'sl']
+    'fresh-out': ['v', 'gv', 't', 'ev', 'evp', 'next', 'nextp', 'evs', 'ph', 'sp', 'mk', 'fwk', 'fly', 'spills', 'broken', 'regs', 'hp', 'dy', 'wk', 'card', 'd', 'cm', 'late', 'pip', 'coffee', 'fd', 'tut', 'boxes', 'pend', 'store', 'sl', 'vd', 'hx', 'hc', 'hist', 'star', 'usual']
   };
   // Stock moves between the road, boxes and racks, so only the total of each item counts, and how much of it is on the shelves.
   function stock(s) {
@@ -79,7 +79,7 @@
     for (const x of Object.values(s.sl || {})) { add(x.p, (x.e || []).length); if (x.p) shelf[x.p] = (shelf[x.p] || 0) + (x.e || []).length; }
     return { all: n, shelf };
   }
-  const plain = (g, s) => { const o = Object.assign({}, s); for (const k of IDLE[g]) delete o[k]; if (g === 'fresh-out') { o.stock = stock(s); if (o.tr) { o.tr = Object.assign({}, o.tr); delete o.tr.visits; } } return o; };
+  const plain = (g, s) => { const o = Object.assign({}, s); for (const k of IDLE[g]) delete o[k]; if (g === 'fresh-out') { o.stock = stock(s); if (o.tr) { o.tr = Object.assign({}, o.tr); delete o.tr.visits; } if (o.off) o.off = { own: o.off.own }; } return o; };
   COVERS['bug-basher'] = (a, b) => (!b.rs || JSON.stringify(a.rs) === JSON.stringify(b.rs)) && holds(plain('bug-basher', a), plain('bug-basher', b), ['rs']);
   COVERS['fresh-out'] = (a, b) => {
     const x = plain('fresh-out', a), y = plain('fresh-out', b), same = k => JSON.stringify(x[k]) === JSON.stringify(y[k]);

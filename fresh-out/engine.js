@@ -142,19 +142,19 @@ void shape(out vec3 w,out vec3 n){
 }`;
 const VS=VS_COMMON+`
 uniform mat4 uLVP; uniform float uFlip;
-out vec3 vW,vN; out vec2 vU; out vec4 vC,vM; out vec4 vS; out float vT;
-void main(){ vec3 w,n; shape(w,n); vW=w; vN=n; vC=iC; vM=iM;
+out vec3 vW,vN; out vec2 vU,vA; out vec4 vC,vM; out vec4 vS; out float vT;
+void main(){ vec3 w,n; shape(w,n); vW=w; vN=n; vC=iC; vM=iM; vA=aU;
   vU=iT.xy+clamp(aU,0.,1.)*iT.zw; float f=iM.w; vT=iT.z<=0.?0.:f<.5?(abs(aN.y)<.6||uK!=1?1.:0.):f<1.5?1.:f<2.5?step(.5,aN.z):step(.5,aN.y);
   vS=uLVP*vec4(w,1.); gl_Position=uVP*vec4(w.x,w.y*uFlip,w.z,1.); }`;
 const FS=`#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vW,vN; in vec2 vU; in vec4 vC,vM; in vec4 vS; in float vT; out vec4 o;
-uniform sampler2D uTex; uniform sampler2DShadow uSh; uniform vec3 uEye,uL,uSky,uSun; uniform vec4 uRoom; uniform float uNight,uAlpha,uShOn,uFlip,uLit,uDot; uniform vec3 uLamp[5];
+in vec3 vW,vN; in vec2 vU,vA; in vec4 vC,vM; in vec4 vS; in float vT; out vec4 o;
+uniform sampler2D uTex; uniform sampler2DShadow uSh; uniform vec3 uEye,uL,uSky,uSun; uniform vec4 uRoom; uniform float uNight,uAlpha,uShOn,uFlip,uLit,uDot; uniform vec3 uLamp[5]; uniform float uCz;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float line(float x,float w){float d=fwidth(x);x=abs(fract(x-.5)-.5);return 1.-smoothstep(w-d,w+d,x);}
 void main(){
-  if(uFlip<0.&&vW.y<0.003) discard;
+  if(uFlip<0.&&vW.y<0.003||vW.z<uCz) discard;
   vec3 N=normalize(vN),V=normalize(uEye-vW); if(uFlip<0.) V=normalize(vec3(uEye.x,-uEye.y,uEye.z)-vW);
   vec3 b=vC.rgb; float gl=vC.a; int md=int(vM.z+.5);
   vec2 wuv=abs(N.y)>.6?vW.xz:(abs(N.x)>.6?vW.zy:vW.xy);
@@ -164,6 +164,7 @@ void main(){
   else if(md==4){vec2 p=wuv/vec2(.3,.15);float r=floor(p.y);p.x+=mod(r,2.)*.5;b*=.97+.05*h(floor(p));b=mix(b,b*.80,max(line(p.x,.012),line(p.y,.025)));}
   else if(md==5){b*=.86+.16*ns(wuv*28.)+.10*ns(wuv*2.);}
   else if(md==19){b=mix(b,vec3(.97,.92,.82),step(.5,fract(vW.y/.092)));}
+  else if(md==18){float k=ns(vec2(vA.x*58.,vA.y*2.2));b*=.80+.34*k;b=mix(b,b*1.35+.02,smoothstep(.72,.9,k)*.5);}
   else if(md==9){b*=.985+.03*ns(wuv*55.);}
   else if(md==6){vec2 p=wuv/1.25;b*=.9+.07*h(floor(p))+.07*ns(wuv*30.);b=mix(b,b*.66,max(line(p.x,.010),line(p.y,.010)));}
   else if(md==7){float c=step(.5,fract(wuv.x/.5));b=mix(vec3(1.,.96,.87),b,c);}
@@ -219,10 +220,10 @@ void main(){vec3 d=normalize(uF+uRt*v.x*uTan*uA+uUp*v.y*uTan); float y=max(d.y,0
   vec3 c=mix(hor,zen,pow(clamp(y*1.35,0.,1.),.62)); vec2 q=d.xz/(d.y+.18)*1.4; float cl=ns(q+uT)*.55+ns(q*2.3+uT)*.3+ns(q*5.)*.15; float hy=smoothstep(.02,.16,d.y);vec3 cw=mix(vec3(1.,.97,.90),vec3(1.,.74,.60),du)*mix(1.,.17,uNight);
   c=mix(c,mix(c,cw,.55),smoothstep(.555,.565,cl)*hy); c=mix(c,cw,smoothstep(.605,.615,cl)*hy);
   float st=step(.9975,h(floor(d.xy*260.+d.z*90.)))*uNight*smoothstep(.1,.4,y); c+=st*.6; o=vec4(pow(clamp(c,0.,1.),vec3(1./1.55)),1.);}`;
-const VSI=VS_COMMON+`uniform vec3 uEye; uniform float uPx; out vec3 vC; out float vF;
+const VSI=VS_COMMON+`uniform vec3 uEye; uniform float uPx,uCz; out vec3 vC; out float vF;
 void main(){vec3 w,n;shape(w,n);vec3 s=vec3(length(i0.xyz),length(i1.xyz),length(i2.xyz));float m=min(s.x,min(s.y,s.z)),d=length(w-uEye);
   float t=min(clamp(d*uPx,.0009,.030),m*.16)*(1.-smoothstep(22.,34.,d)); vec3 cn=vec3(i0.w,i1.w,i2.w); if(uK==0)n=normalize(n+normalize(w-cn+1e-5)*.55);
-  vC=iC.rgb; vF=d; if(iM.x>.4||t<.0004||m<.028||iM.z>19.5)t=-1.; // no line round lamps, cut-outs and tiny details
+  vC=iC.rgb; vF=d; if(iM.x>.4||t<.0004||m<.028||iM.z>19.5||w.z<uCz)t=-1.; // no line round lamps, cut-outs and tiny details
   gl_Position=t<0.?vec4(2.,2.,2.,1.):uVP*vec4(w+n*t,1.);}`;
 const FSI=`#version 300 es
 precision mediump float; in vec3 vC; in float vF; out vec4 o; uniform vec3 uSky; uniform float uNight;
@@ -247,7 +248,7 @@ const M4={
 };
 
 /* ---------- picture atlas ---------- */
-const Atlas={ r:{}, size:2048, tall:3072, x:4,y:4,h:0,
+const Atlas={ r:{}, size:2048, tall:4096, x:4,y:4,h:0,
   init(){this.c=document.createElement('canvas');this.c.width=this.size;this.c.height=this.tall;this.g=this.c.getContext('2d');},
   sh:[],add(name,w,h,fn){ let q=null;for(const s of this.sh)if(s.h>=h&&s.x+w+8<=this.size&&(!q||s.h<q.h))q=s; if(q&&q.h>h*2.3&&this.y+h+8<this.size*.6)q=null; if(!q){q={x:4,y:this.y,h};this.y+=h+8;this.sh.push(q);} this.x=q.x; const Y=q.y; const g=this.g; g.save();g.translate(this.x,Y);g.beginPath();g.rect(0,0,w,h);g.clip();fn(g,w,h);g.restore();
     const s=this.size;(this.px=this.px||{})[name]=[this.x,Y,w,h];this.r[name]=[(this.x+1)/s,(Y+1)/this.tall,(w-2)/s,(h-2)/this.tall];q.x+=w+8;return this.r[name];},
@@ -262,7 +263,7 @@ const Atlas={ r:{}, size:2048, tall:3072, x:4,y:4,h:0,
 /* ---------- renderer ---------- */
 const R={ q:2, scale:1, cam:{x:0,y:1.6,z:0,yaw:0,pitch:0,fov:1.2}, env:{sky:[.6,.75,.9],sun:[.9,.85,.7],night:0,lit:1,room:[-5,5,-5,5]},
   init(cv){ canvas=cv; gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}); if(!gl) return false;
-    this.main=program(VS,FS); this.shad=program(VSS,FSS); this.ink=program(VSI,FSI); this.skyP=program(VSK,FSK); this.skyV=gl.createVertexArray(); makePrims(); Atlas.init(); this.mkShadow(2048);
+    this.main=program(VS,FS); this.shad=program(VSS,FSS); this.ink=program(VSI,FSI); this.skyP=program(VSK,FSK); this.skyV=gl.createVertexArray(); makePrims();makePeople(); Atlas.init(); this.mkShadow(2048);
     this.b={room:new Batch,stat:new Batch,dyn:new Batch,floor:new Batch,glass:new Batch,town:new Batch,tglass:new Batch,out:new Batch,held:new Batch}; return true; },
   mkShadow(n){ if(this.st)gl.deleteTexture(this.st); this.sn=n;this.st=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,this.st);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,n,n);
     [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v));
@@ -272,7 +273,7 @@ const R={ q:2, scale:1, cam:{x:0,y:1.6,z:0,yaw:0,pitch:0,fov:1.2}, env:{sky:[.6,
   fwd(yaw,p){return [Math.sin(yaw)*Math.cos(p),Math.sin(p),Math.cos(yaw)*Math.cos(p)];},
   bindMain(vp,flip,alpha){ const p=this.main,u=p.u,e=this.env,c=this.cam; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniformMatrix4fv(u.uLVP,false,this.lvp);
     gl.uniform1f(u.uFlip,flip);gl.uniform1f(u.uAlpha,alpha);gl.uniform3f(u.uEye,c.x,c.y,c.z);gl.uniform3fv(u.uL,this.L);gl.uniform3fv(u.uSky,e.sky);gl.uniform3fv(u.uSun,e.sun);gl.uniform4fv(u.uRoom,e.room);
-    gl.uniform1f(u.uNight,e.night);gl.uniform1f(u.uLit,e.lit);gl.uniform1f(u.uDot,Math.max(3,canvas.height/170));gl.uniform1f(u.uShOn,1);if(this.lamps)gl.uniform3fv(u['uLamp[0]'],this.lamps);
+    gl.uniform1f(u.uNight,e.night);gl.uniform1f(u.uLit,e.lit);gl.uniform1f(u.uDot,Math.max(3,canvas.height/170));gl.uniform1f(u.uShOn,1);gl.uniform1f(u.uCz,this.cz===undefined?-1e9:this.cz);if(this.lamps)gl.uniform3fv(u['uLamp[0]'],this.lamps);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,Atlas.tex);gl.uniform1i(u.uTex,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.st);gl.uniform1i(u.uSh,1);gl.activeTexture(gl.TEXTURE0); },
   L:(()=>{const v=[.26,1,.42],l=Math.hypot(...v);return v.map(x=>x/l);})(),
   render(statDirty){ const b=this.b,c=this.cam,e=this.env;
@@ -286,16 +287,19 @@ const R={ q:2, scale:1, cam:{x:0,y:1.6,z:0,yaw:0,pitch:0,fov:1.2}, env:{sky:[.6,
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb);gl.viewport(0,0,this.sn,this.sn);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(this.shad.p);gl.uniformMatrix4fv(this.shad.u.uVP,false,this.lvp);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,2);
     b.stat.draw(this.shad);b.dyn.draw(this.shad);if(out&&this.q>0){b.town.draw(this.shad);b.out.draw(this.shad);}gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    const W=canvas.width,H=canvas.height;gl.viewport(0,0,W,H);const s=e.sky.map(v=>Math.pow(Math.min(1,v*.95),1/1.9));gl.clearColor(s[0],s[1],s[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    const W=canvas.width,H=canvas.height;gl.viewport(0,0,W,H);const wn=this.win,es=wn?wn.env:e;const s=es.sky.map(v=>Math.pow(Math.min(1,v*.95),1/1.9));gl.clearColor(s[0],s[1],s[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const pj=M4.persp(c.fov,W/H,.06,150),vw=M4.view([c.x,c.y,c.z],this.fwd(c.yaw,c.pitch)),vp=this.vp=M4.mul(pj,vw);
     { const k=this.skyP,f=this.fwd(c.yaw,c.pitch),rt=[-Math.cos(c.yaw),0,Math.sin(c.yaw)],u=[rt[1]*f[2]-rt[2]*f[1],rt[2]*f[0]-rt[0]*f[2],rt[0]*f[1]-rt[1]*f[0]]; gl.useProgram(k.p);gl.bindVertexArray(this.skyV);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
-      gl.uniform3fv(k.u.uSky,e.sky);gl.uniform3fv(k.u.uF,f);gl.uniform3fv(k.u.uRt,rt);gl.uniform3fv(k.u.uUp,u);gl.uniform1f(k.u.uNight,e.night);gl.uniform1f(k.u.uT,performance.now()/60000);gl.uniform1f(k.u.uA,W/H);gl.uniform1f(k.u.uTan,Math.tan(c.fov/2));gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE); }
-    const seen=[b.room,b.stat,b.dyn,b.out,b.town]; { const f=this.fwd(c.yaw,c.pitch),rt=[-Math.cos(c.yaw),0,Math.sin(c.yaw)],u=[rt[1]*f[2]-rt[2]*f[1],rt[2]*f[0]-rt[0]*f[2],rt[0]*f[1]-rt[1]*f[0]],t=Math.tan(c.fov/2),v=[c.x,c.y,c.z,...f,...rt,...u,t*W/H,t],far=this.q>1?34:this.q>0?24:15; for(const q of seen)q.cull(v,far); }
+      gl.uniform3fv(k.u.uSky,es.sky);gl.uniform3fv(k.u.uF,f);gl.uniform3fv(k.u.uRt,rt);gl.uniform3fv(k.u.uUp,u);gl.uniform1f(k.u.uNight,es.night);gl.uniform1f(k.u.uT,performance.now()/60000);gl.uniform1f(k.u.uA,W/H);gl.uniform1f(k.u.uTan,Math.tan(c.fov/2));gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE); }
+    if(wn)this.street(W,H,pj); const seen=wn?[b.room,b.stat,b.dyn]:[b.room,b.stat,b.dyn,b.out,b.town]; { const f=this.fwd(c.yaw,c.pitch),rt=[-Math.cos(c.yaw),0,Math.sin(c.yaw)],u=[rt[1]*f[2]-rt[2]*f[1],rt[2]*f[0]-rt[0]*f[2],rt[0]*f[1]-rt[1]*f[0]],t=Math.tan(c.fov/2),v=[c.x,c.y,c.z,...f,...rt,...u,t*W/H,t],far=this.q>1?34:this.q>0?24:15; for(const q of seen)q.cull(v,far); }
     this.bindMain(vp,1,1);for(const q of seen)q.drawSeen(this.main);
     b.floor.draw(this.main); this.lines(vp,seen,0,1);
-    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(this.main.u.uAlpha,.10);b.glass.draw(this.main);b.tglass.draw(this.main);gl.depthMask(true);gl.disable(gl.BLEND);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(this.main.u.uAlpha,.10);b.glass.draw(this.main);if(!wn)b.tglass.draw(this.main);gl.depthMask(true);gl.disable(gl.BLEND);
     gl.uniform1f(this.main.u.uAlpha,1);gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(this.main.u.uShOn,0);b.held.draw(this.main);this.lines(vp,[b.held]); },
-  lines(vp,list,px,seen){ const p=this.ink,u=p.u,e=this.env,c=this.cam;gl.useProgram(p.p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3f(u.uEye,c.x,c.y,c.z);gl.uniform3fv(u.uSky,e.sky);gl.uniform1f(u.uNight,e.night);
+  /* the real street, seen through the windows of a shop that stands elsewhere: the same town, from where that shop would be. win: {dx,dz,env} */
+  street(W,H,pj){ const c0=this.cam,e0=this.env,l0=this.lamps,b=this.b,c={...c0,x:c0.x+this.win.dx,z:c0.z+this.win.dz};this.cam=c;this.env=this.win.env;this.cz=5.27; const f=this.fwd(c.yaw,c.pitch),vp=M4.mul(pj,M4.view([c.x,c.y,c.z],f)),rt=[-Math.cos(c.yaw),0,Math.sin(c.yaw)],u=[rt[1]*f[2]-rt[2]*f[1],rt[2]*f[0]-rt[0]*f[2],rt[0]*f[1]-rt[1]*f[0]],t=Math.tan(c.fov/2),v=[c.x,c.y,c.z,...f,...rt,...u,t*W/H,t],far=this.q>1?34:this.q>0?24:15;
+    if(f[2]>-.75){for(const q of[b.town,b.out])q.cull(v,far);this.bindMain(vp,1,1);gl.uniform1f(this.main.u.uShOn,0);for(const q of[b.town,b.out])q.drawSeen(this.main);this.lines(vp,[b.town,b.out],0,1);} this.cam=c0;this.env=e0;this.lamps=l0;this.cz=undefined; },
+  lines(vp,list,px,seen){ const p=this.ink,u=p.u,e=this.env,c=this.cam;gl.useProgram(p.p);gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3f(u.uEye,c.x,c.y,c.z);gl.uniform3fv(u.uSky,e.sky);gl.uniform1f(u.uNight,e.night);gl.uniform1f(u.uCz,this.cz===undefined?-1e9:this.cz);
     gl.uniform1f(u.uPx,px||2*Math.tan(c.fov/2)/canvas.height*Math.max(1.15,canvas.height/430));gl.cullFace(gl.FRONT);for(const b of list)seen?b.drawSeen(p,1):b.draw(p);gl.cullFace(gl.BACK);gl.useProgram(this.main.p); },
   /* small picture of something, for the menus */
   thumb(fn,size,bg,dist,h){ const b=new Batch; T.at(0,0,0,-.5); fn(b); b.upload(); const o={...this.cam},ev=this.env; this.env={sky:[.8,.8,.8],sun:[1,1,1],night:0,lit:1.05,room:[-9,9,-9,9]};
