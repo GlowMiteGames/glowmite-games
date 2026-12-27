@@ -60,6 +60,7 @@ function planDay(){ if(S.phase==='prep'){thiefN=0;thiefAt=S.lv>=3&&S.day>2&&Math
 function rollEvent(day){ if(day<2)return['calm',null];const wx=()=>SE().cold?'snow':SE().warm?'heat':'rain'; const seq={2:'payday',3:wx(),4:'rush',5:'inspect',6:'viral',7:'breakdown'}; let e=seq[day]; if(!e){const r=Math.random();e=r<.22?'calm':pickR([wx(),'payday','sale','inspect','viral','breakdown']);if(day%4===0)e='rush';else if(day%7===0)e='payday';} const u=unlocked();return [e,e==='viral'?pickR(u):null]; }
 /* bills grow with the shop: rent by level, power by what is plugged in */
 const rentToday=()=>1200+Math.min(S.lv,14)*500+(S.up.expand?3500:0)+(S.up.back?500:0), powerToday=()=>Math.round((300+(S.up.back?300:0)+(S.up.wc?200:0)+S.fx.fridge*180+S.fx.freezer*240+(S.up.neon?150:0)+(S.up.expand?300:0))*(S.up.led?.5:1)/5)*5, wagesToday=()=>UPS.reduce((a,u)=>a+(u.wage&&S.up[u.id]?u.wage:0),0);
+let signOp=null,signT=0;const FLIP=.7;
 function openShop(){ if(S.phase!=='prep')return; S.phase='open';S.t=480;dirty=true;Snd.bell();UI.banner('Open for business','Day '+S.day+' · '+EVENTS[S.ev].n);if(S.tut===2)S.tut=3;save(); }
 function closeEarly(){ if(S.phase==='open'){S.phase='closing';dirty=true;UI.toast('Closed. Serve whoever is still inside.');} }
 function endDay(){
@@ -199,7 +200,9 @@ function drawDyn(dt){ const b=R.b.dyn.clear(),A=Atlas.r; T.at(0,0,0,0);
   const near=[P,...people,...Object.values(staff)].some(c=>Math.abs(c.x+3.3)<1.3&&Math.abs(c.z-5)<1.5); doorK=lerp(doorK,near?1:0,Math.min(1,dt*7));
   for(const s of[-1,1]){const x=-3.3+s*(.42+doorK*.62);b.add('box',x,2.42,5.03,.8,.07,.05,signF(),{g:.4});b.add('box',x,.06,5.03,.8,.12,.05,signF(),{g:.4});for(const q of[-1,1])b.add('box',x+q*.38,1.24,5.03,.05,2.4,.05,signF(),{g:.4});b.add('cap',x-s*.3,1.1,5.08,.025,.4,.025,0xd7dcdc,{g:.95});}
   drawBackDoor(b,dt); drawWCDoors(b,dt); drawPhone(b); palDraw(b); pipDraw(b);
-  T.at(SIGN[0],SIGN[1],SIGN[2],PI).rz(Math.sin(clock*1.5)*.02);const op=S.phase==='open';b.add('box',0,0,0,.62,.31,.02,0xffffff,{t:op?A.open:A.closed,f:1,b:.004,e:.12});b.add('box',0,.24,0,.006,.18,.006,0x666666);
+  if(signOp===null)signOp=S.phase==='open';else if(signOp!==(S.phase==='open')&&signT<=0){signOp=!signOp;signT=FLIP;Snd.crumple();} if(signT>0)signT-=dt;
+  /* turning over: the old side to edge on, then the new side round to the front */
+  const q=clamp(1-signT/FLIP,0,1),e=q*q*(3-2*q),op=signT>0&&e<.5?!signOp:signOp;T.at(SIGN[0],SIGN[1],SIGN[2],PI+(signT>0?(e<.5?e:e-1)*PI:0)).rz(Math.sin(clock*1.5)*(signT>0?.06:.02));b.add('box',0,0,0,.62,.31,.02,0xffffff,{t:op?A.open:A.closed,f:1,b:.004,e:.12});b.add('box',0,.24,0,.006,.18,.006,0x666666);
   for(const c of people){ if((playing&&Math.hypot(c.x-R.cam.x,c.z-R.cam.z)<.42))continue; T.at(c.x,0,c.z,c.yaw); drawPerson(b,c.look,{ph:c.ph,sp:c.sp,t:clock+c.v*9,wave:c.wv>clock,reach:c.reach,basket:c.basket&&c.cart.length>0&&!c.thief,sad:c.bad&&c.say,nod:c.st==='pick'?.12:0,far:Math.hypot(c.x-R.cam.x,c.z-R.cam.z)>13});
     if(c.bag){T.at(c.x,0,c.z,c.yaw);b.add('box',-.27,.62+Math.abs(Math.cos(c.ph))*.02,.04,.2,.3,.16,0xcfa670,{t:A.bag,f:0,b:.006});}
     if(c.reg&&c.st!=='out'){T.at(c.x,1.98+Math.sin(clock*3)*.025,c.z,clock*1.5);b.add('sph',-.022,.02,0,.055,.055,.035,0xe5402f,{e:.35});b.add('sph',.022,.02,0,.055,.055,.035,0xe5402f,{e:.35});T.rz(PI/4);b.add('box',-.002,-.002,0,.05,.05,.034,0xe5402f,{e:.35,b:.01});} }

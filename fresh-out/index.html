@@ -76,7 +76,6 @@ h1,h2,h3,.num{font-family:"Lilita One","Baloo 2",Poppins,sans-serif;font-weight:
     <button class="ib" id="bTab" aria-label="Open tablet"><svg viewBox="0 0 24 24" fill="none" stroke="#20281f" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round"><rect x="4.500" y="2.500" width="15" height="19" rx="2.500"/><path d="M8.500 8h7M8.500 12h7M8.500 16h4"/></svg></button>
     <button class="ib" id="bMenu" aria-label="Pause menu"><svg viewBox="0 0 24 24" fill="#20281f"><rect x="6" y="5" width="4" height="14" rx="1.500"/><rect x="14" y="5" width="4" height="14" rx="1.500"/></svg></button>
   </div>
-  <button class="btn g" id="go" hidden>Open the shop</button>
   <button id="obj" hidden><span></span></button>
   <button id="hlp" hidden></button>
   <div id="plist" hidden></div>
@@ -259,13 +258,17 @@ button:focus-visible{outline-color:#1b6fc4}
 /* the extra stocker's button, under the pause button */
 #hlp{position:absolute;right:calc(calc(var(--u)*14) + var(--sr));top:calc(calc(var(--u)*68) + var(--st));background:var(--gold);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*7);padding:calc(var(--u)*7) calc(var(--u)*12);text-align:center;line-height:1.15;min-height:calc(var(--u)*46)}
 #hlp[hidden]{display:none}
-/* Open the shop: top right under the pause button on every screen, clear of both thumbs and the view.
-   It comes first in the page so that whatever else uses that corner can step aside while it shows. */
-#go{position:absolute;right:calc(var(--u)*12 + var(--sr));top:calc(var(--u)*64 + var(--st));width:calc(var(--u)*146);min-height:calc(var(--u)*48);padding:0 calc(var(--u)*6);margin:0;font-size:calc(var(--u)*18);white-space:nowrap;animation:goin .3s ease-out}
-@keyframes goin{from{opacity:0;translate:0 calc(var(--u)*-10)}}
-#go:not([hidden])~#obj{max-width:min(calc(var(--u)*330),calc(100% - var(--u)*178 - var(--sl) - var(--sr)))}
-#go:not([hidden])~#hlp,.touch #go:not([hidden])~#heldc{top:calc(var(--u)*122 + var(--st))}
-@media(orientation:portrait) and (max-width:560px){.touch #go:not([hidden])~#heldc{top:calc(var(--u)*162 + var(--st))}}
+/* the goal note folds to a small tab once it has been read */
+#obj .m{display:none;font:400 calc(var(--u)*20)/1 "Patrick Hand",cursive;white-space:nowrap}
+#obj.mini{padding:calc(var(--u)*11) calc(var(--u)*14) calc(var(--u)*8)}#obj.mini .f{display:none}#obj.mini .m{display:block}#obj.mini::before{left:50%;margin-left:calc(var(--u)*-15);width:calc(var(--u)*30)}
+#obj.mini::after{content:'';position:absolute;inset:calc(var(--u)*-6)}
+#obj.pop{animation:goin .25s ease-out}#obj.tick .m{animation:bump .3s}
+@keyframes goin{from{opacity:.2;translate:0 calc(var(--u)*-8)}}
+/* what you carry: picture and count, with where it goes only at first or when it matters */
+#heldc.mini{gap:calc(var(--u)*7);padding:calc(var(--u)*5) calc(var(--u)*11) calc(var(--u)*5) calc(var(--u)*5)}#heldc.mini .t{display:none}#heldc:not(.mini) .c{display:none}#heldc .c{font:400 calc(var(--u)*20)/1 "Lilita One",Poppins,sans-serif}
+/* the joystick steps back until a thumb is on it */
+#stick{transition:opacity .35s}#stick:not(.on){opacity:.42}
+@media(prefers-reduced-motion:reduce){#obj.pop,#obj.tick .m{animation:none}}
 #hlp b{display:block;font-size:calc(var(--u)*16)}#hlp small{display:block;font-size:calc(var(--u)*13);color:#5a4400;font-weight:600}#hlp.on{background:var(--paper);min-height:0}#hlp:disabled{opacity:1}
 @media(max-width:620px) and (orientation:portrait){#adp{grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#adp>:last-child:nth-child(odd){grid-column:1/-1}}
 </style>
