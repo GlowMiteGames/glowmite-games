@@ -26,8 +26,9 @@
   let locked = false;
   const synced = (g, rev, data) => setInfo(g, { rev, hash: hash(data), base: progress(g, data), own: [], wiped: 0 });
 
+  const make = () => { if (!code()) edit(m => { m.code = 'GLOW-' + rnd(12).match(/.{4}/g).join('-'); }); return code(); };
   async function upload(g, data, force, keepalive) {
-    if (!code()) edit(m => { m.code = 'GLOW-' + rnd(12).match(/.{4}/g).join('-'); });
+    make();
     const i = info(g), c = code(), sid = rnd(12), own = i.own || [];
     setInfo(g, { own: [[sid, hash(data)], ...own].slice(0, 6) });
     const r = await call('save/' + g, c, { method: 'PUT', keepalive, body: JSON.stringify({ data, sid, own: own.map(o => o[0]), base: i.rev || 0, force: !!force }) });
@@ -303,10 +304,12 @@
     },
     arrive,
     code, recall, clean,
+    // This player's code, made now if they have none. Asks the server first, so it fails with no internet.
+    async need() { await recall(); return make(); },
     async link(input) {
       const c = clean(input); if (!c) return 'format';
-      const { saves } = await call('saves', c);
-      if (!Object.keys(saves).length) return 'none';
+      const { saves, packs } = await call('saves', c);
+      if (!Object.keys(saves).length && !(packs || []).length) return 'none';   // a code can hold a purchase and no saves yet
       if (c !== code()) edit(m => { m.code = c; m.g = {}; m.told = 1; });
       await settle(saves);
       return 'ok';

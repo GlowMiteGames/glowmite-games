@@ -4,7 +4,7 @@
 'use strict';
 function maxShop(){
   const s=newGame(), was=S; Object.assign(s,{name:'Max Shop',day:40,lv:15,cash:1e8,rating:5,tut:9,goal:GOALS.length,late:[],boxes:[],glow:1,pip:1,bk:1});
-  UPS.forEach(u=>s.up[u.id]=1); LU.forEach(u=>s.lu[u.id]=u.max); for(const k in DEALS)s.deal[k]=1; for(const k in STY)s.own[k]=STY[k].map((_,i)=>i);
+  UPS.forEach(u=>s.up[u.id]=1); LU.forEach(u=>s.lu[u.id]=u.max); for(const k in DEALS)s.deal[k]=1; for(const k in STY)s.own[k]=STY[k].map((_,i)=>i).filter(i=>!STY[k][i].sup);
   s.fx={}; for(const k in FX)s.fx[k]=SPOTS[k].length;
   FOLK.forEach(r=>s.reg[r.id]=6); s.gm=MITES.map((_,i)=>i); for(const k in SEA){s.book[k]=1;s.sea['max-'+k]={b:SGOAL,done:1};}
   AW.forEach(([k,,,t])=>{s.aw[k]=3;s.tr[k]=t[2];}); Object.assign(s.st,{sold:6000,served:2500,change:400,best4:1,bestDay:250000,kinds:PID.length,most:80}); s.tr.earnc=6000000; s.tr.s_cake=20;s.tr.s_flowers=30;

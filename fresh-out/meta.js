@@ -39,10 +39,13 @@ function dsNeon(g,w,h,o,glow,core,ring,ft,m=.12){ dsFill(g,w,h,'#14121f'); const
   if(!o){g.shadowColor='#ff2a2a';g.shadowBlur=8;txt(g,t,w/2,y,z,'#d2474a',ft,w*.72);g.shadowBlur=0;return;}
   let c=glow;if(!c){c=g.createLinearGradient(w*.18,0,w*.82,0);['#ff2f45','#ff9a1f','#ffe81f','#1fe070','#1fa8ff','#a64dff'].forEach((q,i)=>c.addColorStop(i/5,q));}
   g.shadowColor=glow||'#a040ff';g.shadowBlur=glow?26:14;txt(g,t,w/2,y,z,c,ft,w*.74);txt(g,t,w/2,y,z,c,ft,w*.74);if(glow){g.shadowBlur=5;g.globalAlpha=.85;txt(g,t,w/2,y,z,core,ft,w*.74);}else{g.shadowBlur=0;txt(g,t,w/2,y,z,c,ft,w*.74);}g.globalAlpha=1;g.shadowBlur=0; }
-const DR=()=>DOORS[S.style.door]||DOORS[0];
+/* the Supporter Pack sign: only where support.js has loaded (test copies for now). It is never in S.own, so it adds no charm and nothing to the save but the chosen design */
+if(window.GlowSupport)DOORS.push({n:'Supporter gold',c:0,sup:1,e:.8,d:(g,w,h,o)=>GlowSupport.sign(g,w,h,o,SFONT.lil)});
+const supHas=()=>!!window.GlowSupport&&GlowSupport.has();
+const DR=()=>{const d=DOORS[S.style.door];return d&&(!d.sup||supHas())?d:DOORS[0];};
 const STY={door:DOORS,sign:SIGNS,floor:FLOORS,wall:PAINT,trim:TRIMS,ad:ADS}, SG=()=>SIGNS[S.style.sign]||SIGNS[0], signF=()=>SG().s?SE().c[0]:SG().f, signA=()=>SG().s?SE().c[1]:SG().a, TR=()=>TRIMS[S.style.trim].w;
 const badges=()=>Object.values(S.aw).reduce((a,b)=>a+b,0), seaDone=()=>Object.values(S.sea).filter(s=>s.done).length;
-const owned=(k,i)=>S.own[k].includes(i)||(k==='wall'&&STY.wall[i].secret&&S.glow), lockOf=o=>o.badge&&badges()<o.badge?o.badge+' badges':o.sea&&seaDone()<o.sea?'Finish an event':o.lv&&S.lv<o.lv?'Level '+o.lv:'';
+const owned=(k,i)=>(STY[k][i]&&STY[k][i].sup?supHas():S.own[k].includes(i))||(k==='wall'&&STY.wall[i].secret&&S.glow), lockOf=o=>o.badge&&badges()<o.badge?o.badge+' badges':o.sea&&seaDone()<o.sea?'Finish an event':o.lv&&S.lv<o.lv?'Level '+o.lv:'';
 const charm=()=>Math.min(20,Object.values(S.own).reduce((a,l)=>a+l.length-1,0)+seaDone());
 const css=c=>'#'+(c>>>0).toString(16).padStart(6,'0');
 const dim=(c,k)=>((c>>16&255)*k|0)<<16|((c>>8&255)*k|0)<<8|((c&255)*k|0);
@@ -153,12 +156,12 @@ const SCAT={door:['Open sign','The one you flip each morning, both sides.'],sign
 let styCat='door';
 function styleTab(){ const nm=shopName(),k=styCat,cv2=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return `<img src="${c.toDataURL()}" alt="">`;};
   const prev={door:o=>`<div class="dp">${cv2(300,150,(g,w,h)=>o.d(g,w,h,true))}${cv2(300,150,(g,w,h)=>o.d(g,w,h,false))}</div>`,sign:o=>cv2(320,72,(g,w,h)=>paintSign(g,w,h,o,nm,true)),floor:(o,i)=>`<img src="${TH['fl'+i]}" alt="">`,wall:o=>`<i style="background:${css(o.w)}"></i>`,trim:o=>`<i style="background:${css(o.w)}"></i>`,ad:(o,i)=>cv2(256,128,(g,w,h)=>paintAd(g,w,h,i,nm,SLOG[S.style.slog]))}[k];
-  const list=STY[k].map((o,i)=>[o,i]).filter(([o])=>!o.secret||S.glow),have=list.filter(([,i])=>owned(k,i)).length;
-  const card=([o,i])=>{const ow=owned(k,i),on=(k==='wall'?S.paint||0:S.style[k])===i,l=ow?'':lockOf(o),poor=!ow&&!l&&o.c>S.cash; return `<button data-sty="${k}:${i}" class="${on?'on':''}" ${l?'disabled':''}>${prev(o,i)}<span>${o.n}</span><em class="${on?'use':ow?'own':l?'lock':poor?'poor':'buy'}">${on?'In use':ow?'Use':l?(o.badge||o.sea||o.lv?'Needs '+l.replace('Finish an event','a finished event').replace('Level','level'):l):o.c?$m(o.c).replace('.00',''):'Free'}</em></button>`;};
+  const list=STY[k].map((o,i)=>[o,i]).filter(([o])=>!o.secret||S.glow),paid=list.filter(([o])=>o.sup).length,have=list.filter(([o,i])=>!o.sup&&owned(k,i)).length;
+  const card=([o,i])=>{const ow=owned(k,i),on=(k==='wall'?S.paint||0:S.style[k])===i,l=ow?'':lockOf(o),poor=!ow&&!l&&o.c>S.cash; return `<button data-sty="${k}:${i}" class="${on?'on':''}" ${l?'disabled':''}>${prev(o,i)}<span>${o.n}</span><em class="${on?'use':ow?'own':l?'lock':poor?'poor':'buy'}">${on?'In use':ow?'Use':o.sup?'Supporter Pack':l?(o.badge||o.sea||o.lv?'Needs '+l.replace('Finish an event','a finished event').replace('Level','level'):l):o.c?$m(o.c).replace('.00',''):'Free'}</em></button>`;};
   return `<div class="sthd"><div class="nm"><input id="snm" maxlength="16" value="${nm.replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[m])}" aria-label="Shop name" autocomplete="off" spellcheck="false"><button class="btn g" data-name>Save name</button></div>
   <div class="chm"><b>Charm ${charm()}/20</b>${bar(charm(),20)}<small>Every design you collect brings 1% more customers.</small></div></div>
   <div class="stc">${Object.keys(SCAT).map(q=>`<button data-scat="${q}" class="${q===k?'on':''}">${SCAT[q][0]}</button>`).join('')}</div>
-  <div class="sthx"><h3>${SCAT[k][0]}</h3><b>${have} of ${list.length} collected</b><p>${SCAT[k][1]}</p></div>
+  <div class="sthx"><h3>${SCAT[k][0]}</h3><b>${have} of ${list.length-paid} collected</b><p>${SCAT[k][1]}</p></div>
   <div class="sty ${k}">${list.map(card).join('')}</div>${k==='ad'?`<h3>Slogan</h3><div class="slg">${SLOG.map((t,i)=>`<button data-slog="${i}" class="${S.style.slog===i?'on':''}">${t}</button>`).join('')}</div>`:''}
   <button class="btn w stmv" data-move>Move furniture and decorations</button>`; }
 const MED=['#c98a4a','#b9c2c6','#f0b429'];
