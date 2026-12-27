@@ -135,7 +135,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   .pill,#lvl{height:40px}.rb{width:40px;height:40px}
   #goal{top:calc(52px + env(safe-area-inset-top));min-height:32px;font-size:14px;padding:4px 12px}
   #bot{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
-  .sb{flex-direction:row;gap:6px;height:48px;width:auto;padding:0 16px;font-size:15px}
+  .sb{flex-direction:row;gap:6px;height:48px;width:auto;padding:0 12px;font-size:15px}#hud .sb{flex:0 1 auto}
   .sb svg{width:24px;height:24px}
   .panel{height:94%;width:min(760px,100%)}
   #title .card{display:flex;align-items:center;gap:18px;width:min(640px,100%);text-align:left}
@@ -143,14 +143,43 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   #title h1{font-size:34px}
   #toast{top:calc(92px + env(safe-area-inset-top))}
 }
-@media (min-width:700px) and (min-height:521px){#sheet{align-items:center}.panel{border-radius:26px;height:min(84%,700px)}}
+@media (min-width:700px) and (min-height:521px){#sheet,#frs{align-items:center}.panel{border-radius:26px;height:min(84%,700px)}}
 @media (max-width:360px){.sb{width:84px}.pill{font-size:18px;padding-right:12px}#title h1{font-size:34px}}
 #muteB .off1{display:none}#muteB.m .off1{display:inline}#muteB.m .on1{display:none}
 .card ol{text-align:left;margin:0 0 16px;padding-left:22px;font-size:16px;line-height:1.4;color:#7a5a60}.card ol li{margin-bottom:6px}.card .kb{font-size:14px;color:#a58a8f;margin:-6px 0 16px}
 .days{display:flex;gap:6px;justify-content:center;margin:0 0 16px}.days i{width:34px;height:42px;border-radius:10px;background:#f3e3d8;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;color:#a58a8f}.days i.f{background:var(--mn);color:#fff}.days i.t{background:var(--pk);color:#fff;transform:scale(1.1)}
-.sb[hidden]{display:none}
+.sb[hidden]{display:none!important}
 .evb{background:linear-gradient(90deg,#e8f6ff,#fff);border:2px solid #bfe3f5}
 @media (max-width:430px){#bot{gap:7px;padding-left:8px;padding-right:8px}.sb{width:80px;font-size:14px}}
+#hud .sb{flex:0 1 96px;min-width:0}
+#visT,#visB{position:fixed;left:0;right:0;z-index:6;display:none;justify-content:center;gap:10px;pointer-events:none}
+#visT{top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+#visB{bottom:0;padding:0 12px calc(14px + env(safe-area-inset-bottom))}
+.visit #visT,.visit #visB{display:flex}
+#visT .pill{padding:0 8px 0 18px;min-width:0;max-width:100%;font-size:18px}
+#visT b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#visT span{flex:none;background:var(--pk);color:#fff;border-radius:16px;padding:4px 12px;font-size:15px}
+#visB .btn{pointer-events:auto;padding:0 26px;box-shadow:0 4px 0 var(--pkd),0 8px 18px #0003}
+#visB .btn.alt{box-shadow:0 4px 0 #dcc6b8,0 8px 18px #0003}
+#visB .btn[hidden]{display:none}
+#frs{align-items:flex-end;justify-content:center;background:#2a1a2a66}
+#frs h2{flex:1;margin:0 0 0 6px;font-size:23px}
+.fbox{background:#fff;border-radius:18px;padding:14px;margin-bottom:8px;box-shadow:0 2px 0 #f0dccf}
+.fbox p{margin:0 0 12px;font-size:16px;line-height:1.35;color:var(--sub)}
+.fbox .btn,.fbox .buy{width:100%}
+.fbox label{display:block;font-size:14px;font-weight:600;color:#9a7b80;margin-bottom:6px}
+.fcode{font-size:32px;font-weight:700;letter-spacing:.05em;text-align:center;margin:12px 0 10px;user-select:text;-webkit-user-select:text}
+.f2{display:flex;gap:8px}.f2>*{flex:1;min-width:0}
+.fbox select,.fbox input{width:100%;height:48px;border:2px solid #ecdcd2;border-radius:14px;background:var(--cr);color:var(--ink);font:600 17px Fredoka,system-ui,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+.fbox input{flex:1.4;font-size:20px;letter-spacing:.05em;text-transform:uppercase}
+.fbox input::placeholder{color:#8a6a6f;opacity:.7}
+.fbox input:focus,.fbox select:focus{outline:3px solid #ffb7c9;border-color:var(--pk)}
+.flink{display:block;min-height:44px;margin:6px auto -8px;padding:0 12px;font-size:15px;font-weight:600;color:var(--sub);text-decoration:underline}
+.ferr{margin:10px 0 0!important;color:#b8414f!important}
+.ferr:empty{display:none}
+.row .frx{flex:none;width:40px;height:44px;margin-left:-6px;display:grid;place-items:center}
+.row .frx svg{width:16px;height:16px}
+.row.frow .buy{min-width:74px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -419,6 +448,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <button class="sb" data-t="cafe"><svg viewBox="0 0 32 32"><path d="M16 27c-7-4-11-8-11-13a5.5 5.5 0 0 1 11-1.5A5.5 5.5 0 0 1 27 14c0 5-4 9-11 13z" fill="#5db7a8"/><path d="M11 13c0-2 1.5-3 3-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Café<i class="dot"></i></button>
     <button class="sb" data-t="staff"><svg viewBox="0 0 32 32"><circle cx="16" cy="12" r="6" fill="#ffc24a"/><path d="M5 28c1-6 5.5-9 11-9s10 3 11 9z" fill="#ffc24a"/><circle cx="10" cy="5" r="3" fill="#e8a52c"/><circle cx="22" cy="5" r="3" fill="#e8a52c"/></svg>Staff<i class="dot"></i></button>
     <button class="sb" id="roomB" hidden><svg viewBox="0 0 32 32"><path d="M6 27V13l10-7 10 7v14z" fill="#7cc9bb"/><rect x="12.5" y="17" width="7" height="10" rx="3.5" fill="#fff8f1"/><circle cx="25" cy="9" r="4" fill="#ffc24a"/></svg><span id="roomT">Terrace</span></button>
+    <button class="sb" id="frB" hidden><svg viewBox="0 0 32 32"><path d="M4 15 16 5l12 10v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#c3a6ff"/><path d="M16 24c-4-2.6-6-4.8-6-7.4a3.1 3.1 0 0 1 6-1 3.1 3.1 0 0 1 6 1c0 2.6-2 4.8-6 7.4z" fill="#fff"/></svg>Friends</button>
   </div>
   <div id="tip"></div>
 </div>
@@ -432,6 +462,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="list" id="list"></div>
   </div>
 </div>
+<div id="frs" class="ov" role="dialog" aria-label="Friends"><div class="panel">
+  <header><h2>Friends</h2><button class="x" id="frX" aria-label="Close"><svg viewBox="0 0 20 20" stroke="#4a2f39" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
+  <div class="list" id="frL"></div></div></div>
+<div id="visT"><div class="pill"><b id="visN"></b><span id="visL"></span></div></div>
+<div id="visB"><button class="btn alt" id="visR" hidden></button><button class="btn" id="visH">Go home</button></div>
 <div id="modal" class="ov" role="dialog"><div class="card" id="mc"></div></div>
 <div id="title" class="ov">
   <div class="card">
@@ -547,7 +582,7 @@ const STYLES=['bob','short','pony','long','curly','short','bob','long'];
 
 /* ---------------- save ---------------- */
 const KEY='mochis-cozy-cafe-v1';
-let S;
+let S, HOME=null; // HOME holds the player's own save while S is a friend's café
 function fresh(){return {v:1,coins:0,xp:0,lvl:1,served:0,earned:0,items:{coffee:1},tables:1,decor:{},up:{beans:0,hands:0,shoes:0,chair:0},staff:0,goal:0,music:1,sfx:1,tut:0,last:Date.now(),terr:0,daily:{d:'',s:0},mute:0}}
 function load(d){
   let o=null;
@@ -556,11 +591,11 @@ function load(d){
   S=Object.assign(f,o||{});
   S.up=Object.assign(fresh().up,S.up||{});
   S.items=Object.assign({coffee:1},S.items||{});
-  S.decor=S.decor||{};
+  S.decor=S.decor||{};S.fr=S.fr&&typeof S.fr==='object'?S.fr:{};
   S.daily=S.daily||{d:'',s:0};S.terr=clamp(S.terr|0,0,6);
   S.tables=clamp(S.tables|0,1,6); S.staff=clamp(S.staff|0,0,STAFF.length);
 }
-function save(){ S.last=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} }
+function save(){ const o=HOME||S;o.last=Date.now(); try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){} }
 const cozy=()=>DECOR.reduce((a,d)=>a+(S.decor[d.k]?d.z:0),0);
 const priceMul=()=>1+0.1*S.up.beans;
 const xpNeed=l=>Math.round(12*Math.pow(l,1.5));
@@ -1294,7 +1329,8 @@ function leave(c,sad){
 }
 function step(dt){
   T+=dt;dayT=(dayT+dt/300)%1;
-  if(S.terr>0&&mode==='play'){useRoom(1-room);stepRoom(dt);useRoom(room)}
+  if(guest)guestUpd(dt);
+  if(S.terr>0&&(mode==='play'||mode==='visit')){useRoom(1-room);stepRoom(dt);useRoom(room)}
   stepRoom(dt);
   if(S.decor.cat&&room===0){cat.t-=dt;if(cat.awake>0)cat.awake-=dt;if(cat.t<=0){cat.t=rnd(10,20);cat.awake=2.5}}
   for(const p of parts){if(p.d>0){p.d-=dt;continue}p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.k==='coin'){p.vy+=200*dt;p.vx*=.98;p.r+=p.vr*dt;p.x+=Math.sin(p.l*7)*20*dt}if(p.k==='conf'){p.vx*=.99;p.r+=dt*5}}
@@ -1329,6 +1365,7 @@ function render(){
     if(a.task&&a.task.step==='prep'){const k=1-a.t/a.t0;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=7;circ(c,a.x,a.y-176,15);c.stroke();c.strokeStyle='#5db7a8';c.lineWidth=5;c.beginPath();c.arc(a.x,a.y-176,15,-Math.PI/2,-Math.PI/2+k*Math.PI*2);c.stroke();drawItem(c,a.task.c.item,a.x,a.y-176,.42)}
     if(a.kind==='helper'){c.font='600 13px '+FONT;c.textAlign='center';c.fillStyle='rgba(255,248,241,.85)';rr(c,a.x-20,a.y+6,40,18,9);c.fill();c.fillStyle='#4a2f39';c.fillText(a.name,a.x,a.y+19)}
   }})}
+  if(guest)list.push({y:guest.y+.6,f:()=>guestDraw(c)});
   if(S.decor.cat&&room===0)list.push({y:L.cat.y,f:()=>drawCat(c,L.cat.x,L.cat.y)});
   list.sort((a,b)=>a.y-b.y);
   for(const o of list)o.f();
@@ -1480,7 +1517,7 @@ function modal(title,body,buttons){
   $('modal').classList.add('on');paused=true;
   setTimeout(()=>{const f=bx.querySelector('button');f&&f.focus()},50);
 }
-function closeModal(){$('modal').classList.remove('on');paused=$('sheet').classList.contains('on');if(MQ.length)setTimeout(()=>modal(...MQ.shift()),120)}
+function closeModal(){$('modal').classList.remove('on');paused=$('sheet').classList.contains('on')||$('frs').classList.contains('on');if(MQ.length)setTimeout(()=>modal(...MQ.shift()),120)}
 function pauseMenu(){
   if(mode!=='play')return;
   modal('Paused','Your café waits for you.',[{t:'Resume'},{t:'How to play',c:'alt',f:help},{t:'Settings',c:'alt',f:settings}]);
@@ -1547,10 +1584,10 @@ function help(){
 }
 function setMute(m){S.mute=m?1:0;$('muteB').classList.toggle('m',!!S.mute);if(A.ctx)A.out.gain.setTargetAtTime(S.mute||cgMute?0:.9,A.ctx.currentTime,.05);save()}
 let cgMute=0;
-function updRoomBtn(){const b=$('roomB');b.hidden=!(S.terr>0);$('roomT').textContent=room===0?'Terrace':'Inside'}
+function updRoomBtn(){const b=$('roomB');b.hidden=!(S.terr>0);$('roomT').textContent=room===0?'Terrace':'Inside';const v=$('visR');v.hidden=b.hidden;v.textContent=$('roomT').textContent}
 function switchRoom(){
-  if(S.terr<=0||mode!=='play')return;
-  useRoom(1-room);room=cr;parts=[];texts=[];bgDirty=true;lastHud='';updRoomBtn();sfx('tap');
+  if(S.terr<=0||(mode!=='play'&&mode!=='visit'))return;
+  useRoom(1-room);room=cr;parts=[];texts=[];bgDirty=true;lastHud='';updRoomBtn();sfx('tap');if(guest)guestIn();
   toast(room?'Out on the garden terrace':'Back inside the café');
 }
 /* Optional video ads. Nothing here runs unless ../ads.js is switched on (window.GlowAds).
@@ -1588,7 +1625,7 @@ function settings(){
   $('tgS').onclick=()=>{S.sfx=S.sfx?0:1;$('tgS').lastChild.classList.toggle('on',!!S.sfx);sfx('tap');save()};
   $('sDone').onclick=pauseMenu;
   $('sDone').textContent='Back';
-  $('sReset').onclick=()=>modal('Start a new café?','This clears your money, treats, decor and helpers. It can\'t be undone.',[{t:'Keep my café',c:'alt'},{t:'Start over',c:'red',f:()=>{const m=S.music,s=S.sfx;S=fresh();S.music=m;S.sfx=s;resetRooms();parts=[];texts=[];layout();updRoomBtn();save();bgDirty=true;lastHud='';toast('A fresh café is ready')}}]);
+  $('sReset').onclick=()=>modal('Start a new café?','This clears your money, treats, decor and helpers. It can\'t be undone.',[{t:'Keep my café',c:'alt'},{t:'Start over',c:'red',f:()=>{const m=S.music,s=S.sfx,fr=S.fr;S=fresh();S.music=m;S.sfx=s;S.fr=fr;resetRooms();parts=[];texts=[];layout();updRoomBtn();save();bgDirty=true;lastHud='';toast('A fresh café is ready')}}]);
 }
 
 /* ---------------- audio ---------------- */
@@ -1651,15 +1688,16 @@ function musicOn(on){if(!A.ctx)return;A.mus.gain.setTargetAtTime(on?.32:0,A.ctx.
 /* ---------------- input ---------------- */
 function worldPt(e){return {x:e.clientX/SC,y:e.clientY/SC}}
 function tapWorld(x,y){
-  if(mode!=='play'||paused)return;
+  if((mode!=='play'&&mode!=='visit')||paused)return;
   audioInit();
   let best=null,bd=1e9;
-  for(const c of custs){if(c.st!=='order')continue;const by=c.y-(L.fs<.85?150:162);
+  if(mode==='play')for(const c of custs){if(c.st!=='order')continue;const by=c.y-(L.fs<.85?150:162);
     const d1=Math.hypot(x-c.x,y-by), d2=Math.hypot(x-c.x,(y-(c.y-60))*0.7);
     const d=Math.min(d1<46?d1:1e9,d2<62?d2:1e9);if(d<bd){bd=d;best=c}}
   if(best){takeOrder(best);return}
-  if(S.decor.cat&&Math.hypot(x-L.cat.x,y-(L.cat.y-24))<50){cat.awake=2.5;cat.t=rnd(10,20);sfx('purr');for(let i=0;i<5;i++)fx({k:'heart',x:L.cat.x+rnd(-20,20),y:L.cat.y-50,vx:rnd(-15,15),vy:rnd(-50,-30),l:1.2,m:1.2});return}
-  const m=agents[0];if(m&&Math.hypot(x-m.x,y-(m.y-80))<55){m.hap=1;fx({k:'heart',x:m.x,y:m.y-150,vx:0,vy:-40,l:1,m:1});sfx('tap')}
+  if(S.decor.cat&&room===0&&Math.hypot(x-L.cat.x,y-(L.cat.y-24))<50){cat.awake=2.5;cat.t=rnd(10,20);sfx('purr');for(let i=0;i<5;i++)fx({k:'heart',x:L.cat.x+rnd(-20,20),y:L.cat.y-50,vx:rnd(-15,15),vy:rnd(-50,-30),l:1.2,m:1.2});return}
+  const m=agents[0];if(m&&Math.hypot(x-m.x,y-(m.y-80))<55){m.hap=1;fx({k:'heart',x:m.x,y:m.y-150,vx:0,vy:-40,l:1,m:1});sfx('tap');return}
+  if(guest)guestTo(x,y);
 }
 function takeOrder(c){
   const m=agents[0];if(!m||m.name!=='Mochi')return;
@@ -1677,8 +1715,9 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closes
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
-  if(mode!=='play')return;
-  if(e.key==='Escape'){if($('modal').classList.contains('on'))closeModal();else if($('sheet').classList.contains('on'))closeShop();else pauseMenu();return}
+  if(mode==='visit'){if($('modal').classList.contains('on'))return;if(e.key==='Escape')goHome();else if(e.key==='t'||e.key==='T')switchRoom();return}
+  if(mode!=='play'||(e.key!=='Escape'&&e.target.closest&&e.target.closest('input,select')))return;
+  if(e.key==='Escape'){if($('modal').classList.contains('on'))closeModal();else if($('frs').classList.contains('on'))closeFriends();else if($('sheet').classList.contains('on'))closeShop();else pauseMenu();return}
   if(e.key==='m'||e.key==='M'){setMute(!S.mute);return}
   if(paused)return;
   if(e.key==='p'||e.key==='P'){pauseMenu();return}
@@ -1686,7 +1725,7 @@ window.addEventListener('keydown',e=>{
   if(e.key===' '||e.key==='Enter'){e.preventDefault();let c=null,b=1e9;for(const q of custs)if(q.st==='order'&&!q.claim&&q.pat<b){b=q.pat;c=q}if(c)takeOrder(c)}
   else if(e.key==='1')openShop('menu');else if(e.key==='2')openShop('cafe');else if(e.key==='3')openShop('staff');
 });
-document.querySelectorAll('#bot .sb').forEach(b=>b.onclick=()=>{audioInit();openShop(b.dataset.t)});
+document.querySelectorAll('#bot .sb[data-t]').forEach(b=>b.onclick=()=>{audioInit();openShop(b.dataset.t)});
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderShop();$('list').scrollTop=0;sfx('tap')});
 $('sx').onclick=closeShop;
 $('sheet').addEventListener('pointerdown',e=>{if(e.target.id==='sheet')closeShop()});
@@ -1695,6 +1734,152 @@ $('pauseB').onclick=()=>{audioInit();pauseMenu()};
 $('muteB').onclick=()=>{audioInit();setMute(!S.mute)};
 $('roomB').onclick=()=>{audioInit();switchRoom()};
 $('goal').onclick=()=>{const g=goalAt(S.goal);if(g.f()){S.coins+=g.r;S.goal++;sfx('lvl');bumpCoins();toast('Goal done! +$'+fmt(g.r));save();lastHud='';bonusAd('goal-double','Goal done!',g.r)}else{toast(g.d)}};
+
+/* ---------------- friends: café visits ----------------
+   Only on glowmitegames.com, where cloud.js gives this game its online save. Elsewhere the button stays hidden.
+   Visitors get a look at the owner's online save through a friend code. The save code itself is never shown or sent to them.
+   S.fr remembers friends: code -> a number that goes up by one each time they are added or removed. Odd means added.
+   Counting up lets cloud.js tell which of two saves is newer. Never store anything else there. */
+const NAME1=['Sunny','Cozy','Sleepy','Golden','Tiny','Merry','Velvet','Lucky','Starry','Honey','Mellow','Rosy','Rainy Day','Little','Dreamy','Maple'];
+const NAME2=['Teacup','Bean','Whisker','Croissant','Kettle','Cupcake','Garden','Corner','Mochi','Biscuit','Lantern','Marshmallow','Window','Muffin','Cloud','Spoon'];
+const cafeName=n=>'The '+(NAME1[n&&n[0]]||NAME1[0])+' '+(NAME2[n&&n[1]]||NAME2[0]);
+const SAMPLE={title:'Mochi’s Dream Café',lvl:16,served:4200,tables:6,terr:6,staff:2,chair:5,items:Object.fromEntries(ITEMS.map(o=>[o.k,1])),decor:Object.fromEntries(DECOR.map(o=>[o.k,1]))};
+const MAXFR=20, FABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const frOn=()=>Object.keys(S.fr).filter(c=>S.fr[c]%2===1);
+const frClean=t=>{const s=String(t).toUpperCase().replace(/[^0-9A-Z]/g,'');return s.length===8&&[...s].every(c=>FABC.includes(c))?s.slice(0,4)+'-'+s.slice(4):null};
+async function cafeApi(path,o={}){
+  const c=o.own&&GlowCloud.code(), stop=new AbortController(), t=setTimeout(()=>stop.abort(),12000);
+  try{const r=await fetch('/api/'+path,{method:o.method||'GET',body:o.body,signal:stop.signal,headers:c?{'x-save-code':c}:{}});const b=await r.json();if(!r.ok)throw Error(b.error||'busy');return b}
+  finally{clearTimeout(t)}
+}
+const NONET='Couldn’t connect. Check your internet and try again.';
+let my=null, frInfo={}, frBusy=false, frMsg='', frTok=0;
+const frShown=()=>$('frs').classList.contains('on');
+function openFriends(){paused=true;frMsg='';$('frs').classList.add('on');renderFriends();sfx('tap');frLoad()}
+function closeFriends(){$('frs').classList.remove('on');paused=$('modal').classList.contains('on');sfx('tap')}
+async function frLoad(){
+  const tok=++frTok, list=frOn(), code=GlowCloud.code();
+  const [a,b]=await Promise.allSettled([code?cafeApi('cafe',{own:1}):{open:false},list.length?cafeApi('cafes?c='+list.join(',')):{cafes:{}}]);
+  if(tok!==frTok)return;
+  my=a.status==='fulfilled'?a.value:{fail:1};
+  for(const c of list)frInfo[c]=b.status==='fulfilled'?(b.value.cafes[c]||{shut:1}):{fail:1};
+  if(frShown())renderFriends();
+}
+function renderFriends(){
+  const inp=$('frIn'), typed=inp?inp.value:'', had=inp&&document.activeElement===inp, opt=(l,n)=>l.map((x,i)=>'<option value="'+i+'"'+(i===n?' selected':'')+'>'+x+'</option>').join('');
+  let h='<div class="sec"><span>Your café</span></div><div class="fbox">';
+  if(!my)h+='<p style="margin:0">Checking…</p>';
+  else if(my.fail)h+='<p>'+NONET+'</p><button class="buy" data-f="retry">Try again</button>';
+  else if(!my.open)h+='<p>Get a friend code so friends can visit. They can look around, but they can’t change anything or see your money.</p><button class="btn" data-f="open">Open to friends</button>';
+  else h+='<div class="f2"><div><label for="frA">Café name: The</label><select id="frA">'+opt(NAME1,my.name[0])+'</select></div><div><label for="frZ">&nbsp;</label><select id="frZ" aria-label="Second part of the name">'+opt(NAME2,my.name[1])+'</select></div></div>'
+    +'<div class="fcode" id="frC">'+my.friend+'</div><div class="f2"><button class="buy" data-f="share">Share link</button><button class="buy" data-f="copy">Copy code</button></div><button class="flink" data-f="shut">Stop visits</button>';
+  h+='</div><div class="sec"><span>Visit a friend</span></div><form class="fbox" id="frF"><label for="frIn">Friend code</label><div class="f2"><input id="frIn" maxlength="24" placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button class="buy">Visit</button></div><p class="ferr" id="frE" role="alert"></p></form>';
+  const list=frOn();
+  h+='<div class="sec"><span>Cafés to visit</span><span>'+list.length+' of '+MAXFR+' friends</span></div>';
+  const r=(id,n,d,ok,x)=>'<div class="row frow"><img alt="" src="'+icon('visit',terrIcon())+'"><div class="tx"><b>'+n+'</b><small>'+d+'</small></div>'+(x?'<button class="frx" data-f="drop:'+id+'" aria-label="Remove '+n+'"><svg viewBox="0 0 20 20" stroke="#8a6a6f" stroke-width="2.6" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button>':'')+(ok?'<button class="buy" data-f="go:'+id+'">Visit</button>':'')+'</div>';
+  h+=r('sample',SAMPLE.title,'Every treat and decoration, for ideas',1,0);
+  for(const c of list){const i=frInfo[c];
+    h+=!i?r(c,c,'Checking…',0,1):i.fail?r(c,c,'Couldn’t check. Try again when you’re online',1,1):i.shut?r(c,c,'Closed to visitors right now',0,1):r(c,cafeName(i.name),'Level '+i.lvl+', '+fmt(i.served)+' served',1,1)}
+  const ls=$('frL'), sc=ls.scrollTop;ls.innerHTML=h;ls.scrollTop=sc;$('frE').textContent=frMsg;
+  $('frIn').value=typed;if(had)$('frIn').focus();
+  $('frIn').oninput=()=>{if(frMsg)$('frE').textContent=frMsg=''};
+  $('frF').onsubmit=e=>{e.preventDefault();frGo($('frIn').value)};
+  if($('frA'))$('frA').onchange=$('frZ').onchange=()=>frSet([+$('frA').value,+$('frZ').value]);
+}
+async function frSet(name){
+  if(frBusy)return;frBusy=true;const first=!my.open;
+  try{
+    if(first){save();await GlowCloud.saveNow();if(!GlowCloud.code())throw Error('offline')}
+    my=await cafeApi('cafe',{own:1,method:'PUT',body:JSON.stringify({name})});
+    if(first){sfx('lvl');toast('Your café is open to friends!')}else toast('Now called '+cafeName(my.name));
+  }catch(e){toast(e.message==='no save'?'Your café is still saving online. Try again in a minute.':NONET)}
+  frBusy=false;frTok++;if(frShown())renderFriends();
+}
+async function frShut(){
+  try{my=await cafeApi('cafe',{own:1,method:'DELETE'});toast('Your café is closed to visitors')}catch(e){toast(NONET)}
+  frTok++;if(frShown())renderFriends();
+}
+async function copy(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg)}
+  catch(e){const s=getSelection(),g=document.createRange();g.selectNodeContents($('frC'));s.removeAllRanges();s.addRange(g);toast('Press and hold the code to copy it')}
+}
+async function frGo(raw,quiet){
+  const say=t=>{frMsg=t;if(quiet||!frShown())toast(t);else $('frE').textContent=t}, all=String(raw).toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(all.startsWith('GLOW')&&all.length===16)return say('That’s a save code. Keep it private! Ask your friend for the 8-letter code on their Friends screen.');
+  const c=frClean(raw);
+  if(!c)return say('Friend codes have 8 letters and numbers, like ABCD-2345.');
+  if(my&&my.friend===c)return say('That’s your own code. Send it to a friend!');
+  if(frBusy)return;frBusy=true;
+  try{
+    const {cafe}=await cafeApi('cafe/'+c);
+    if(mode!=='play')return;
+    if(!cafe)return say('No open café has that code. Check it with your friend.');
+    if(!(S.fr[c]%2===1)){if(frOn().length<MAXFR)S.fr[c]=(S.fr[c]||0)+1;else setTimeout(()=>toast('Your friends list is full, so this café wasn’t added'),2800)}
+    frInfo[c]=cafe;frMsg='';if($('frIn'))$('frIn').value='';
+    startVisit(cafe,cafeName(cafe.name));
+  }catch(e){say(NONET)}finally{frBusy=false}
+}
+$('frL').addEventListener('click',e=>{
+  const b=e.target.closest('[data-f]');if(!b)return;const [a,c]=b.dataset.f.split(':');
+  if(a==='retry'){my=null;renderFriends();frLoad()}
+  else if(a==='open'){b.disabled=true;b.textContent='Opening…';frSet([Math.floor(Math.random()*16),Math.floor(Math.random()*16)])}
+  else if(a==='shut')modal('Stop visits?','Your code stops working until you open to friends again. You’ll keep the same code.',[{t:'Keep visits on',c:'alt'},{t:'Stop visits',c:'red',f:frShut}]);
+  else if(a==='copy')copy(my.friend,'Code copied');
+  else if(a==='share'){const url=location.origin+location.pathname+'?visit='+my.friend;
+    if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Mochi’s Cozy Café',text:'Come visit my café, '+cafeName(my.name)+'!',url}).catch(()=>{});else copy(url,'Link copied')}
+  else if(a==='drop')modal('Remove this café?','You can add it again with the friend code.',[{t:'Keep it',c:'alt'},{t:'Remove',c:'red',f:()=>{S.fr[c]++;save();renderFriends()}}]);
+  else if(a==='go'){if(c==='sample')startVisit(SAMPLE,SAMPLE.title);else frGo(c,1)}
+});
+$('frB').onclick=()=>{audioInit();openFriends()};
+$('frX').onclick=closeFriends;
+$('frs').addEventListener('pointerdown',e=>{if(e.target.id==='frs')closeFriends()});
+
+/* A visit: S becomes the friend's café and HOME keeps the player's own, which save() always writes. Nothing earns money meanwhile. */
+let guest=null, stash=null;
+const GUEST={skin:'#f6caa9',hair:'#5a3825',hairD:'#3f2617',eye:'#2f6fb3',top:'#c3a6ff',sleeve:'#c3a6ff',bottom:'#4a5a8a',legs:'#4a5a8a',shoes:'#f4eee6',style:'bob',hat:'beanie',hatC:'#ffd36b',lash:1};
+function startVisit(v,title){
+  if(mode!=='play')return;
+  save();useRoom(cr);stash={r:RS.map(o=>({...o})),room};HOME=S;
+  const has=(o,l)=>Object.fromEntries(l.filter(x=>o&&o[x.k]).map(x=>[x.k,1])), f=fresh();
+  S=Object.assign(f,{lvl:Math.max(1,v.lvl|0),tables:clamp(v.tables|0,1,6),terr:clamp(v.terr|0,0,6),staff:clamp(v.staff|0,0,STAFF.length),items:Object.assign({coffee:1},has(v.items,ITEMS)),decor:has(v.decor,DECOR),music:HOME.music,sfx:HOME.sfx,mute:HOME.mute,tut:9,fr:{}});
+  S.up.chair=v.chair|0;
+  $('frs').classList.remove('on');$('sheet').classList.remove('on');$('hud').classList.remove('on');$('hud').inert=true;document.body.classList.add('visit');
+  mode='visit';paused=false;tip('');resetRooms();parts=[];texts=[];layout();updRoomBtn();
+  $('visN').textContent=title;$('visL').textContent='Level '+S.lvl;
+  guest={lk:GUEST,ph:0,face:-1,mv:false,blinkT:2};guestIn();
+  // Fill some seats so the café is lively on arrival, without a doorbell for each customer.
+  S.sfx=0;
+  for(let r=S.terr?1:0;r>=0;r--){useRoom(r);syncAgents();const n=Math.ceil(nT()*1.1);for(let i=0;i<n;i++)if(spawn()){const c=custs[custs.length-1],p=seatPos(c.seat);c.x=p.x;c.y=p.y}}
+  useRoom(0);S.sfx=HOME.sfx;sfx('lvl');toast('Tap anywhere to walk around');
+}
+function goHome(){
+  if(mode!=='visit')return;
+  S=HOME;HOME=null;guest=null;
+  RS.forEach((o,i)=>Object.assign(o,stash.r[i]));room=cr=stash.room;
+  const n=RS[cr];custs=n.custs;seatOcc=n.seatOcc;agents=n.agents;spawnT=n.spawnT;doorT=n.doorT;stash=null;
+  document.body.classList.remove('visit');$('hud').inert=false;$('hud').classList.add('on');
+  mode='play';paused=false;parts=[];texts=[];layout();updRoomBtn();lastHud='';save();sfx('tap');toast('Home again');
+}
+function guestIn(){guest.x=L.entry.x;guest.y=L.lane;guestTo(L.entry.x-6,L.lane+64)}
+function guestTo(x,y){guest.tx=clamp(x,34,W-34);guest.ty=clamp(y,L.lane-8,Math.max(L.lane,H-L.botR-6))}
+function guestUpd(dt){guestTo(guest.tx,guest.ty);guest.x=clamp(guest.x,0,W);moveTo(guest,guest.tx,guest.ty,300,dt);guest.blinkT-=dt;if(guest.blinkT<-.12)guest.blinkT=rnd(2,5)}
+function guestDraw(c){
+  person(c,guest.lk,guest.x,guest.y,{mv:guest.mv,ph:guest.ph,face:guest.face,t:T+7,blink:guest.blinkT<0,mood:'happy'});
+  c.font='600 13px '+FONT;c.textAlign='center';c.fillStyle='#ff8fab';rr(c,guest.x-20,guest.y+6,40,18,9);c.fill();c.fillStyle='#4a2f39';c.fillText('You',guest.x,guest.y+19);
+}
+$('visH').onclick=goHome;
+$('visR').onclick=()=>switchRoom();
+// A shared link (?visit=CODE) asks once play has started.
+let invite=null;
+if(window.GlowCloud){
+  $('frB').hidden=false;
+  const q=new URLSearchParams(location.search).get('visit');
+  if(q){invite=frClean(q);history.replaceState(null,'',location.pathname+location.hash)}
+}
+function invited(){
+  const c=invite;invite=null;if(!c)return;
+  qModal('You’re invited!','A friend asked you to visit their café.',[{t:'Visit now',f:()=>frGo(c,1)},{t:'Not now',c:'alt'}]);
+}
 
 /* ---------------- loop / boot ---------------- */
 let lastT=0, saveT=0, relay=0;
@@ -1727,21 +1912,21 @@ function startPlay(){
   }
   daily();
   const ev=curEvent();if(ev)setTimeout(()=>toast(ev.n+' is on! Try the '+ev.it.n),900);
-  save();
+  save();invited();
 }
 $('play').onclick=startPlay;
 function onResize(){cancelAnimationFrame(relay);relay=requestAnimationFrame(()=>{layout();lastHud=''})}
 window.addEventListener('resize',onResize);
 window.addEventListener('orientationchange',()=>{onResize();setTimeout(onResize,200);setTimeout(onResize,600)});
 if(window.visualViewport)window.visualViewport.addEventListener('resize',onResize);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play'){save();if(!paused)pauseMenu()}if(A.ctx)A.ctx.suspend()}else if(A.ctx&&mode==='play')A.ctx.resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play'){save();if(!paused)pauseMenu()}if(A.ctx)A.ctx.suspend()}else if(A.ctx&&mode!=='title')A.ctx.resume()});
 window.addEventListener('pagehide',()=>{if(mode==='play')save()});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bgDirty=true});
 
 function boot(d){
   load(d);
   layout();syncAgents();
-  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>S);
+  if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>HOME||S);
   $('play').textContent=S.served>0?'Continue':'Play';
   requestAnimationFrame(frame);
   const show=()=>{$('title').classList.add('on');setTimeout(()=>$('play').focus(),100)};
@@ -1751,7 +1936,7 @@ function appIcon(g,n){g.save();g.scale(n/512,n/512);const gr=g.createRadialGradi
   g.fillStyle='rgba(255,255,255,.35)';[[70,90],[440,120],[430,420],[80,410]].forEach(([x,y])=>heart(g,x,y,3,'rgba(255,255,255,.45)'));
   person(g,LOOK_M,256,690,{s:3.55,t:0,noShadow:1,mood:'',look:0});
   g.restore()}
-window.MCC={get S(){return S},switchRoom,useRoom,get room(){return room},daily,drawTitle,appIcon,icon,decorIcon,personIcon,upIcon,tableIcon,step,render,layout,startPlay,openShop,custs:()=>custs,agents:()=>agents,person,drawItem,LOOK_M,set dayT(v){dayT=v},tapWorld,takeOrder};
+window.MCC={get S(){return S},get mode(){return mode},get guest(){return guest},get L(){return L},SAMPLE,startVisit,goHome,switchRoom,useRoom,get room(){return room},daily,drawTitle,appIcon,icon,decorIcon,personIcon,upIcon,tableIcon,step,render,layout,startPlay,openShop,custs:()=>custs,agents:()=>agents,person,drawItem,LOOK_M,set dayT(v){dayT=v},tapWorld,takeOrder};
 const HOT=window.claude&&window.claude.hot;
 if(HOT&&HOT.ready)HOT.ready(boot);else boot(HOT&&HOT.data||{});
 }

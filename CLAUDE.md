@@ -41,6 +41,15 @@ Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `
 - Install messages show in the `#sheet` pop-up. If a browser can't show it, `onPage` moves them into `#appin` on the page. `#testinfo` says what happened, on test copies only.
 - Two saves that both changed: cloud.js `COVERS` picks the one that holds everything in the other, and only asks when neither does. If a game's save gains a new field that isn't progress (a setting, a timestamp), add it to that game's skip list. A field where lower is better needs its own check. For bug-basher and fresh-out the list is `IDLE`: only add a field there if losing it costs the player nothing. Those two also keep a mark of the last matching progress (`base`), so a side that was only opened never wins over one that was played. `TELL` writes the line shown for each save.
 
+Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/cafe` and `/api/cafes` in worker/index.js):
+- A friend code is made from the save code one way. Never show or send the save code to visitors.
+- Visits are off until the player opens their café. Visitors read the owner's latest online save through `look()`, which lists everything they can see. Add nothing private to it.
+- It uses `SaveBox` objects named `cafe:CODE`, on purpose, so no new storage class or migration is needed.
+- Café names come from the two lists `NAME1` and `NAME2` (16 each, same as `NAMES` in the worker). Codes save the position in the list, so never reorder them. No free text, so there is nothing to moderate.
+- During a visit `S` is the friend's café and `HOME` is the player's own save. `save()` always writes `HOME`. Anything new that gives money must check `mode==='play'`.
+- `S.fr` counts up each time a friend is added or removed (odd means added), so cloud.js can compare saves.
+- The button hides without cloud.js, so copies on other sites work as before.
+
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.
 
 Info pages (for players and the AdSense review): about.html, contact.html, news.html and games/GAME.html, styled by pages.css. They load no ads and no save code.
