@@ -139,6 +139,7 @@
   }
   const part = (k, n) => document.querySelector(`[data-${k}="${n}"]`), games = [...document.querySelectorAll('[data-save]')].map(b => b.dataset.save);
   const say = (n, t, bad) => { const e = part('state', n); e.textContent = t; e.classList.toggle('no', !!bad); };
+  const mark = n => { part('save', n).hidden = true; part('play', n).hidden = false; part('save', n).closest('li').classList.add('in'); say(n, '✓ Works offline'); const d = document.querySelectorAll('.ofl.in').length; $('offn').textContent = d === games.length ? 'All saved' : `${d} of ${games.length} saved`; $('offbar').style.width = d / games.length * 100 + '%'; };
   let busy = false;
   async function saveGames(l) {
     if (busy) return; busy = true;
@@ -146,7 +147,7 @@
     let i = 0, bad = 0;
     for (const n of l) {
       i++; part('save', n).textContent = 'Saving…'; say(n, ''); if (l.length > 1) all.textContent = `Saving ${i} of ${l.length}…`;
-      try { await store('home'); await store(n); } catch (e) { bad++; say(n, 'That didn’t finish. Check your connection and free space, then try again.', true); part('save', n).textContent = 'Save'; }
+      try { await store('home'); await store(n); mark(n); } catch (e) { bad++; say(n, 'That didn’t finish. Check your connection and free space, then try again.', true); part('save', n).textContent = 'Save'; }
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     for (const b of document.querySelectorAll('[data-save]')) b.disabled = false; all.disabled = false; busy = false;
@@ -157,11 +158,15 @@
   async function offline(keepNotes) {
     if (!canSave || busy) return;
     let left = 0;
+    const count = games.length;
     for (const n of games) {
       const ok = await has(n).catch(() => false); if (!ok) left++;
       part('save', n).hidden = ok; part('play', n).hidden = !ok; part('save', n).textContent = 'Save';
+      part('save', n).closest('li').classList.toggle('in', ok);
       if (ok) say(n, '✓ Works offline'); else if (keepNotes !== true) say(n, '');
     }
+    $('offn').textContent = left ? `${count - left} of ${count} saved` : 'All saved'; $('offbar').style.width = (count - left) / count * 100 + '%';
+    $('offsay').textContent = left ? 'Save your games here, then play them anywhere, even with no signal. All five take about 6 MB.' : 'All your games are on this device. Play them on a plane, in the car or anywhere with no signal.';
     const all = $('saveall'); all.hidden = left < 2; all.textContent = left === games.length ? 'Save all games' : `Save the other ${left} games`;
     for (const a of document.querySelectorAll('.g, .play')) {
       const n = a.getAttribute('href').replace(/\//g, ''), t = a.querySelector('.go2');
