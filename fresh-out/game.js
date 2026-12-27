@@ -1,6 +1,8 @@
 /* Fresh Out - the simulation: time, customers, checkout, deliveries, staff, days */
 'use strict';
-const SAVE='freshout_save_v1', HOUR=24; // real seconds per game hour
+/* the owner's test shop (max.js): test copies of the site only */
+const MAX=/(^localhost|-glowmite-games\.glowmite\.workers\.dev)$/.test(location.hostname)&&/[?&]max\b/.test(location.search);
+const SAVE=MAX?'freshout_max_test':'freshout_save_v1', HOUR=24; // real seconds per game hour
 const $m=c=>(c<0?'-':'')+'$'+(Math.abs(c)/100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const rnd=(a,b)=>a+Math.random()*(b-a), rint=(a,b)=>Math.floor(rnd(a,b+1)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,k)=>a+(b-a)*k;
 const angTo=(a,b,k)=>{let d=(b-a)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;return a+d*Math.min(1,k);};
@@ -19,7 +21,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){ret
 function save(){ if(!playing) return; const o={...S,boxes:S.boxes.slice()}; if(P.hold)o.boxes.push({...P.hold,x:P.x,y:0,z:P.z,r:0}); for(const k of stockers())if(k.hold)o.boxes.push({...k.hold,x:k.x,y:0,z:k.z,r:0});
   // food customers were carrying and orders on the road are kept
   o.pend=orders.map(q=>({p:q.p,n:q.n})); store.set(SAVE,o); }
-function loadSave(){ const s=store.get(SAVE); if(!s||s.v!==1) return null; const n=newGame();
+function loadSave(){ let s=store.get(SAVE); if(MAX&&(!s||(/max=new/.test(location.search)&&!playing&&!loadSave.fresh))){loadSave.fresh=1;s=maxShop();store.set(SAVE,s);} if(!s||s.v!==1) return null; const n=newGame();
   if(!s.own){n.own.wall=[...new Set([0,s.paint||0])];n.tr={sold:s.st.sold,served:s.st.served,change:s.st.change,days:s.day-1,five:0,earnc:s.st.sold*350};} /* shops from before this update */ for(const k in n) {if(k==='gv')continue;if(s[k]===undefined)s[k]=n[k];} if(!s.gv){s.gv=2;if(s.goal>=5)s.goal+=2;} if(s.gv<3){s.gv=3;const q=s.goal;s.goal+=(q>=10?1:0)+(q>=11?1:0)+(q>=12?1:0);} goalUp(s); if(!s.own.door)s.own.door=[0]; if(s.style.door===undefined)s.style.door=0; if(!s.fx.till)s.fx.till=1; for(const p of PID){if(!s.price[p])s.price[p]=PR[p].mkt;if(!s.cm[p])s.cm[p]=1;} return s; }
 function resetWorld(){ sortStore(); people=[];clearTills();truck=null;orders=[];staff={};spawnAcc=.6;P.hold=null;P.reg=false;if(S.pend){S.pend.forEach(q=>orders.push({...q,t:5}));delete S.pend;}buildColliders();for(const k of CREW)if(S.up[k])staff[k]=mkStaff(k);if(S.hp>0)staff.temp=mkStaff('temp');dirty=true;resetTown();planDay(); }
 
@@ -85,7 +87,7 @@ function nextDay(){ S.day++; S.phase='prep'; S.t=480; townDirty=true; refreshSea
 const xpNeed=l=>Math.round(45+36*Math.pow(l,1.55));
 function addXP(n){S.xp+=n;while(S.xp>=xpNeed(S.lv)){S.xp-=xpNeed(S.lv);S.lv++;S.cash+=2000+S.lv*1000;const nw=PID.filter(p=>PR[p].lv===S.lv&&!DEALS[p]),up=UPS.concat(Object.values(DEALS).map(d=>({n:'Team up with '+d.n+' (Town tab)',lv:d.lv}))).filter(u=>u.lv===S.lv);UI.levelUp(S.lv,2000+S.lv*1000,nw,up);}}
 /* Every update adds goals. Give new ones v: the next number and raise GV by one. Players who are already past them get them at the end. */
-const GV=11;
+const GV=12;
 function goalUp(s){ const at=v=>GOALS.filter(g=>(g.v||3)<=v); while(s.gv<GV){const v=s.gv+1,A=at(v-1),N=at(v),w=s.goal;s.goal=w<A.length?N.indexOf(A[w]):N.length;s.late=(s.late||[]).map(i=>N.indexOf(A[i])).filter(i=>i>=0).concat(N.map((g,i)=>i).filter(i=>N[i].v===v&&i<s.goal));s.gv=v;} }
 function goalNow(){return GOALS[S.goal]||GOALS[(S.late||[])[0]]||null;}
 function claimGoal(){const g=goalNow();if(!g||g.f(S)<g.n)return;S.cash+=g.r;if(S.goal<GOALS.length)S.goal++;else S.late.shift();Snd.goal();UI.toast('Goal done: '+$m(g.r),'good');save();}
