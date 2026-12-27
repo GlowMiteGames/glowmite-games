@@ -84,7 +84,7 @@ function nextDay(){ S.day++; S.phase='prep'; S.t=480; townDirty=true; refreshSea
 const xpNeed=l=>Math.round(45+36*Math.pow(l,1.55));
 function addXP(n){S.xp+=n;while(S.xp>=xpNeed(S.lv)){S.xp-=xpNeed(S.lv);S.lv++;S.cash+=2000+S.lv*1000;const nw=PID.filter(p=>PR[p].lv===S.lv&&!DEALS[p]),up=UPS.concat(Object.values(DEALS).map(d=>({n:'Team up with '+d.n+' (Town tab)',lv:d.lv}))).filter(u=>u.lv===S.lv);UI.levelUp(S.lv,2000+S.lv*1000,nw,up);}}
 /* Every update adds goals. Give new ones v: the next number and raise GV by one. Players who are already past them get them at the end. */
-const GV=9;
+const GV=10;
 function goalUp(s){ const at=v=>GOALS.filter(g=>(g.v||3)<=v); while(s.gv<GV){const v=s.gv+1,A=at(v-1),N=at(v),w=s.goal;s.goal=w<A.length?N.indexOf(A[w]):N.length;s.late=(s.late||[]).map(i=>N.indexOf(A[i])).filter(i=>i>=0).concat(N.map((g,i)=>i).filter(i=>N[i].v===v&&i<s.goal));s.gv=v;} }
 function goalNow(){return GOALS[S.goal]||GOALS[(S.late||[])[0]]||null;}
 function claimGoal(){const g=goalNow();if(!g||g.f(S)<g.n)return;S.cash+=g.r;if(S.goal<GOALS.length)S.goal++;else S.late.shift();Snd.goal();UI.toast('Goal done: '+$m(g.r),'good');save();}
