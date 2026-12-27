@@ -280,9 +280,9 @@
     return all;
   }
 
-  // In the installed app there is no browser back button, so each game's start screen gets a way back to the games.
+  // Each game's start screen gets a way back to the games. The installed app has no browser back button, and in a browser it links the game to the rest of the site.
   // The first tap anywhere else (Play) removes it, so it never sits over a game in progress.
-  if (KEY && (matchMedia('(display-mode: standalone)').matches || navigator.standalone)) ready.then(() => {
+  if (KEY) ready.then(() => {
     const wait = setInterval(() => {
       if (document.getElementById('gm-splash')) return;
       clearInterval(wait);

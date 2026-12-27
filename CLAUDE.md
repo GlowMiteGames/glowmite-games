@@ -33,9 +33,14 @@ Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `
 - Every file must be on this site, never a CDN. When replacing a game keep `<link href="/fonts/games.css" rel="stylesheet">` in place of Google Fonts (Wordleaf has its own @font-face lines), and for both Bug Bashers `/lib/three-r128.min.js` (FPS also `/lib/three-r128-bloom.js`) in place of cdnjs and jsdelivr.
 - sw.js updates a saved game as one set, and pages that loaded online never mix in old saved files. Keep both, or a new release can break a game made of many files.
 - To remove the service worker, replace sw.js with one that unregisters itself. Don't just delete the file.
-- cloud.js adds the "All games" button on each game's start screen, only in the installed app.
+- cloud.js adds the "All games" button on each game's start screen, in the app and in browsers.
 - The bar shows after 5 minutes of play, or 1 minute plus a second day, hides for 30 days when closed, and never shows while the ad is on screen.
 - Install messages show in the `#sheet` pop-up. If a browser can't show it, `onPage` moves them into `#appin` on the page. `#testinfo` says what happened, on test copies only.
 - Two saves that both changed: cloud.js `COVERS` picks the one that holds everything in the other, and only asks when neither does. If a game's save gains a new field that isn't progress (a setting, a timestamp), add it to that game's skip list. A field where lower is better needs its own check. For bug-basher and fresh-out the list is `IDLE`: only add a field there if losing it costs the player nothing. Those two also keep a mark of the last matching progress (`base`), so a side that was only opened never wins over one that was played. `TELL` writes the line shown for each save.
 
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.
+
+Info pages (for players and the AdSense review): about.html, contact.html, news.html and games/GAME.html, styled by pages.css. They load no ads and no save code.
+- When a game changes, check that its games/ page is still true (controls, levels, numbers).
+- Add a post at the top of news.html for each bigger update. Only write about things that are live.
+- New game: add its games/ page, its link on the homepage, the "More games" list on the other pages, about.html and sitemap.xml.
