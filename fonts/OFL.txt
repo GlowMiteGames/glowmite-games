@@ -1,3 +1,10 @@
+Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz),
+Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Copyright © 2010 by Dharma Type.
+Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)

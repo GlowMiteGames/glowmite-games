@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lilita+One&display=swap" rel="stylesheet">
+<link href="/fonts/games.css" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#07121a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;font-family:'Lilita One',system-ui,sans-serif;color:#eaf6f3}
@@ -547,13 +547,8 @@ h2{font:22px Bungee,Impact,sans-serif;color:#39e6c8;margin:0 0 8px;text-shadow:0
 <div id="gerr" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483646;background:#200c0cf0;border:1px solid #ff6a5a88;border-radius:14px;padding:12px 14px;font:600 13px/1.4 system-ui,sans-serif;color:#ffd6d0;text-align:center"></div>
 <script>(function(){var shown=0;window.__gerr=function(msg,btn){var e=document.getElementById('gerr');if(!e||shown)return;shown=1;e.innerHTML=msg+(btn?'<br><button onclick="location.reload()" style="margin-top:8px;padding:8px 16px;border-radius:10px;border:0;background:#39e6c8;color:#04201b;font:700 14px system-ui">Reload game</button>':'');e.style.display='block'};
 window.addEventListener('error',function(ev){var m=(ev&&ev.message)||'unknown error';if(/Script error/i.test(m))return;window.__gerr('The game hit an error: '+String(m).slice(0,140),1)});})();</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="/lib/three-r128.min.js"></script>
+<script src="/lib/three-r128-bloom.js"></script>
 <script>
 (()=>{'use strict';
 const T=THREE,PI=Math.PI,rnd=Math.random,sin=Math.sin,cos=Math.cos,hyp=Math.hypot,$=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,fmt=n=>Math.round(n).toLocaleString(),ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,eOut=t=>1-(1-t)*(1-t);

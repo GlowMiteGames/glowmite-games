@@ -5,11 +5,8 @@
   // Test copies (BRANCH-glowmite-games.glowmite.workers.dev) are allowed.
   if (!C || !/^(glowmitegames\.com|localhost|[a-z0-9-]+-glowmite-games\.glowmite\.workers\.dev)$/.test(location.hostname)) return;
   const NAMES = { 'fresh-out': 'Fresh Out', 'bug-basher': 'Bug Basher', 'bug-basher-fps': 'Bug Basher FPS', 'wordleaf': 'Wordleaf', 'mochis-cozy-cafe': 'Mochi’s Cozy Café' };
-  // Every file a page needs with no internet. To add a game: list its files here and give it a row in #offl.
-  const FILES = {
-    home: ['/', '/app.js', '/cloud.js', '/ads.js', '/favicon.svg', '/manifest.webmanifest', '/fonts/gabarito.woff', '/fonts/figtree.woff', '/img/app-192.png', '/img/fresh-out.jpg', '/img/bug-basher-fps.jpg', '/img/bug-basher.svg', '/img/mochi.jpg', '/img/wordleaf.jpg'],
-    wordleaf: ['/wordleaf/', '/cloud.js', '/ads.js', '/fonts/newsreader.woff2', '/fonts/newsreader-italic.woff2', '/fonts/dm-sans.woff2', '/fonts/space-grotesk.woff2']
-  };
+  // files.json lists every file each page needs with no internet. To add a game: list its files there and give it a row in #offl.
+  const lists = fetch('/files.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const inApp = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
@@ -131,42 +128,56 @@
 
   /* ---------- offline copies ---------- */
   const canSave = 'serviceWorker' in navigator && 'caches' in window;
-  const has = async n => { if (!await caches.has('glow-' + n)) return false; const c = await caches.open('glow-' + n); for (const f of FILES[n]) if (!await c.match(f, { ignoreVary: true })) return false; return true; };
+  const has = async n => { const l = (await lists)[n]; if (!l || !await caches.has('glow-' + n)) return false; const c = await caches.open('glow-' + n); for (const f of l) if (!await c.match(f, { ignoreVary: true })) return false; return true; };
   async function store(n) {
+    const l = (await lists)[n]; if (!l) throw Error('no list');
     await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); await navigator.serviceWorker.ready;
     const c = await caches.open('glow-' + n);
-    await c.addAll(FILES[n].map(f => new Request(f, { cache: 'reload' })));   // all or nothing
+    await c.addAll(l.map(f => new Request(f, { cache: 'no-cache' })));   // all or nothing
     if (!await has(n)) throw Error('missing');
     save({ ['at_' + n]: Date.now() });
   }
-  const say = (n, t) => { const e = document.querySelector(`[data-state="${n}"]`); e.textContent = t; e.style.marginTop = t ? '10px' : ''; };
-  for (const b of document.querySelectorAll('[data-save]')) b.onclick = async () => {
-    const n = b.dataset.save; b.disabled = true; b.textContent = 'Saving…'; say(n, '');
-    try { await store('home'); await store(n); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
-    catch (e) { b.disabled = false; b.textContent = 'Try again'; return say(n, 'That didn’t finish. Check your connection and free space.'); }
-    b.disabled = false; offline();
-  };
-  async function offline() {
-    if (!canSave) return;
-    for (const b of document.querySelectorAll('[data-save]')) {
-      const n = b.dataset.save, ok = await has(n).catch(() => false);
-      b.hidden = ok; document.querySelector(`[data-play="${n}"]`).hidden = !ok; if (ok) say(n, '✓ Saved. Works without internet.'); else b.textContent = 'Save for offline';
+  const part = (k, n) => document.querySelector(`[data-${k}="${n}"]`), games = [...document.querySelectorAll('[data-save]')].map(b => b.dataset.save);
+  const say = (n, t, bad) => { const e = part('state', n); e.textContent = t; e.classList.toggle('no', !!bad); };
+  let busy = false;
+  async function saveGames(l) {
+    if (busy) return; busy = true;
+    const all = $('saveall'); for (const b of document.querySelectorAll('[data-save]')) b.disabled = true; all.disabled = true;
+    let i = 0, bad = 0;
+    for (const n of l) {
+      i++; part('save', n).textContent = 'Saving…'; say(n, ''); if (l.length > 1) all.textContent = `Saving ${i} of ${l.length}…`;
+      try { await store('home'); await store(n); } catch (e) { bad++; say(n, 'That didn’t finish. Check your connection and free space, then try again.', true); part('save', n).textContent = 'Save'; }
     }
-    for (const a of document.querySelectorAll('.g')) {
-      const n = a.getAttribute('href').replace('/', ''), t = a.querySelector('.go2');
-      t.textContent = navigator.onLine || (FILES[n] && await has(n).catch(() => false)) ? 'Play' : 'Needs internet';
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    for (const b of document.querySelectorAll('[data-save]')) b.disabled = false; all.disabled = false; busy = false;
+    offline(bad > 0);
+  }
+  for (const n of games) part('save', n).onclick = () => saveGames([n]);
+  $('saveall').onclick = async () => { const l = []; for (const n of games) if (!await has(n)) l.push(n); saveGames(l); };
+  async function offline(keepNotes) {
+    if (!canSave || busy) return;
+    let left = 0;
+    for (const n of games) {
+      const ok = await has(n).catch(() => false); if (!ok) left++;
+      part('save', n).hidden = ok; part('play', n).hidden = !ok; part('save', n).textContent = 'Save';
+      if (ok) say(n, '✓ Works offline'); else if (keepNotes !== true) say(n, '');
+    }
+    const all = $('saveall'); all.hidden = left < 2; all.textContent = left === games.length ? 'Save all games' : `Save the other ${left} games`;
+    for (const a of document.querySelectorAll('.g, .play')) {
+      const n = a.getAttribute('href').replace(/\//g, ''), t = a.querySelector('.go2');
+      if (t) t.textContent = navigator.onLine || await has(n).catch(() => false) ? 'Play' : 'Needs internet';
     }
   }
   // Once a day, bring saved copies fully up to date, including files a new version added.
   async function freshen() {
     if (!canSave || !navigator.onLine) return;
-    for (const n in FILES) {
+    for (const n in await lists) {
       const mine = n === 'home' ? inApp || await caches.has('glow-home') : await caches.has('glow-' + n);
       if (mine && (Date.now() - (st['at_' + n] || 0) > 864e5 || !await has(n))) await store(n).catch(() => {});
     }
     offline();
   }
-  addEventListener('online', offline); addEventListener('offline', offline);
+  addEventListener('online', () => offline()); addEventListener('offline', () => offline());
   // An app left open in the background shows the newest homepage when the player comes back.
   let left = 0;
   document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 36e5 && navigator.onLine && !sheet.open && inline.hidden) location.reload(); });

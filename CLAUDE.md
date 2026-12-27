@@ -29,7 +29,9 @@ Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `
 - iPhone, iPad and Mac Safari give the installed app empty storage. app.js backs up every save (`GlowCloud.backup`) before showing the install steps, and must not show them if that fails. Safari (iOS 17.2+) copies the server-set `glow_code` cookie into the app, so `welcome()` loads the saves by itself; pasting the save code is the fallback. Never turn that cookie into one set by a script, and keep its Path so /api/me can read it.
 - sw.js asks the internet first and uses the saved copy only offline or after 4 seconds. Never make it cache-first: players would get stuck on old versions. It never handles /api or saves.
 - sw.js is only registered in the installed app or after "Save for offline".
-- Offline games are listed in `FILES` in app.js. If Wordleaf needs a new file, add it there. Every file must be on this site, not a CDN. Wordleaf's fonts are in /fonts: keep its @font-face lines when replacing the game.
+- Every game works offline. files.json lists every file each one needs, and a game that loads a file missing from that list breaks offline. When a game gains, renames or drops a file, change files.json in the same commit.
+- Every file must be on this site, never a CDN. When replacing a game keep `<link href="/fonts/games.css" rel="stylesheet">` in place of Google Fonts (Wordleaf has its own @font-face lines), and for both Bug Bashers `/lib/three-r128.min.js` (FPS also `/lib/three-r128-bloom.js`) in place of cdnjs and jsdelivr.
+- sw.js updates a saved game as one set, and pages that loaded online never mix in old saved files. Keep both, or a new release can break a game made of many files.
 - To remove the service worker, replace sw.js with one that unregisters itself. Don't just delete the file.
 - cloud.js adds the "All games" button on each game's start screen, only in the installed app.
 - The bar shows after 5 minutes of play, or 1 minute plus a second day, hides for 30 days when closed, and never shows while the ad is on screen.

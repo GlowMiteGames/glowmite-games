@@ -1,6 +1,6 @@
 // Offline play. Always asks the internet first, so players get the newest version whenever they are online.
 // The saved copy is used only with no connection, or when the connection takes over 4 seconds.
-// app.js decides what is saved (caches named glow-*). This file only serves those copies and keeps them fresh.
+// app.js saves the files listed in files.json (caches named glow-GAME). This file serves those copies and keeps them fresh.
 // Player progress is never kept or touched here. /api is never handled.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -14,24 +14,45 @@ self.addEventListener('fetch', e => {
   e.respondWith(serve(e, q, u.origin + u.pathname));
 });
 
+// Pages known to have loaded from the internet this time. Their other files wait for the internet too,
+// so a page never runs with some files from an old version and some from a new one.
+const live = new Set(), checked = {};
+const game = p => { const m = /^\/([a-z0-9-]+)\//.exec(p); return m ? m[1] : 'home'; };
+const wait = (ms, v) => new Promise(ok => setTimeout(ok, ms, v));
+
 async function serve(e, q, key) {
-  const saved = await caches.match(key, { ignoreVary: true }).catch(() => null);
-  const net = fetch(q).then(r => {
-    if (saved && r.status === 200 && !r.redirected && r.type === 'basic') e.waitUntil(refresh(key, r.clone()));
-    return r;
-  });
-  if (!saved) return net.catch(() => q.mode === 'navigate' ? new Response(OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } }) : Response.error());
+  const nav = q.mode === 'navigate', o = { ignoreVary: true };
+  let from = new URL(q.url).pathname;
+  if (!nav && q.referrer) try { from = new URL(q.referrer).pathname; } catch (x) {}
+  // The copy saved with this page's own set first, then any other.
+  const name = 'glow-' + game(from);
+  const saved = await caches.match(key, { ignoreVary: true, cacheName: name }).then(r => r || caches.match(key, o)).catch(() => null);
+  const net = fetch(q);
+  if (!saved) return net.catch(() => nav ? new Response(OFFLINE, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } }) : Response.error());
   e.waitUntil(net.catch(() => {}));
-  const r = await Promise.race([net.catch(() => null), new Promise(ok => setTimeout(ok, 4000))]);
-  return r && r.status < 500 ? r : saved;
+  const r = await Promise.race([net.catch(() => null), wait(!nav && live.has(e.clientId) ? 20000 : 4000, null)]);
+  const good = r && r.status < 500;
+  if (nav) {
+    if (good) { live.add(e.resultingClientId); if (r.status === 200) e.waitUntil(renew(name)); }
+    if (live.size > 50) live.delete(live.values().next().value);
+  }
+  return good ? r : saved;
 }
 
-async function refresh(key, r) {
+// Bring a saved game up to date as one set: nothing is replaced until every file has arrived.
+// The browser only downloads files that changed. At most once every 5 minutes.
+async function renew(name) {
+  if (Date.now() - (checked[name] || 0) < 3e5) return;
+  checked[name] = Date.now();
   try {
-    for (const n of await caches.keys()) {
-      if (!n.startsWith('glow-')) continue;
-      const c = await caches.open(n);
-      if (await c.match(key, { ignoreVary: true })) await c.put(key, r.clone());
-    }
-  } catch (e) {}
+    if (!await caches.has(name)) return;
+    const get = async f => { const r = await fetch(f, { cache: 'no-cache' }); if (r.status !== 200 || r.redirected) throw Error(f); return r; };
+    const list = (await (await get('/files.json')).json())[name.slice(5)];
+    if (!list) return;
+    const got = await Promise.all(list.map(async f => { const r = await get(f); return [f, new Response(await r.blob(), { headers: r.headers })]; }));
+    const c = await caches.open(name);
+    await Promise.all(got.map(([f, r]) => c.put(f, r)));
+    const keep = new Set(list.map(f => location.origin + f));
+    for (const k of await c.keys()) if (!keep.has(k.url)) await c.delete(k);
+  } catch (e) { checked[name] = 0; }
 }
