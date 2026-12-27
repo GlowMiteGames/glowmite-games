@@ -9,7 +9,7 @@ let people=[],truck=null,orders=[],staff={},clock=0,playing=false,paused=true,sp
 
 function newDayStats(){return {rev:0,orders:0,waste:0,wasteN:0,tips:0,served:0,lost:0,sold:0,other:0,miss:{},dear:{},stars:[]};}
 function newGame(){
-  const s={v:1,day:1,cash:25000,lv:1,xp:0,rating:3.6,phase:'prep',t:480,fx:{shelf:2,fridge:1,produce:1,freezer:0,till:1},sl:{},boxes:[],price:{},cm:{},up:{},paint:0,reg:{},name:'Fresh Out',style:{sign:0,floor:0,trim:0,ad:0,slog:0},own:{sign:[0],floor:[0],wall:[0],trim:[0],ad:[0]},pos:{},bk:0,sea:{},book:{},tr:{},aw:{},lu:{},card:{n:0,d:''},dy:null,wk:null,rv:null,goal:0,gv:GV,bf:0,deal:{},pip:0,late:[],dz:{},store:[],ph:null,sp:null,fd:0,spills:[],broken:null,
+  const s={v:1,day:1,cash:25000,lv:1,xp:0,rating:3.6,phase:'prep',t:480,fx:{shelf:2,fridge:1,produce:1,freezer:0,till:1},sl:{},boxes:[],price:{},cm:{},up:{},paint:0,reg:{},name:'Fresh Out',style:{door:0,sign:0,floor:0,trim:0,ad:0,slog:0},own:{door:[0],sign:[0],floor:[0],wall:[0],trim:[0],ad:[0]},pos:{},bk:0,sea:{},book:{},tr:{},aw:{},lu:{},card:{n:0,d:''},dy:null,wk:null,rv:null,goal:0,gv:GV,bf:0,deal:{},pip:0,late:[],dz:{},store:[],ph:null,sp:null,fd:0,spills:[],broken:null,
     st:{sold:0,served:0,change:0,best4:0,bestDay:0,kinds:0},ev:'calm',evp:null,next:'payday',nextp:null,regs:[{id:'rosa',at:570}],d:newDayStats(),tut:0};
   for(const p of PID){s.price[p]=PR[p].mkt;s.cm[p]=1;}
   ['bread','cereal','milk','apple','soup'].forEach((p,i)=>s.boxes.push({p,n:PR[p].box,exp:1+PR[p].life,x:-1.7+(i%3)*.62,y:i>2?.345:0,z:6.05,r:rnd(-.08,.08),warm:0}));
@@ -20,7 +20,7 @@ function save(){ if(!playing) return; const o={...S,boxes:S.boxes.slice()}; if(P
   // food customers were carrying and orders on the road are kept
   o.pend=orders.map(q=>({p:q.p,n:q.n})); store.set(SAVE,o); }
 function loadSave(){ const s=store.get(SAVE); if(!s||s.v!==1) return null; const n=newGame();
-  if(!s.own){n.own.wall=[...new Set([0,s.paint||0])];n.tr={sold:s.st.sold,served:s.st.served,change:s.st.change,days:s.day-1,five:0,earnc:s.st.sold*350};} /* shops from before this update */ for(const k in n) {if(k==='gv')continue;if(s[k]===undefined)s[k]=n[k];} if(!s.gv){s.gv=2;if(s.goal>=5)s.goal+=2;} if(s.gv<3){s.gv=3;const q=s.goal;s.goal+=(q>=10?1:0)+(q>=11?1:0)+(q>=12?1:0);} goalUp(s); if(!s.fx.till)s.fx.till=1; for(const p of PID){if(!s.price[p])s.price[p]=PR[p].mkt;if(!s.cm[p])s.cm[p]=1;} return s; }
+  if(!s.own){n.own.wall=[...new Set([0,s.paint||0])];n.tr={sold:s.st.sold,served:s.st.served,change:s.st.change,days:s.day-1,five:0,earnc:s.st.sold*350};} /* shops from before this update */ for(const k in n) {if(k==='gv')continue;if(s[k]===undefined)s[k]=n[k];} if(!s.gv){s.gv=2;if(s.goal>=5)s.goal+=2;} if(s.gv<3){s.gv=3;const q=s.goal;s.goal+=(q>=10?1:0)+(q>=11?1:0)+(q>=12?1:0);} goalUp(s); if(!s.own.door)s.own.door=[0]; if(s.style.door===undefined)s.style.door=0; if(!s.fx.till)s.fx.till=1; for(const p of PID){if(!s.price[p])s.price[p]=PR[p].mkt;if(!s.cm[p])s.cm[p]=1;} return s; }
 function resetWorld(){ sortStore(); people=[];clearTills();truck=null;orders=[];staff={};spawnAcc=.6;P.hold=null;P.reg=false;if(S.pend){S.pend.forEach(q=>orders.push({...q,t:5}));delete S.pend;}buildColliders();for(const k of CREW)if(S.up[k])staff[k]=mkStaff(k);if(S.hp>0)staff.temp=mkStaff('temp');dirty=true;resetTown();planDay(); }
 
 /* ---------- the tills ----------
@@ -85,7 +85,7 @@ function nextDay(){ S.day++; S.phase='prep'; S.t=480; townDirty=true; refreshSea
 const xpNeed=l=>Math.round(45+36*Math.pow(l,1.55));
 function addXP(n){S.xp+=n;while(S.xp>=xpNeed(S.lv)){S.xp-=xpNeed(S.lv);S.lv++;S.cash+=2000+S.lv*1000;const nw=PID.filter(p=>PR[p].lv===S.lv&&!DEALS[p]),up=UPS.concat(Object.values(DEALS).map(d=>({n:'Team up with '+d.n+' (Town tab)',lv:d.lv}))).filter(u=>u.lv===S.lv);UI.levelUp(S.lv,2000+S.lv*1000,nw,up);}}
 /* Every update adds goals. Give new ones v: the next number and raise GV by one. Players who are already past them get them at the end. */
-const GV=10;
+const GV=11;
 function goalUp(s){ const at=v=>GOALS.filter(g=>(g.v||3)<=v); while(s.gv<GV){const v=s.gv+1,A=at(v-1),N=at(v),w=s.goal;s.goal=w<A.length?N.indexOf(A[w]):N.length;s.late=(s.late||[]).map(i=>N.indexOf(A[i])).filter(i=>i>=0).concat(N.map((g,i)=>i).filter(i=>N[i].v===v&&i<s.goal));s.gv=v;} }
 function goalNow(){return GOALS[S.goal]||GOALS[(S.late||[])[0]]||null;}
 function claimGoal(){const g=goalNow();if(!g||g.f(S)<g.n)return;S.cash+=g.r;if(S.goal<GOALS.length)S.goal++;else S.late.shift();Snd.goal();UI.toast('Goal done: '+$m(g.r),'good');save();}
@@ -202,7 +202,7 @@ function drawDyn(dt){ const b=R.b.dyn.clear(),A=Atlas.r; T.at(0,0,0,0);
   drawBackDoor(b,dt); drawWCDoors(b,dt); drawPhone(b); palDraw(b); pipDraw(b);
   if(signOp===null)signOp=S.phase==='open';else if(signOp!==(S.phase==='open')&&signT<=0){signOp=!signOp;signT=FLIP;Snd.crumple();} if(signT>0)signT-=dt;
   /* turning over: the old side to edge on, then the new side round to the front */
-  const q=clamp(1-signT/FLIP,0,1),e=q*q*(3-2*q),op=signT>0&&e<.5?!signOp:signOp;T.at(SIGN[0],SIGN[1],SIGN[2],PI+(signT>0?(e<.5?e:e-1)*PI:0)).rz(Math.sin(clock*1.5)*(signT>0?.06:.02));b.add('box',0,0,0,.62,.31,.02,0xffffff,{t:op?A.open:A.closed,f:1,b:.004,e:.12});b.add('box',0,.24,0,.006,.18,.006,0x666666);
+  const q=clamp(1-signT/FLIP,0,1),e=q*q*(3-2*q),op=signT>0&&e<.5?!signOp:signOp;T.at(SIGN[0],SIGN[1],SIGN[2],PI+(signT>0?(e<.5?e:e-1)*PI:0)).rz(Math.sin(clock*1.5)*(signT>0?.06:.02));b.add('box',0,0,0,.62,.31,.02,0xffffff,{t:op?A.open:A.closed,f:1,b:.004,e:op?DR().e||.12:.12});b.add('box',0,.24,0,.006,.18,.006,0x666666);
   for(const c of people){ if((playing&&Math.hypot(c.x-R.cam.x,c.z-R.cam.z)<.42))continue; T.at(c.x,0,c.z,c.yaw); drawPerson(b,c.look,{ph:c.ph,sp:c.sp,t:clock+c.v*9,wave:c.wv>clock,reach:c.reach,basket:c.basket&&c.cart.length>0&&!c.thief,sad:c.bad&&c.say,nod:c.st==='pick'?.12:0,far:Math.hypot(c.x-R.cam.x,c.z-R.cam.z)>13});
     if(c.bag){T.at(c.x,0,c.z,c.yaw);b.add('box',-.27,.62+Math.abs(Math.cos(c.ph))*.02,.04,.2,.3,.16,0xcfa670,{t:A.bag,f:0,b:.006});}
     if(c.reg&&c.st!=='out'){T.at(c.x,1.98+Math.sin(clock*3)*.025,c.z,clock*1.5);b.add('sph',-.022,.02,0,.055,.055,.035,0xe5402f,{e:.35});b.add('sph',.022,.02,0,.055,.055,.035,0xe5402f,{e:.35});T.rz(PI/4);b.add('box',-.002,-.002,0,.05,.05,.034,0xe5402f,{e:.35,b:.01});} }

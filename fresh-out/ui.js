@@ -123,6 +123,7 @@ $('ov').addEventListener('click',e=>{ const b=e.target.closest('button'),D=b&&b.
   if('move' in D){UI.anim=false;UI.close();moveStart();return;} if('goals' in D){UI.anim=false;UI.tablet('goals');return;}
   if(D.claim){if(!claimIt(D.claim))UI.tablet();return;} if(D.tac){useTactic(D.tac);UI.tablet();return;} if(D.slog){S.style.slog=+D.slog;applyStyle();save();UI.tablet();return;}
   if(D.lu){const u=LU.find(q=>q.id===D.lu),c=luCost(u);if(S.cash<c||lu(u.id)>=u.max)return;S.cash-=c;S.lu[u.id]=lu(u.id)+1;Snd.level();UI.toast(u.n+' is now level '+S.lu[u.id],'good');save();UI.tablet();return;}
+  if(D.scat){styCat=D.scat;UI.tablet();$('ov').querySelector('.bd').scrollTop=0;return;}
   if(D.sty){const [k,q]=D.sty.split(':'),i=+q,o=STY[k][i];if(!owned(k,i)){if(lockOf(o))return;if(S.cash<o.c){Snd.err();UI.toast('That costs '+$m(o.c),'warn');return;}S.cash-=o.c;S.own[k].push(i);Snd.cash();UI.toast(o.n+' is yours','good');}if(k==='wall')S.paint=i;else S.style[k]=i;applyStyle();save();UI.tablet();return;}
   if('fill' in D){for(const p of unlocked())if(!cart[p]&&S.fx[PR[p].k]&&!onWay(p)&&onShelf(p)+inBoxes(p)+inStore(p)<Math.max(4,PR[p].box*.4))cart[p]=1;UI.tablet();return;} if('clr' in D){cart={};UI.tablet();return;} if('cg' in D){claimGoal();UI.tablet();return;}
   if(D.deal){dealSign(D.deal);UI.tablet();return;}

@@ -258,6 +258,17 @@ button:focus-visible{outline-color:#1b6fc4}
 /* the extra stocker's button, under the pause button */
 #hlp{position:absolute;right:calc(calc(var(--u)*14) + var(--sr));top:calc(calc(var(--u)*68) + var(--st));background:var(--gold);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*7);padding:calc(var(--u)*7) calc(var(--u)*12);text-align:center;line-height:1.15;min-height:calc(var(--u)*46)}
 #hlp[hidden]{display:none}
+/* Style page: name and charm, then one kind of design at a time */
+.sthd{display:grid;gap:calc(var(--u)*10);grid-template-columns:repeat(auto-fit,minmax(min(calc(var(--u)*290),100%),1fr));margin-bottom:calc(var(--u)*12)}.sthd .nm{margin:0}.sthd .nm .btn{white-space:nowrap}
+.chm{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:calc(var(--u)*4) calc(var(--u)*10);align-content:center;font-size:calc(var(--u)*15)}.chm .pb{margin:0}.chm small{grid-column:1/-1;color:var(--sub);font-size:calc(var(--u)*13);font-weight:600}
+.stc{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*6);position:sticky;top:calc(var(--u)*-8);z-index:2;background:var(--cream);box-shadow:0 calc(var(--u)*-10) 0 var(--cream);padding:calc(var(--u)*8) 0;margin-bottom:calc(var(--u)*8)}@media(min-width:700px){.stc{grid-template-columns:repeat(6,1fr)}}
+.stc button{min-height:calc(var(--u)*42);border:var(--ln);border-radius:calc(var(--u)*6) calc(var(--u)*9) calc(var(--u)*5) calc(var(--u)*8);background:var(--paper);font-weight:700;font-size:calc(var(--u)*15);padding:0 calc(var(--u)*4)}.stc .on{background:var(--green);color:var(--cream)}
+.sthx{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 calc(var(--u)*10);margin-bottom:calc(var(--u)*10)}.sthx h3{margin:0}.sthx b{font-size:calc(var(--u)*14);color:var(--sub)}.sthx p{grid-column:1/-1;margin:calc(var(--u)*2) 0 0;font-size:calc(var(--u)*14.5);color:var(--sub)}
+.sty{gap:calc(var(--u)*10)}.sty.door{grid-template-columns:repeat(auto-fill,minmax(min(calc(var(--u)*150),100%),1fr))}.dp{grid-column:1/-1;position:relative;padding-bottom:calc(var(--u)*17)}.dp img+img{position:absolute;right:0;bottom:0;width:46%;border:calc(var(--u)*2) solid var(--paper);border-radius:calc(var(--u)*6)}.sty button:disabled .dp{opacity:.45}
+.sty button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:calc(var(--u)*7) calc(var(--u)*6);align-content:start}.sty button>img,.sty button>i{grid-column:1/-1}.sty button>span{padding:0 calc(var(--u)*2);min-width:0}
+.sty em{font:700 calc(var(--u)*13)/1 Figtree,sans-serif;padding:calc(var(--u)*6) calc(var(--u)*9);border-radius:calc(var(--u)*20);white-space:nowrap;background:#eadfc2;color:var(--ink)}.sty em.use{background:var(--green);color:#fff}.sty em.buy{background:var(--gold)}.sty em.poor{background:#f3e3df;color:#8c1d13}.sty em.lock{background:#0000;color:var(--sub);padding:0}
+.sty button{grid-template-columns:1fr}.sty em{justify-self:start}.sty button:disabled{opacity:1}.sty button:disabled>img,.sty button:disabled>i{opacity:.45}
+.stmv{width:100%;margin-top:calc(var(--u)*16)}
 /* the goal note folds to a small tab once it has been read */
 #obj .m{display:none;font:400 calc(var(--u)*20)/1 "Patrick Hand",cursive;white-space:nowrap}
 #obj.mini{padding:calc(var(--u)*11) calc(var(--u)*14) calc(var(--u)*8)}#obj.mini .f{display:none}#obj.mini .m{display:block}#obj.mini::before{left:50%;margin-left:calc(var(--u)*-15);width:calc(var(--u)*30)}
