@@ -24,8 +24,10 @@ const Nav={c:.2,x0:-22,z0:-21.2,w:250,h:148,g:null,
     const heap=[[H(s),s]];D[s]=0;const push=(f,c)=>{let i=heap.push([f,c])-1;while(i){const p=i-1>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
     const pop=()=>{const r=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=heap[i][0])break;[heap[c],heap[i]]=[heap[i],heap[c]];i=c;}}return r;};
     while(heap.length){const [f,c]=pop();if(c===t)break;if(f>D[c]+H(c)+.01)continue;const x=c%W,y=c/W|0;for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){if(!a&&!b)continue;const p=x+a,q=y+b;if(p<0||q<0||p>=W||q>=this.h)continue;const n=q*W+p;if(this.g[n])continue;if(a&&b&&(this.g[y*W+p]||this.g[q*W+x]))continue;const d=D[c]+(a&&b?1.414:1);if(d<D[n]){D[n]=d;P[n]=c;push(d+H(n),n);}}}
-    if(P[t]<0)return[[bx,bz]];const pts=[];for(let c=t;c>=0;c=P[c])pts.push([this.x0+(c%W+.5)*this.c,this.z0+((c/W|0)+.5)*this.c]);pts.reverse();
-    const o=[];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!this.clear(...pts[i],...pts[j]))j--;o.push(pts[j]);i=j;}if(!this.g[this.cellRaw(bx,bz)])o[o.length-1]=[bx,bz];return o;},
+    /* no way there: walk as near as there is, never through things. Only someone shut in a tiny gap may step straight out of it */
+    let e=t;if(P[t]<0){let bh=1e9,n=0;for(let k=0;k<D.length;k++)if(D[k]<1e9){n++;const h=H(k);if(h<bh){bh=h;e=k;}}if(n<30)return[[bx,bz]];if(e===s)return[[ax,az]];}
+    const pts=[];for(let c=e;c>=0;c=P[c])pts.push([this.x0+(c%W+.5)*this.c,this.z0+((c/W|0)+.5)*this.c]);pts.reverse();
+    const o=[];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!this.clear(...pts[i],...pts[j]))j--;o.push(pts[j]);i=j;}if(e===t&&!this.g[this.cellRaw(bx,bz)])o[o.length-1]=[bx,bz];return o;},
   cellRaw(x,z){return Math.max(0,((z-this.z0)/this.c|0)*this.w+((x-this.x0)/this.c|0));}
 };
 

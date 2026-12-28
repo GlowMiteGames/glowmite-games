@@ -185,9 +185,9 @@ button:focus-visible{outline-color:#1b6fc4}
 #hint{background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*4) calc(var(--u)*9) calc(var(--u)*5) calc(var(--u)*8);font-weight:800}#hint small{color:var(--sub);font-weight:600}#hint b{color:var(--red)}
 #plist{border:var(--ln);box-shadow:none;border-radius:calc(var(--u)*3) calc(var(--u)*8) calc(var(--u)*4) calc(var(--u)*7);background:var(--paper)}#plist b{font:400 calc(var(--u)*19)/1.100 "Patrick Hand",cursive}#plist.hot{background:var(--gold)}
 #heldc{border:var(--ln);box-shadow:none;border-radius:calc(var(--u)*6) calc(var(--u)*10) calc(var(--u)*6) calc(var(--u)*9);background:#e2bd84}#heldc small{color:#59361a}#heldc img{border:calc(var(--u)*1.5) solid var(--ink);border-radius:calc(var(--u)*4)}
-#keys b{background:var(--paper);color:var(--ink);text-shadow:none;border:calc(var(--u)*1.5) solid var(--ink);border-radius:calc(var(--u)*4)}
-.rb{border:var(--ln);box-shadow:none;background:var(--paper)}#act{background:var(--gold);box-shadow:inset 0 0 0 calc(var(--u)*4) var(--gold),inset 0 0 0 calc(var(--u)*5.5) #2b172077}#act.off{background:#fdf3d999;box-shadow:none;border-color:#2b172055}#act:active,#act.dn{transform:scale(.94);box-shadow:inset 0 0 0 calc(var(--u)*4) var(--gold),inset 0 0 0 calc(var(--u)*5.5) #2b172077}
-#stick{border:var(--ln);border-color:#2b1720aa;background:#fdf3d955}#stick i{background:var(--paper);border:var(--ln);box-shadow:none}
+#keys{background:#1f3a2cd9;border:calc(var(--u)*2) solid #fff6e3;border-radius:calc(var(--u)*10);padding:calc(var(--u)*6) calc(var(--u)*8) calc(var(--u)*6) calc(var(--u)*12);text-shadow:none;font-weight:600}#keys b{background:var(--paper);color:var(--ink);text-shadow:none;border:calc(var(--u)*1.5) solid var(--ink);border-radius:calc(var(--u)*4)}
+.rb{border:var(--ln);box-shadow:none;background:var(--paper)}#act{background:var(--gold);box-shadow:inset 0 0 0 calc(var(--u)*4) var(--gold),inset 0 0 0 calc(var(--u)*5.5) #2b172077}#act.off{background:#fdf3d9e6;color:#2b1720a6;box-shadow:none;border-color:#2b1720}#act:active,#act.dn{transform:scale(.94);box-shadow:inset 0 0 0 calc(var(--u)*4) var(--gold),inset 0 0 0 calc(var(--u)*5.5) #2b172077}
+#stick{border:calc(var(--u)*3) solid #fff6e3;background:#1f3a2c99 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23fff6e3' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M44 14l6-6 6 6M44 86l6 6 6-6M14 44l-6 6 6 6M86 44l6 6-6 6'/%3E%3C/svg%3E") center/100% no-repeat;box-shadow:0 0 0 calc(var(--u)*2) #2b1720}#stick i{background:var(--paper);border:var(--ln);box-shadow:none}
 #toasts div{background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*4) calc(var(--u)*9) calc(var(--u)*5) calc(var(--u)*8);font-weight:700}#toasts .good{background:var(--green);color:var(--cream)}#toasts .warn{background:var(--red);color:#fff}
 #pops .pp{color:var(--gold);-webkit-text-stroke-color:var(--ink)}
 .bb{border:var(--ln);box-shadow:none;border-radius:calc(var(--u)*13) calc(var(--u)*15) calc(var(--u)*13) calc(var(--u)*3);font:400 calc(var(--u)*17)/1.150 "Patrick Hand",cursive;background:var(--paper)}.bb.nm{font:400 calc(var(--u)*15)/1.200 "Lilita One",sans-serif}
@@ -279,7 +279,7 @@ button:focus-visible{outline-color:#1b6fc4}
 /* what you carry: picture and count, with where it goes only at first or when it matters */
 #heldc.mini{gap:calc(var(--u)*7);padding:calc(var(--u)*5) calc(var(--u)*11) calc(var(--u)*5) calc(var(--u)*5)}#heldc.mini .t{display:none}#heldc:not(.mini) .c{display:none}#heldc .c{font:400 calc(var(--u)*20)/1 "Lilita One",Poppins,sans-serif}
 /* the joystick steps back until a thumb is on it */
-#stick{transition:opacity .35s}#stick:not(.on){opacity:.42}
+#stick{transition:opacity .2s}#stick:not(.on){opacity:.88}
 @media(prefers-reduced-motion:reduce){#obj.pop,#obj.tick .m{animation:none}}
 #hlp b{display:block;font-size:calc(var(--u)*16)}#hlp small{display:block;font-size:calc(var(--u)*13);color:#5a4400;font-weight:600}#hlp.on{background:var(--paper);min-height:0}#hlp:disabled{opacity:1}
 @media(max-width:620px) and (orientation:portrait){#adp{grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#adp>:last-child:nth-child(odd){grid-column:1/-1}}
