@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="application-name" content="Mochi's Cozy Café">
 <meta name="theme-color" content="#3b2a3f">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -68,6 +70,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #toast.lv{background:var(--pkd)}
 .ov{position:fixed;inset:0;z-index:20;display:none}
 .ov.on{display:flex}
+:root{color-scheme:only light}
 #sheet{align-items:flex-end;justify-content:center;background:#2a1a2a66}
 .panel{width:min(640px,100%);height:min(78%,640px);background:var(--cr);border-radius:26px 26px 0 0;display:flex;flex-direction:column;box-shadow:0 -10px 30px #0004;animation:up .25s ease-out;padding-bottom:env(safe-area-inset-bottom)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -208,6 +211,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sc.on{border-color:var(--pk)}.sc img{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:12px;display:block}.sc.sq img{aspect-ratio:1}.sc b{font-size:16px;text-align:center;line-height:1.2}.sc .buy{width:100%;min-width:0;height:44px;margin-top:auto}
 .map{display:grid;gap:10px}.map button{display:grid;grid-template-columns:64px 1fr;column-gap:14px;align-items:center;text-align:left;background:#fff;border-radius:18px;padding:10px;box-shadow:0 2px 0 #f0dccf;border:3px solid transparent}.map button.on{border-color:var(--pk)}.map img{grid-row:1/3;width:64px;height:64px;border-radius:14px}.map b{font-size:18px;align-self:end}.map small{font-size:15px;color:var(--sub);align-self:start}
 @media (max-width:520px){#sheet .panel header{flex-wrap:wrap}#sheet .tabs{order:3;flex:1 0 100%}#sheet header .pill{margin-right:auto}}
+/* Styles: a smaller panel, so the café behind it is the preview */
+#sheet.sty{background:none;align-items:flex-end;justify-content:center}
+#sheet.sty .panel{height:min(50%,560px);border-radius:26px 26px 0 0}
+#sheet.sty header{flex-wrap:nowrap!important}#sheet.sty header .pill{display:none}#sheet.sty .tabs{order:0;flex:1 1 auto}
+#sheet.sty .chips button{flex:1 1 auto;padding:0 8px;font-size:15px}
+#sheet.sty .hint{margin:4px 4px 0}
+#sheet.sty .sgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+#sheet.sty .buy{padding:0 4px;font-size:15px;white-space:nowrap}#sheet.sty .buy .coin,#sheet.sty .buy svg{display:none}
+.sc.mo canvas{aspect-ratio:1}
+.sc{cursor:pointer}.sc canvas{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:12px;display:block}.sc.sq canvas{aspect-ratio:1.15}
+.sc.try{border-color:#a57bea}.sc.try b::after{content:"Trying it on";display:block;font-size:13px;color:#8459c9}
+@media (orientation:landscape){#sheet.sty{justify-content:flex-end;align-items:stretch}#sheet.sty .panel{width:min(46%,470px);height:100%;border-radius:26px 0 0 26px;box-shadow:-10px 0 30px #0003;padding-right:env(safe-area-inset-right)}}
+@media (orientation:landscape) and (max-height:520px){#sheet.sty header{padding-top:8px;padding-bottom:4px}#sheet.sty .hint{display:none}#sheet.sty .tab{font-size:15px}}
 #frs{align-items:flex-end;justify-content:center;background:#2a1a2a66}
 #frs h2{flex:1;margin:0 0 0 6px;font-size:23px}
 .fbox{background:#fff;border-radius:18px;padding:14px;margin-bottom:8px;box-shadow:0 2px 0 #f0dccf}
@@ -683,7 +699,8 @@ const STY={
   {k:'chef',n:'Mei’s chef whites',reg:'mei',o:{top:'#ffffff',sleeve:'#ffffff',bottom:'#4a4a55',apron:'#ffffff',hat:'chef',shoes:'#3a3a44'}},
   {k:'captain',n:'Gil’s captain coat',reg:'gil',o:{top:'#2f4474',sleeve:'#2f4474',bottom:'#f4eee6',apron:'#e8b84a',hat:'captain',shoes:'#2f3b4f'}}]}
 };
-const sty=c=>STY[c].l.find(o=>o.k===(S.sty&&S.sty[c]))||STY[c].l[0];
+let tryS=null; // a style being tried on: {c:category, k:key}. Never saved.
+const sty=c=>STY[c].l.find(o=>o.k===(tryS&&tryS.c===c?tryS.k:S.sty&&S.sty[c]))||STY[c].l[0];
 const styOwn=(c,o)=>o.c===0||(o.reg?(S.hearts[o.reg]||0)>=CHAP[3]:!!S.looks[c+'-'+o.k]);
 const mochiLook=()=>Object.assign({},LOOK_M,sty('mochi').o);
 
@@ -811,7 +828,7 @@ function layout(){
   $('hud').classList.toggle('hrow',row);
   if(row&&gl.parentNode!==tp){tp.insertBefore(gl,$('muteB'));tp.insertBefore($('bookB'),$('muteB'))}else if(!row&&$('bookB').parentNode===tp){if(gl.parentNode===tp)$('hud').insertBefore(gl,$('rushB'));$('hud').insertBefore($('bookB'),$('rushB'))}
   const br=$('bot').getBoundingClientRect(), tr=tp.getBoundingClientRect(), gr=gl.getBoundingClientRect();
-  const hudPx=Math.max(tr.bottom||60,gr.bottom||0)+8, up=['liveP','catBar','seekP'].filter(i=>!$(i).hidden).map(i=>$(i).getBoundingClientRect().top).filter(Boolean), botPx=CH-(up.length?Math.min(...up):br.top||CH-80)+8;
+  const hudPx=Math.max(tr.bottom||60,gr.bottom||0)+8, up=['liveP','catBar','seekP'].filter(i=>!$(i).hidden).map(i=>$(i).getBoundingClientRect().top).filter(Boolean).concat($('sheet').classList.contains('sty')&&CH>CW?[CH-$('sheet').firstElementChild.offsetHeight]:[]), botPx=CH-(up.length?Math.min(...up):br.top||CH-80)+8;
   const WALL=land?224:214, FLOOR=360;
   SC=Math.min(CW/mw,CH/mh,Math.max(.3,(CH-hudPx-botPx)/(WALL+FLOOR))); W=CW/SC; H=CH/SC;
   const botR=botPx/SC, topR=hudPx/SC;
@@ -1924,13 +1941,27 @@ function seaShop(){
 }
 let styCat='wall';
 function styShop(){
-  const cat=STY[styCat], now=sty(styCat);
-  let h='<div class="chips">'+Object.keys(STY).map(c=>'<button data-sty="'+c+'"'+(c===styCat?' class="on"':'')+'>'+STY[c].n+'</button>').join('')+'</div><p class="hint">Just for looks. Friends see your style when they visit.</p><div class="sgrid">';
+  const cat=STY[styCat], now=cat.l.find(o=>o.k===S.sty[styCat])||cat.l[0];
+  let h='<div class="chips">'+Object.keys(STY).map(c=>'<button data-sty="'+c+'"'+(c===styCat?' class="on"':'')+'>'+({wall:'Wall'}[c]||STY[c].n)+'</button>').join('')+'</div><p class="hint">Tap a style to try it in your café.</p><div class="sgrid">';
   for(const o of cat.l){const own=styOwn(styCat,o), on=o===now, id='y:'+o.k;
-    h+='<div class="sc'+(styCat==='wall'||styCat==='floor'?'':' sq')+(on?' on':'')+'"><img alt="" src="'+icon('y'+styCat+o.k,styIcon(styCat,o),74)+'"><b>'+o.n+'</b>'+(on?'<span class="buy own">In use</span>':own?'<button class="buy" data-b="'+id+'">Use</button>':o.reg?'<span class="buy lock">'+(S.hearts[o.reg]?'From '+REGK[o.reg].n:'A regular’s gift')+'</span>':btn(o.c,S.coins>=o.c,S.lvl<o.lv?o.lv:0,'',id))+'</div>'}
+    h+='<div class="sc'+(styCat==='wall'||styCat==='floor'?'':styCat==='mochi'?' mo':' sq')+(on?' on':'')+(tryS&&tryS.k===o.k?' try':'')+'" data-try="'+o.k+'"><b>'+o.n+'</b>'+(on?'<span class="buy own">In use</span>':own?'<button class="buy" data-b="'+id+'">Use</button>':o.reg?'<span class="buy lock">'+(S.hearts[o.reg]?'Gift':'A gift')+'</span>':btn(o.c,S.coins>=o.c,S.lvl<o.lv?o.lv:0,'',id))+'</div>'}
   return h+'</div>';
 }
+// Pictures are canvases here, because forced dark modes recolour images but leave a canvas alone.
+const SWATCH={};
+function swatches(){document.querySelectorAll('#list [data-try]').forEach(e=>{const k=styCat+e.dataset.try;let c=SWATCH[k];if(!c){c=SWATCH[k]=document.createElement('canvas');c.width=c.height=222;const g=c.getContext('2d');g.scale(3,3);styIcon(styCat,STY[styCat].l.find(o=>o.k===e.dataset.try))(g)}e.prepend(c)})}
+function dressMochi(){const l=mochiLook();for(const x of RS)for(const a of x.agents)if(a.name==='Mochi')a.lk=l;for(const a of agents)if(a.name==='Mochi')a.lk=l}
+function tryOn(k){tryS=k&&k!==S.sty[styCat]?{c:styCat,k}:null;dressMochi();bgDirty=true;document.querySelectorAll('#list [data-try]').forEach(e=>e.classList.toggle('try',!!tryS&&e.dataset.try===k))}
+// The Styles tab shows the café itself as the preview. The room is laid out again to fit above the panel.
+function styMode(on){
+  const sh=$('sheet');if(!on)tryOn('');if(sh.classList.contains('sty')===on)return;sh.classList.toggle('sty',on);
+  if(on&&room!==0){useRoom(0);room=cr;parts=[];texts=[];syncAgents();updRoomBtn()}
+  layout();bgDirty=true;
+}
+// Mochi waits by the counter while her outfits are shown.
+function showMochi(){const a=agents.find(a=>a.name==='Mochi');if(a&&styCat==='mochi'){const h=homeOf(a);a.x=h.x;a.y=h.y}}
 function renderShop(){
+  styMode(tab==='style');
   document.querySelectorAll('#sheet .tab').forEach(t=>t.classList.toggle('on',t.dataset.t===tab));
   $('sCoin').textContent=fmt(S.coins);
   let h='';
@@ -1964,7 +1995,7 @@ function renderShop(){
     for(const u of UPS){const lv=S.up[u.k];let bars='<div class="lvl2">';for(let i=0;i<upMax();i++)bars+='<i class="'+(i<lv?'f':'')+'"></i>';bars+='</div>';
       h+=row(icon('u'+u.k,upIcon(u.k)),u.n,u.d,lv>=upMax()?btn(0,0,0,'Max'):btn(upCost(u),S.coins>=upCost(u),0,'','u:'+u.k),bars)}
   }
-  const ls=$('list'), sc=ls.scrollTop;ls.innerHTML=h;ls.scrollTop=sc;
+  const ls=$('list'), sc=ls.scrollTop;ls.innerHTML=h;if(tab==='style')swatches();ls.scrollTop=sc;
 }
 function buy(id,el){
   const [t,k]=id.split(':');let cost=0,fn=null,name='';
@@ -1977,7 +2008,7 @@ function buy(id,el){
   else if(t==='f'){cost=FINN.c;name='Finn joined the team';fn=()=>{S.finn=1}}
   else if(t==='o'){cost=S.sea?SEA_TABLE[S.sea]:SEA_OPEN;name='Seaside table';fn=()=>{const first=!S.sea;S.sea=first?2:S.sea+1;S.items.shaveice=1;layout();updRoomBtn();if(first)seaOpened()}}
   else if(t==='y'){const o=STY[styCat].l.find(q=>q.k===k), own=styOwn(styCat,o), c=styCat;if(!own&&o.reg)return;cost=own?0:o.c;name=o.n;
-    fn=()=>{if(!own)S.looks[c+'-'+k]=1;S.sty[c]=k;for(const x of RS)for(const a of x.agents)if(a.name==='Mochi')a.lk=mochiLook();for(const a of agents)if(a.name==='Mochi')a.lk=mochiLook()}}
+    fn=()=>{if(!own)S.looks[c+'-'+k]=1;S.sty[c]=k;tryS=null;dressMochi()}}
   else if(t==='u'){const u=UPS.find(q=>q.k===k);cost=upCost(u);name=u.n+' level '+(S.up[k]+1);fn=()=>{S.up[k]++}}
   if(S.coins<cost){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');toast('You need $'+fmt(cost-S.coins)+' more');sfx('no');return}
   S.coins-=cost;fn();sfx('buy');bgDirty=true;lastHud='';
@@ -1989,7 +2020,7 @@ function seaOpened(){
     modal('The Seaside Café is open!','Coco runs it when you’re away. Buy more tables, treats and decor for it in the shop. The Map button takes you between your cafés.',[{t:'Let’s go'}])},350);
 }
 function openShop(t){tab=t||tab;paused=true;$('sheet').classList.add('on');renderShop();if(S.tut===2&&tab==='menu'){S.tut=3;tip('')}sfx('tap')}
-function closeShop(){$('sheet').classList.remove('on');paused=false;sfx('tap');breakAd()}
+function closeShop(){$('sheet').classList.remove('on');styMode(false);paused=false;sfx('tap');breakAd()}
 /* Break ad: once 5 minutes of play have passed since the last ad of any kind, it comes at the next calm moment (shop closed,
    goal collected, room switched). With no calm moment for 30 seconds, a short notice comes first, then the ad.
    Never during rush hour. The café stays paused behind it. */
@@ -2287,11 +2318,11 @@ window.addEventListener('keydown',e=>{
   else if(e.key==='1')openShop('menu');else if(e.key==='2')openShop('cafe');else if(e.key==='3')openShop('staff');else if(e.key==='4')openShop('style');else if(e.key==='b'||e.key==='B')openBook();
 });
 document.querySelectorAll('#bot .sb[data-t]').forEach(b=>b.onclick=()=>{audioInit();openShop(b.dataset.t)});
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;const x=$('list').querySelector('.chips').scrollLeft;styCat=b.dataset.sty;renderShop();$('list').querySelector('.chips').scrollLeft=x;$('list').scrollTop=0;sfx('tap')});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-sty]');if(!b)return;const x=$('list').querySelector('.chips').scrollLeft;tryOn('');styCat=b.dataset.sty;renderShop();showMochi();$('list').querySelector('.chips').scrollLeft=x;$('list').scrollTop=0;sfx('tap')});
 document.querySelectorAll('#sheet .tab').forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderShop();$('list').scrollTop=0;sfx('tap')});
 $('sx').onclick=closeShop;
 $('sheet').addEventListener('pointerdown',e=>{if(e.target.id==='sheet')closeShop()});
-$('list').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b)buy(b.dataset.b,b)});
+$('list').addEventListener('click',e=>{const c=e.target.closest('[data-try]'),b=e.target.closest('[data-b]');if(c){tryOn(c.dataset.try);showMochi();if(!b)sfx('tap')}if(b)buy(b.dataset.b,b)});
 $('pauseB').onclick=()=>{audioInit();pauseMenu()};
 $('muteB').onclick=()=>{audioInit();setMute(!S.mute)};
 $('roomB').onclick=()=>{audioInit();if(openRooms().length>2)openMap();else switchRoom()};
