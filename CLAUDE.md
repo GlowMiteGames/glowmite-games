@@ -53,8 +53,13 @@ Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/caf
 - `S.fr` counts up each time a friend is added or removed (odd means added), so cloud.js can compare saves.
 - Helping: serving 10 customers on a visit calls `/api/cafe/CODE/help`. The server works out both amounts (`reward`, about 2 minutes of that café's earnings; its `PRICE` list must match `ITEMS`, so add new treats there too) and the limits (one paid shift per friend and 5 in all per helper, 10 helpers per café, over 20 hours). Gifts wait in the owner's box until collected; `S.gid` is the last one collected and only goes up.
 - The button hides without cloud.js, so copies on other sites work as before.
+- Live co-op ("live co-op" section, `/api/live/CODE`): the owner's device runs the café, up to three friends join over a WebSocket in the SaveBox named `live:CODE`, and the owner lets each one in. The owner sends who is doing what (seat, station, order), never positions, because screens differ. New customer or helper states must be added to the packing in `hostTick` and `netApply`. Phrases come from `SAYS`, no free text.
+- Live play shares Cloudflare's free daily allowance with the cloud saves. `LIVE_MIN` in the worker stops it at 900 minutes a day so saves never run out. Raise it only on a paid plan.
+- `look()` in the worker and `cafeLook()` in the game both list what a visitor sees. Keep them the same.
 
 Mochi's seasons: `EVENTS` in mochis-cozy-cafe/index.html switches by date every year (month*100+day): Christmas to Dec 26, New Year Dec 27 to Jan 7, snow festival to Jan 31, and so on. The treat is free and is not in saves. Its drawing is in `drawItem`, its decorations in `eventDecor`.
+
+Mochi's rooms and extras: rooms are 0 café, 1 terrace, 2 Seaside Café (`S.sea` tables, from level 18). Seaside treats (`SEA`) and decor (`SEA_DECOR`) share `S.items` and `S.decor`. Styles are in `STY` (`S.looks` owned, `S.sty` in use), the recipe book in `S.made`, regulars in `REGS` (`S.hearts`, `S.read`, `S.regD`). Goals after the first list go in `G2`, at the end only. A new treat also needs `drawItem`, `BLURB` and `PRICE` in the worker.
 
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.
 

@@ -20,7 +20,9 @@ const friendCode = async code => {
 const REST = 20 * 36e5, SHIFTS = 5, HELPERS = 10, WAITING = 30;
 // Same prices as ITEMS in the game. A treat missing here only makes the reward a little lower.
 const PRICE = { coffee: 5, tea: 7, croissant: 10, capp: 14, cake: 18, smoothie: 24, matcha: 30, cocoa: 36, mochi: 46, pancake: 58, boba: 72, waffle: 88, macaron: 105, cheese: 125, frappe: 150, parfait: 180 };
-const reward = s => Math.round(Math.max(5, ...Object.keys(PRICE).filter(k => s.items && s.items[k]).map(k => PRICE[k])) * (1 + count(s.up && s.up.beans, 8) / 10) * (count(s.tables, 6) + count(s.terr, 6) + 3) * .55) * 10;
+const PRICE_SEA = { shaveice: 190, melon: 210, coconut: 235, tart: 260, sundae: 290 };
+const best = (s, list) => Math.max(0, ...Object.keys(list).filter(k => s.items && s.items[k]).map(k => list[k]));
+const reward = s => Math.round((Math.max(5, best(s, PRICE)) * (count(s.tables, 6) + count(s.terr, 6) + 3) + best(s, PRICE_SEA) * count(s.sea, 6)) * (1 + count(s.up && s.up.beans, 8) / 10) * .55) * 10;
 const ask = async (box, path, body) => (await box.fetch('https://box/' + path, { method: 'POST', body: JSON.stringify(body) })).json();
 // ok: a finished shift here pays. done: this helper was just here. full: enough help today. max: the helper's five are used up.
 async function shift(env, friend, code, add) {
@@ -43,14 +45,20 @@ const count = (v, max) => Math.max(0, Math.min(max, Math.floor(+v) || 0));
 // Only what a visitor can see. Money, goals and everything else in the save stays private.
 function look(save) {
   const s = JSON.parse(save.data), on = o => Object.fromEntries(Object.keys(o || {}).filter(k => /^[a-z]{1,12}$/.test(k) && o[k]).slice(0, 60).map(k => [k, 1]));
-  return { lvl: count(s.lvl, 9999), served: count(s.served, 1e12), tables: count(s.tables, 6), terr: count(s.terr, 6), staff: count(s.staff, 9), chair: count(s.up && s.up.chair, 20), items: on(s.items), decor: on(s.decor) };
+  return { lvl: count(s.lvl, 9999), served: count(s.served, 1e12), tables: count(s.tables, 6), terr: count(s.terr, 6), staff: count(s.staff, 9), sea: count(s.sea, 6), finn: count(s.finn, 1), sty: Object.fromEntries(['wall', 'floor', 'counter', 'table', 'mochi'].map(k => [k, String((s.sty || {})[k] || '')]).filter(x => /^[a-z]{1,12}$/.test(x[1]))), chair: count(s.up && s.up.chair, 20), items: on(s.items), decor: on(s.decor) };
 }
+const liveNow = async (env, friend) => (await ask(boxOf(env, 'live:' + friend), '_live', {})).on;
 async function visit(env, friend) {
   const { cafe } = await (await boxOf(env, 'cafe:' + friend).fetch('https://box/_cafe')).json();
   if (!cafe) return null;
   const { save } = await (await boxOf(env, cafe.owner).fetch('https://box/' + MOCHI)).json();
   return save ? { name: cafe.name, ...look(save) } : null;
 }
+
+// Live co-op. A SaveBox named "live:FRIEND-CODE" passes messages between the owner and up to three friends they let in. It stores nothing.
+// All of it shares the free daily allowance with the cloud saves, so "live:meter" stops new live play at LIVE_MIN minutes a day (UTC).
+const MATES = 3, LIVE_MIN = 900;
+const tell = (ws, m) => { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (e) {} };
 
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -72,12 +80,17 @@ export default {
       const v = /^\/api\/cafe\/([^/]+)$/.exec(url.pathname);
       if (v && req.method === 'GET') return FRIEND.test(v[1]) ? (async () => {
         const mine = req.headers.get('x-save-code') || '', cafe = await visit(env, v[1]);
-        return json({ cafe, shift: !cafe ? 'no' : CODE.test(mine) ? (await shift(env, v[1], mine)).state : 'ok' });
+        return json({ cafe, live: !!cafe && await liveNow(env, v[1]), shift: !cafe ? 'no' : CODE.test(mine) ? (await shift(env, v[1], mine)).state : 'ok' });
       })() : json({ error: 'code' }, 400);
       if (url.pathname === '/api/cafes' && req.method === 'GET') {
         const list = [...new Set((url.searchParams.get('c') || '').split(','))].filter(c => FRIEND.test(c)).slice(0, LOOKUPS);
-        const all = await Promise.all(list.map(async c => { const x = await visit(env, c); return [c, x && { name: x.name, lvl: x.lvl, served: x.served }]; }));
+        const all = await Promise.all(list.map(async c => { const x = await visit(env, c); return [c, x && { name: x.name, lvl: x.lvl, served: x.served, live: await liveNow(env, c) }]; }));
         return json({ cafes: Object.fromEntries(all) });
+      }
+      const lv = /^\/api\/live\/([^/]+)$/.exec(url.pathname);
+      if (lv) {
+        if (!FRIEND.test(lv[1]) || !origin || req.headers.get('upgrade') !== 'websocket') return json({ error: 'code' }, 400);
+        return boxOf(env, 'live:' + lv[1]).fetch(new Request('https://box/_live?c=' + lv[1], req));
       }
       const code = req.headers.get('x-save-code') || '';
       if (!CODE.test(code)) return json({ error: 'code' }, 400);
@@ -134,12 +147,90 @@ export default {
 };
 
 export class SaveBox {
-  constructor(ctx) { this.s = ctx.storage; }
+  constructor(ctx, env) { this.s = ctx.storage; this.ctx = ctx; this.env = env; this.rate = new Map(); }
+  // ---- live rooms ----
+  who(role) { return this.ctx.getWebSockets().filter(w => { const a = w.deserializeAttachment(); return a && a.role === role && w.readyState === 1; }); }
+  mates() { return this.who('mate').filter(w => w.deserializeAttachment().ok); }
+  live(req) {
+    if (req.headers.get('upgrade') !== 'websocket') return json({ on: this.who('host').length > 0 && this.mates().length < MATES });
+    if (this.ctx.getWebSockets().length > 12) return json({ error: 'busy' }, 429);
+    const [a, b] = Object.values(new WebSocketPair());
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'q'));
+    this.ctx.acceptWebSocket(b);
+    b.serializeAttachment({ c: new URL(req.url).searchParams.get('c') });
+    return new Response(null, { status: 101, webSocket: a });
+  }
+  async webSocketMessage(ws, raw) {
+    const a = ws.deserializeAttachment() || {}, host = a.role === 'host', now = Date.now();
+    if (typeof raw !== 'string' || raw.length > (host ? 24000 : 300)) return ws.close(1009, 'size');
+    const r = this.rate.get(ws) || { t: now, n: 0 };
+    if (now - r.t > 1000) { r.t = now; r.n = 0; }
+    this.rate.set(ws, r);
+    if (++r.n > 25) return;
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+    if (!a.role) {
+      if (m.t !== 'hi') return ws.close(1008, 'hi');
+      if (m.role === 'host') {
+        const ok = CODE.test(m.code || '') && await friendCode(m.code) === a.c && ((await (await boxOf(this.env, 'cafe:' + a.c).fetch('https://box/_cafe')).json()).cafe || {}).owner === m.code;
+        if (!ok) { tell(ws, { t: 'bad' }); return ws.close(1008, 'code'); }
+        if ((await ask(boxOf(this.env, 'live:meter'), '_meter', {})).full) { tell(ws, { t: 'busy' }); return ws.close(1000); }
+        for (const w of this.who('host')) { tell(w, { t: 'moved' }); w.close(1000); }
+        ws.serializeAttachment({ ...a, role: 'host' });
+        tell(ws, { t: 'hi' });
+        // Friends who stayed connected while the owner was away knock again.
+        for (const w of this.who('mate')) { const b = w.deserializeAttachment(); w.serializeAttachment({ ...b, ok: 0 }); tell(ws, { t: 'knock', id: b.id, l: b.l }); }
+        return;
+      }
+      if (!/^[a-z2-7]{12}$/.test(m.id || '')) return ws.close(1008, 'id');
+      for (const w of this.who('mate')) if (w.deserializeAttachment().id === m.id) { w.serializeAttachment({ c: a.c, role: 'old' }); w.close(1000); }
+      const h = this.who('host')[0];
+      if (!h) { tell(ws, { t: 'nohost' }); return ws.close(1000); }
+      if (this.mates().length >= MATES) { tell(ws, { t: 'full' }); return ws.close(1000); }
+      const l = /^[a-z]{1,12}$/.test(m.l || '') ? m.l : '';
+      ws.serializeAttachment({ ...a, role: 'mate', id: m.id, l, ok: 0 });
+      return tell(h, { t: 'knock', id: m.id, l });
+    }
+    if (host) {
+      if (m.t === 'ok' || m.t === 'no' || m.t === 'kick') {
+        for (const w of this.who('mate')) {
+          const b = w.deserializeAttachment();
+          if (b.id !== m.id) continue;
+          if (m.t === 'ok') { if (!b.ok && this.mates().length >= MATES) { tell(w, { t: 'full' }); w.close(1000); continue; } w.serializeAttachment({ ...b, ok: 1 }); tell(w, m); } else { tell(w, { t: m.t }); w.close(1000); }
+        }
+        return;
+      }
+      if (m.t !== 's' && m.t !== 'look') return;
+      for (const w of this.mates()) tell(w, raw);
+      // Count minutes of real play. Waiting rooms cost nothing.
+      if (!this.tick) this.tick = now;
+      if (now - this.tick > 60000) {
+        const add = Math.min(5, Math.round((now - this.tick) / 60000)); this.tick = now;
+        if ((await ask(boxOf(this.env, 'live:meter'), '_meter', { add })).full) for (const w of this.ctx.getWebSockets()) { tell(w, { t: 'busy' }); w.close(1000); }
+      }
+      return;
+    }
+    if (a.role === 'mate' && a.ok) { const h = this.who('host')[0]; if (h) tell(h, { t: 'g', id: a.id, m }); }
+  }
+  async webSocketClose(ws) {
+    const a = ws.deserializeAttachment() || {};
+    this.rate.delete(ws);
+    try { ws.close(1000); } catch (e) {} // finishes the goodbye, or the player's browser keeps waiting
+    if (a.role === 'host') { if (!this.who('host').some(w => w !== ws)) for (const w of this.who('mate')) tell(w, { t: 'gone' }); }
+    else if (a.role === 'mate' && !this.who('mate').some(w => w !== ws && w.deserializeAttachment().id === a.id)) for (const w of this.who('host')) tell(w, { t: 'left', id: a.id });
+  }
+  webSocketError(ws) { return this.webSocketClose(ws); }
   async fetch(req) {
     const game = new URL(req.url).pathname.slice(1);
     if (!game) {
       const all = await this.s.list({ prefix: 'save:' });
       return json(Object.fromEntries([...all].map(([k, v]) => [k.slice(5), v])));
+    }
+    if (game === '_live') return this.live(req);
+    if (game === '_meter') {
+      const { add } = await req.json(), day = new Date().toISOString().slice(0, 10), m = (await this.s.get('meter')) || {}, n = (m.day === day ? m.n : 0) + (add || 0);
+      if (add) await this.s.put('meter', { day, n });
+      return json({ full: n >= LIVE_MIN });
     }
     if (game === '_cafe') {
       const cafe = (await this.s.get('cafe')) || null;
