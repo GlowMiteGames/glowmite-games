@@ -1,6 +1,8 @@
 /* Fresh Out - small WebGL2 engine. Everything on screen is an instance of a few simple shapes,
    so a whole shop draws in a handful of calls and runs on phones. No outside library needed. */
 'use strict';
+// Older browsers have no roundRect. Without it the game stopped while loading.
+if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(Array.isArray(r) ? r[0] || 0 : r || 0, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
 let gl, canvas;
 let VW=innerWidth, VH=innerHeight, U=1; // screen size in CSS pixels, and how big menus and buttons are drawn
 const PRIMS = {}, STRIDE = 24;
