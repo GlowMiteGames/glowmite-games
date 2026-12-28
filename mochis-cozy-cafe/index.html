@@ -3061,8 +3061,8 @@ function gameIcon(g){return c=>{const n=90;c.save();if(g==='pong'){c.fillStyle='
 /* Hide and seek. The seed picks who hides where, by named spots, so every screen shows the same places. The owner's device decides who found a cat first. */
 const SEEK_T=80;
 function spots(r){const t=L.rooms[r].tables,fs=L.rooms[r].fs, tb=i=>t[i%t.length], c=L.chalk, w=L.win, d=L.door, cx=q=>L.x0+(L.x1-L.x0)*q, low=H-L.botR-12;
-  const all=[[cx(.5),L.ct-6],[cx(.95),L.ct-6],[d.x-d.w/2-10,L.wallH+12],[tb(0).x,tb(0).y-6*fs],[tb(1).x,tb(1).y-6*fs],[tb(2).x-26*fs,tb(2).y-4*fs],[24,L.wallH+150],[W-26,L.wallH+190],[28,low],[W-30,low]];
-  return all.concat(r===0?[[c.x+c.w*.75,c.y-8],[w.x+w.w*.78,w.y+w.h+3]]:r===1?[[cx(.3),L.ct-162],[tb(1).x,tb(1).y-196*fs]]:[[cx(.7),L.ct-172],[tb(0).x,tb(0).y-196*fs]])}
+  const all=[[cx(.5),L.ct-6],[cx(.95),L.ct-6],[d.x-d.w/2-10,L.wallH+12],[tb(0).x,tb(0).y-6*fs],[tb(1).x,tb(1).y-6*fs],[tb(2).x-26*fs,tb(2).y-(L.land?62:4)*fs],[24,L.wallH+150],[W-26,L.wallH+190],[28,low],[W-30,low]];
+  return all.concat(r===0?[[c.x+c.w*.75,c.y+c.h+4],[w.x+w.w*.78,w.y+w.h+3]]:r===1?[[cx(.3),L.ct-162],[tb(1).x,tb(1).y-196*fs]]:[[cx(.7),L.ct-172],[tb(0).x,tb(0).y-196*fs]]).map(([x,y])=>[x,Math.max(y,L.topR+34)])} // never under the buttons at the top
 function seekStart(s,seed,ids,out){
   const R=rand32(seed), rooms=openRooms().filter(r=>r<3), used=new Set(), l=[], cats=CATS.map((_,i)=>i);
   for(let i=0;i<6;i++){let r,p,g=0;do{r=rooms[(i+Math.floor(R()*rooms.length))%rooms.length];p=Math.floor(R()*12)}while(used.has(r+'.'+p)&&g++<60);used.add(r+'.'+p);l.push({c:cats.splice(Math.floor(R()*cats.length),1)[0],r,p,by:null,f:R()<.5?-1:1})}
