@@ -92,14 +92,21 @@
         if (!up || busy || Date.now() - last < GAP) return void setTimeout(o.done);
         run('interstitial', o.mute, (won, shown) => { if (shown) last = Date.now(); o.done(); });
       },
-      // The one homepage banner. The whole box stays hidden unless an ad really shows.
-      banner(box, slot) {
+      // A homepage banner. The box is hidden when there's no ad for it. small: a short banner on phones.
+      // Each one is only requested when the player scrolls near it, since ads nobody sees earn little.
+      banner(box, slot, small) {
         const go = async () => { try {
-          box.hidden = false; const wide = slot.clientWidth >= 728; slot.style.minHeight = wide ? '90px' : '250px';
-          const ad = await window.pgAds.requestPageAd({ el: slot.id, type: 'banner_1', sizes: wide ? [[728, 90]] : slot.clientWidth >= 336 ? [[336, 280], [300, 250]] : [[300, 250]] });
+          box.hidden = false; const w = slot.clientWidth, wide = w >= 728; slot.style.minHeight = wide ? '90px' : small ? (w >= 320 ? '100px' : '50px') : '250px';
+          const ad = await window.pgAds.requestPageAd({ el: slot.id, type: 'banner_1', sizes: wide ? [[728, 90]] : small ? (w >= 320 ? [[320, 100], [320, 50]] : [[300, 50]]) : w >= 336 ? [[336, 280], [300, 250]] : [[300, 250]] });
           ad.addEventListener('empty', () => { box.hidden = true; }); if (ad.state === 'empty') box.hidden = true;
         } catch (e) { box.hidden = true; } };
-        if (up) go(); else addEventListener('glowads', go, { once: true });
+        const near = () => {
+          if (!window.IntersectionObserver) return go();
+          const mark = document.createElement('div'); box.before(mark);   // a hidden box can't be watched, so watch the spot above it
+          const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); mark.remove(); go(); } }, { rootMargin: '500px 0px' });
+          io.observe(mark);
+        };
+        if (up) near(); else addEventListener('glowads', near, { once: true });
       }
     };
   }

@@ -15,10 +15,12 @@ const friendCode = async code => {
   const s = [...h.slice(0, 8)].map(x => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[x % 31]).join('');
   return s.slice(0, 4) + '-' + s.slice(4);
 };
-// A friend's shift: serving 10 customers leaves a set gift for the owner and a tip for the helper, both from their own level.
+// A friend's shift: serving 10 customers leaves a set gift for the owner and a tip for the helper, each worth about 2 minutes of their own café's earnings.
 // Limits count over 20 hours, so they work the same in every time zone. Nothing here can take money away.
 const REST = 20 * 36e5, SHIFTS = 5, HELPERS = 10, WAITING = 30;
-const reward = lvl => Math.round(Math.pow(Math.max(1, Math.min(60, lvl)), 1.6)) * 10;
+// Same prices as ITEMS in the game. A treat missing here only makes the reward a little lower.
+const PRICE = { coffee: 5, tea: 7, croissant: 10, capp: 14, cake: 18, smoothie: 24, matcha: 30, cocoa: 36, mochi: 46, pancake: 58, boba: 72, waffle: 88, macaron: 105, cheese: 125, frappe: 150, parfait: 180 };
+const reward = s => Math.round(Math.max(5, ...Object.keys(PRICE).filter(k => s.items && s.items[k]).map(k => PRICE[k])) * (1 + count(s.up && s.up.beans, 8) / 10) * (count(s.tables, 6) + count(s.terr, 6) + 3) * .55) * 10;
 const ask = async (box, path, body) => (await box.fetch('https://box/' + path, { method: 'POST', body: JSON.stringify(body) })).json();
 // ok: a finished shift here pays. done: this helper was just here. full: enough help today. max: the helper's five are used up.
 async function shift(env, friend, code, add) {
@@ -28,13 +30,13 @@ async function shift(env, friend, code, add) {
   let { state } = await ask(there, '_help', o);
   if (state === 'ok') ({ state } = await ask(here, '_shift', {}));
   if (state !== 'ok' || !add) return { state };
-  const level = async c => { const { save } = await (await boxOf(env, c).fetch('https://box/' + MOCHI)).json(); return save ? count(JSON.parse(save.data).lvl, 9999) : 0; };
-  const [mine, theirs] = await Promise.all([level(code), level(cafe.owner)]);
+  const worth = async c => { const { save } = await (await boxOf(env, c).fetch('https://box/' + MOCHI)).json(); return save ? reward(JSON.parse(save.data)) : 0; };
+  const [mine, theirs] = await Promise.all([worth(code), worth(cafe.owner)]);
   if (!mine || !theirs) return { state: 'no save' };
-  const gift = reward(theirs), done = await ask(there, '_help', { ...o, gift });
+  const gift = theirs, done = await ask(there, '_help', { ...o, gift });
   if (done.state !== 'ok') return done;
   await ask(here, '_shift', { add: 1 });
-  return { state: 'ok', tip: reward(mine), gift };
+  return { state: 'ok', tip: mine, gift };
 }
 const boxOf = (env, name) => env.SAVES.get(env.SAVES.idFromName(name));
 const count = (v, max) => Math.max(0, Math.min(max, Math.floor(+v) || 0));
