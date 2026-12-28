@@ -39,7 +39,7 @@ const inCar=()=>P.x-(isUp(P.x)?UX:0)>LD[0]-.05&&P.x-(isUp(P.x)?UX:0)<LD[1]+.05&&
 function rideLift(){ if(veilT)return; const v=$('veil');veilT=1;Snd.ding();v.classList.add('on');setTimeout(()=>{ if(!playing){v.classList.remove('on');veilT=0;return;} const u=isUp(P.x);P.x=(u?0:UX)+LX;P.z=-5.55;P.yaw=0;P.pitch=-.04;P.vx=P.vz=0;dirty=true;if(!u){boardPaint();crewPaint();screenPaint();}Snd.door();if(!u){if(!S.tr.lift)UI.banner('Home and gifts','The first floor above the shop');track('lift',1);}setTimeout(()=>{v.classList.remove('on');veilT=0;},130);},300); }
 /* the box of space that is lit as indoors, for the floor the camera is on */
 const roomBox=()=>isUp(R.cam.x)?[UX+X0,UX+10,Math.min(UB,SB[0]),Z1]:[hasWC()&&R.cam.z<4.8?WX:X0,roomX1(),Math.min(backZ(),hasUp()?LB:0),Z1];
-function floorStep(){ const z=zoneOfX(R.cam.x),u=z||(isUp(R.cam.x)?'up':'');R.win=null;if(z)zoneEnv(R.env,z);if(u!==floorWas){floorWas=u;dirty=true;} }
+function floorStep(){ const z=zoneOfX(R.cam.x),u=z||(isUp(R.cam.x)?'up':'');R.win=null;R.env.lit=1;if(z)zoneEnv(R.env,z);if(u!==floorWas){floorWas=u;dirty=true;} }
 
 /* ---------- the shop's back wall downstairs, with gaps for the stock room and the elevator ---------- */
 function backWall(rm,wall,pc,x0,x1,gaps,ox){ let x=x0;for(const [g,h]of gaps){if(g-x>.02)wall(ox+(x+g)/2,Z0-.05,g-x,.1);rm.add('box',ox+(g+h)/2,2.68,Z0-.05,h-g,.96,.1,pc,{b:0,mode:9});x=h;}if(x1-x>.02)wall(ox+(x+x1)/2,Z0-.05,x1-x,.1); }

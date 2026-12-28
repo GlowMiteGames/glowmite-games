@@ -1530,7 +1530,23 @@ function buy(id,el){
   save();renderShop();hud();
 }
 function openShop(t){tab=t||tab;paused=true;$('sheet').classList.add('on');renderShop();if(S.tut===2&&tab==='menu'){S.tut=3;tip('')}sfx('tap')}
-function closeShop(){$('sheet').classList.remove('on');paused=false;sfx('tap')}
+function closeShop(){$('sheet').classList.remove('on');paused=false;sfx('tap');breakAd()}
+/* Break ad: once 5 minutes of play have passed since the last ad of any kind, it comes at the next calm moment (shop closed,
+   goal collected, room switched). With no calm moment for 30 seconds, a short notice comes first, then the ad.
+   Never during rush hour. The café stays paused behind it. */
+let brkT=0,brkOn=0;const BRK=300;
+setInterval(()=>{
+  if(mode!=='play'||brkOn||document.hidden)return;
+  brkT++;
+  if(brkT<BRK+30||paused||rushOn()||!window.GlowAds)return;
+  brkT=BRK-60;toast('Coffee break! Short ad in 3 seconds');
+  setTimeout(()=>{if(!paused){brkT=BRK;breakAd()}},3000);
+},1000);
+function breakAd(){
+  const V=window.GlowAds;if(!V||mode!=='play'||brkOn||brkT<BRK||rushOn()||$('modal').classList.contains('on'))return;
+  brkOn=1;paused=true;brkT=BRK-60;   // no ad ready: try again in a minute. An ad that shows sets it to 0 in padMute
+  V.pause('shop-close',{mute:padMute,done(){brkOn=0;paused=$('sheet').classList.contains('on')||$('modal').classList.contains('on')}});
+}
 const MQ=[];
 function qModal(...a){if($('modal').classList.contains('on'))MQ.push(a);else modal(...a)}
 function modal(title,body,buttons){
@@ -1549,7 +1565,7 @@ function pauseMenu(){
 /* Pause menu cash: the player can watch an ad for $(10 + 10 × level), then one more to double it.
    Every few minutes at most, and only when an ad is really ready (the button shows only then). */
 let padNext=0,padTok=0;const PAD_GAP=240000;
-const padMute=on=>{try{if(A.ctx)on?A.ctx.suspend():A.ctx.resume()}catch(_){}};
+const padMute=on=>{brkT=0;try{if(A.ctx)on?A.ctx.suspend():A.ctx.resume()}catch(_){}};
 function padGive(x,msg){S.coins+=x;S.earned+=x;save();lastHud='';sfx('coin');bumpCoins();hud();toast(msg)}
 function pauseAd(){
   const V=window.GlowAds;if(!V||Date.now()<padNext)return;
@@ -1612,13 +1628,14 @@ function switchRoom(){
   if(S.terr<=0||mode!=='play')return;
   useRoom(1-room);room=cr;parts=[];texts=[];bgDirty=true;lastHud='';updRoomBtn();sfx('tap');
   toast(room?'Out on the garden terrace':'Back inside the café');
+  breakAd();
 }
 /* Optional video ads. Nothing here runs unless ../ads.js is switched on (window.GlowAds).
    One offer per visit: double the money helpers earned while away, or else the daily bonus. */
 const ADR='<div id="adr"></div>';let adUsed=0;
 function adOffer(x){
   const V=window.GlowAds,e=$('adr');if(!V||adUsed||!e||x<1)return;adUsed=1;let got=0;
-  V.reward('double-money',{mute:on=>{try{if(A.ctx)on?A.ctx.suspend():A.ctx.resume()}catch(_){}},
+  V.reward('double-money',{mute:padMute,
     offer(go){if(!e.isConnected||got)return;e.innerHTML='<button class="btn alt" data-ad style="width:100%;margin-top:12px">Watch an ad: +$'+fmt(x)+'</button>';e.firstChild.onclick=()=>{e.innerHTML='';go()}},
     done(){if(got)return;got=1;S.coins+=x;S.earned+=x;save();lastHud='';sfx('coin');bumpCoins();if(e.isConnected)e.innerHTML='<b>Doubled! +$'+fmt(x)+' more</b>';else toast('+$'+fmt(x)+' bonus')}});
 }
@@ -1626,7 +1643,7 @@ function adOffer(x){
 let tipT=0;setInterval(()=>{
   if(!window.GlowAds||adUsed||mode!=='play'||paused||document.hidden||$('modal').classList.contains('on')||++tipT<180)return;
   const x=30+S.lvl*20;adUsed=1;let shown=0;
-  GlowAds.reward('tip-jar',{mute:on=>{try{if(A.ctx)on?A.ctx.suspend():A.ctx.resume()}catch(_){}},
+  GlowAds.reward('tip-jar',{mute:padMute,
     offer(go){if(shown||mode!=='play')return;shown=1;qModal('Fill the tip jar?','Watch a short ad and get <b>$'+fmt(x)+'</b> for the café.',[{t:'Watch an ad',f:go},{t:'No thanks',c:'alt'}])},
     done(){S.coins+=x;S.earned+=x;save();lastHud='';sfx('coin');bumpCoins();toast('Tip jar: +$'+fmt(x))}});
 },1000);
@@ -1738,6 +1755,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 window.addEventListener('keydown',e=>{
   if(mode!=='play')return;
+  if(brkOn)return;
   if(e.key==='Escape'){if($('modal').classList.contains('on'))closeModal();else if($('sheet').classList.contains('on'))closeShop();else pauseMenu();return}
   if(e.key==='m'||e.key==='M'){setMute(!S.mute);return}
   if(paused)return;
@@ -1754,7 +1772,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b
 $('pauseB').onclick=()=>{audioInit();pauseMenu()};
 $('muteB').onclick=()=>{audioInit();setMute(!S.mute)};
 $('roomB').onclick=()=>{audioInit();switchRoom()};
-$('goal').onclick=()=>{const g=goalAt(S.goal);if(g.f()){S.coins+=g.r;S.goal++;sfx('lvl');bumpCoins();toast('Goal done! +$'+fmt(g.r));save();lastHud='';bonusAd('goal-double','Goal done!',g.r)}else{toast(g.d)}};
+$('goal').onclick=()=>{const g=goalAt(S.goal);if(g.f()){S.coins+=g.r;S.goal++;sfx('lvl');bumpCoins();toast('Goal done! +$'+fmt(g.r));save();lastHud='';bonusAd('goal-double','Goal done!',g.r);setTimeout(breakAd,1200)}else{toast(g.d)}};
 
 /* ---------------- loop / boot ---------------- */
 let lastT=0, saveT=0, relay=0;
