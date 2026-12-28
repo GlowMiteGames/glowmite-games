@@ -158,8 +158,8 @@ function completeSale(){ if(!CO||CO.ph!=='pay')return; const c=CO.c; let rev=CO.
   Snd.cash();UI.pop('+'+$m(rev)+(tip?'  tip '+$m(tip):''));
   if(CO.reg)track('reg',1); if(CO.reg&&!c.noFav){const id=CO.reg.id,h=S.reg[id]=Math.min(6,(S.reg[id]||0)+1),i=NEED.indexOf(h);if(i>=0){UI.story(CO.reg,i);if(i===3){S.cash+=5000;S.d.other+=5000;}}else say(c,'See you soon!',2.5);} else say(c,st>4.3?pickR(['Thanks so much!','Love this place.','Have a good one!']):st>3?'Thanks.':'Hmm. Okay, bye.',2.2);
   addXP(n+(st>4.3?2:0)); c.look.bagged=true;c.bag=true;CO=null;leave(c);UI.reg(); if(S.tut===3){S.tut=4;} }
-function enterReg(i){if(P.hold){UI.toast('Put the box down first','warn');return;}P.till=i||0;P.reg=true;const f=tillF(P.till);P.yaw=-PI/2+tA(f);P.pitch=-.5;tillShare(P.till);UI.reg();UI.mode();}
-function leaveReg(){if(!P.reg)return;P.reg=false;const f=tillF(P.till||0),me=staff.cashier&&staff.cashier.tl===P.till;[P.x,P.z]=me?tw(f,4.55,1.35):tw(f,4.2,2.4);P.pitch=-.1;if(CO&&CO.ph==='pay')CO.given=0;UI.reg();UI.mode();}
+function enterReg(i){if(P.hold){UI.toast('Put the box down first','warn');return;}P.till=i||0;P.reg=true;const f=tillF(P.till);P.yaw=-PI/2+tA(f);P.pitch=-.5;tillShare(P.till);Ctl.release();/* the till has buttons to click, so it lets go of the mouse */UI.reg();UI.mode();}
+function leaveReg(){if(!P.reg)return;P.reg=false;const f=tillF(P.till||0),me=staff.cashier&&staff.cashier.tl===P.till;[P.x,P.z]=me?tw(f,4.55,1.35):tw(f,4.2,2.4);P.pitch=-.1;if(CO&&CO.ph==='pay')CO.given=0;UI.reg();UI.mode();if(playing&&!paused)Ctl.lock();}
 function upCO(dt){ tillStep(dt); for(const i of tillIds())if(TL[i].co)atTill(i,()=>upOne(dt,i)); }
 function upOne(dt,n){ for(const i of CO.items){i.in=Math.min(1,i.in+dt*3);if(i.s&&i.a<1)i.a=Math.min(1,i.a+dt*2.6);} if(CO.pt>0)CO.pt-=dt;
   if(cashAt(n)&&!atReg()){CO.t+=dt*(happy()?1.7:1)*crewFast();if(CO.ph==='scan'&&CO.t>.75-lu('train')*.09){CO.t=0;scan();(n===2?staff.helper:staff.cashier).reach=1;}else if(CO.ph==='pay'&&CO.t>1.3){CO.cash=false;completeSale();crewDid(n===2?'helper':'cashier');}} }
