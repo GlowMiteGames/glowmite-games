@@ -45,7 +45,7 @@ const count = (v, max) => Math.max(0, Math.min(max, Math.floor(+v) || 0));
 // Only what a visitor can see. Money, goals and everything else in the save stays private.
 function look(save) {
   const s = JSON.parse(save.data), on = o => Object.fromEntries(Object.keys(o || {}).filter(k => /^[a-z]{1,12}$/.test(k) && o[k]).slice(0, 60).map(k => [k, 1]));
-  return { lvl: count(s.lvl, 9999), served: count(s.served, 1e12), tables: count(s.tables, 6), terr: count(s.terr, 6), staff: count(s.staff, 9), sea: count(s.sea, 6), finn: count(s.finn, 1), sty: Object.fromEntries(['wall', 'floor', 'counter', 'table', 'mochi'].map(k => [k, String((s.sty || {})[k] || '')]).filter(x => /^[a-z]{1,12}$/.test(x[1]))), chair: count(s.up && s.up.chair, 20), items: on(s.items), decor: on(s.decor) };
+  return { lvl: count(s.lvl, 9999), served: count(s.served, 1e12), tables: count(s.tables, 6), terr: count(s.terr, 6), staff: count(s.staff, 9), sea: count(s.sea, 6), finn: count(s.finn, 1), lounge: count(s.lounge, 1), cats: Object.fromEntries(Object.entries(s.cats || {}).filter(([k]) => /^[a-z]{1,12}$/.test(k)).slice(0, 20).map(([k, n]) => [k, count(n, 9999)])), sty: Object.fromEntries(['wall', 'floor', 'counter', 'table', 'mochi'].map(k => [k, String((s.sty || {})[k] || '')]).filter(x => /^[a-z]{1,12}$/.test(x[1]))), chair: count(s.up && s.up.chair, 20), items: on(s.items), decor: on(s.decor) };
 }
 const liveNow = async (env, friend) => (await ask(boxOf(env, 'live:' + friend), '_live', {})).on;
 async function visit(env, friend) {
@@ -162,7 +162,7 @@ export class SaveBox {
   }
   async webSocketMessage(ws, raw) {
     const a = ws.deserializeAttachment() || {}, host = a.role === 'host', now = Date.now();
-    if (typeof raw !== 'string' || raw.length > (host ? 24000 : 300)) return ws.close(1009, 'size');
+    if (typeof raw !== 'string' || raw.length > (host ? 24000 : 1000)) return ws.close(1009, 'size');
     const r = this.rate.get(ws) || { t: now, n: 0 };
     if (now - r.t > 1000) { r.t = now; r.n = 0; }
     this.rate.set(ws, r);
@@ -200,7 +200,7 @@ export class SaveBox {
         }
         return;
       }
-      if (m.t !== 's' && m.t !== 'look') return;
+      if (m.t !== 's' && m.t !== 'look' && m.t !== 'gm') return;
       for (const w of this.mates()) tell(w, raw);
       // Count minutes of real play. Waiting rooms cost nothing.
       if (!this.tick) this.tick = now;
