@@ -388,7 +388,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
   </div>
   <div class="acts">
     <button class="btn" id="bRestart">Start fresh</button>
-    <button class="btn pri" id="bHint" aria-haspopup="true" aria-expanded="false">Hints · <span id="hintN">3</span></button><div class="hmenu" id="hmenu"><button id="hFree"><b>Circle a first letter</b><small id="hFreeS"></small></button><button id="hReveal"><b>Reveal a whole word</b><small id="hRevS">5 leaves</small></button><button id="hAd" hidden><b>Watch an ad</b><small>Get 1 free hint</small></button></div>
+    <button class="btn pri" id="bHint" style="white-space:nowrap" aria-haspopup="true" aria-expanded="false"><span id="hintT">Hints · </span><span id="hintN">3</span></button><div class="hmenu" id="hmenu"><button id="hAd" hidden><b>▶ Watch an ad</b><small>Get 1 hint back</small></button><button id="hFree"><b>Circle a first letter</b><small id="hFreeS"></small></button><button id="hReveal"><b>Reveal a whole word</b><small id="hRevS">5 leaves</small></button></div>
   </div>
 </section>
 
@@ -536,6 +536,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
 .hmenu button{text-align:left;padding:10px 12px;border-radius:12px;min-height:44px;background:var(--cell)}
 .hmenu button b{display:block}.hmenu button small{color:var(--mut);font-size:13px}
 .hmenu button:disabled{opacity:.45;cursor:default}
+.hmenu #hAd{background:var(--leaf);color:var(--card)}.hmenu #hAd small{color:inherit}
 .acts{position:relative}
 .tut{position:absolute;inset:0;z-index:7;pointer-events:none}
 .tut .cap{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px;white-space:nowrap;z-index:2}
@@ -753,7 +754,7 @@ function renderWords(){
  $('cnt').textContent=G.found.length+' / '+G.words.length;$('bar').style.width=(G.found.length/G.words.length*100)+'%';
  const nb=G.bonus.length;$('sec').textContent=nb?(G.bfound.length===nb?`All ${nb} secret words found!`:`${nb-G.bfound.length} secret word${nb-G.bfound.length>1?'s':''} hidden`):'';
  $('sec').hidden=!nb;
- $('hintN').textContent=S.hints;$('bHint').disabled=G.over;
+ hintBtn();$('bHint').disabled=G.over;
 }
 function line(p,col,w,pat){const a=p[0],b=p[p.length-1],xy=`x1="${a[1]+.5}" y1="${a[0]+.5}" x2="${b[1]+.5}" y2="${b[0]+.5}" stroke-linecap="round"`;
  if(!S.cb||pat==null)return`<line ${xy} stroke="${col}" stroke-width="${w}" opacity=".55"/>`;
@@ -883,11 +884,14 @@ function burst(){const b=$('burst');b.innerHTML=Array.from({length:22},()=>{cons
 
 function closeHints(){$('hmenu').classList.remove('open');$('bHint').setAttribute('aria-expanded','false')}
 $('bHint').onclick=e=>{e.stopPropagation();if(G.over)return;const m=$('hmenu'),open=!m.classList.contains('open');
- $('hFree').disabled=!S.hints;$('hFreeS').textContent=S.hints?`Free · ${S.hints} hint${S.hints>1?'s':''} left`:'No hints left. Finish rounds to earn more';
+ $('hFree').disabled=!S.hints;$('hFreeS').textContent=S.hints?`Free · ${S.hints} hint${S.hints>1?'s':''} left`:'No hints left. Finishing a round earns one too';
  $('hReveal').disabled=S.wal<5;$('hRevS').textContent=S.wal<5?`5 leaves · you have ${S.wal}`:`5 leaves · you have ${S.wal}`;
  m.classList.toggle('open',open);$('bHint').setAttribute('aria-expanded',open);sfx('tick');$('hAd').hidden=true;if(open)adHint()};
 /* Optional video ads. Nothing here runs unless ../ads.js is switched on (window.GlowAds). */
 /* out of hints: watch an ad for one more */
+let adUp=0;addEventListener('glowads',()=>{adUp=1;if(G)hintBtn()});
+/* with no hints left and ads ready, the button itself says how to get one */
+function hintBtn(){const ad=adUp&&!S.hints;$('hintT').textContent=ad?'Watch ad · ':'Hints · ';$('hintN').textContent=ad?'+1 hint':S.hints}
 function adHint(){const A=window.GlowAds;if(!A||S.hints)return;let got=0;A.reward('free-hint',{mute:adMute,
  offer(go){if(S.hints||G.over||!$('hmenu').classList.contains('open'))return;$('hAd').hidden=false;$('hAd').onclick=()=>{$('hAd').hidden=true;closeHints();go()}},
  done(){if(got)return;got=1;S.hints++;save();side();renderWords();toast('+1 hint',true)}})}
