@@ -64,6 +64,9 @@ Mochi's rooms and extras: rooms are 0 café, 1 terrace, 2 Seaside Café (`S.sea`
 - Activities (`GAMES`): messages go through the owner's device with `gmSend`, and everything random comes from the shared seed. Pong sends only hits and misses, the stack only drops, latte art the finished drawing. In hide and seek the owner's device decides who found a cat first, even when the owner isn't playing. Ads and café messages wait until a game ends (`gaming()`).
 - Styles tab: the café behind the small panel is the preview. `tryS` is the style being tried on and is never saved. Its pictures are canvases, and the page asks for light colours only, because forced dark modes recolour images.
 - A new treat also needs `drawItem`, `BLURB` and `PRICE` in the worker.
+- Café sign: `closed` (tap the door, or the Café tab) stops new customers in every room. It is not in saves on purpose, so each visit starts open and nobody loses money by forgetting it. The owner's device sends it to friends in live play (`q`).
+- Group tables: `S.big` of the café's six tables (`BIG_COST`, from level 12) are square and seat four, one per side. Far and near seats are numbered from `GROUP`. The first friend (`party`) orders and pays for all, the others (`lead`) follow. `groupT` paces groups: all six should add about 30% idle and 50% tapping, so measure income again after changing it.
+- Door sound: `sfx('door')`, a soft two-note chime in the key of the music. The owner turned down a creak and a brass bell.
 
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.
 
