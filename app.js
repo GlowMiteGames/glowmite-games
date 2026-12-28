@@ -194,7 +194,7 @@
   // Never over an ad, and not while the install section is already on screen.
   const place = () => { nudge.hidden = !want || seen.size > 0; };
   const watch = new IntersectionObserver(l => { for (const x of l) x.isIntersecting ? seen.add(x.target) : seen.delete(x.target); place(); });
-  watch.observe($('ad')); watch.observe($('app'));
+  for (const i of ['ad', 'ad2', 'ad3']) if ($(i)) watch.observe($(i)); watch.observe($('app'));
   $('nudgego').onclick = tap; $('nudgex').onclick = () => { save({ no: Date.now() }); hideNudge(); };
   $('install').onclick = tap;
 

@@ -28,6 +28,8 @@ Ad hooks: every game loads `../ads.js` right after cloud.js. Search a game for `
 
 Ads: ads.js runs all ads. `FOR_PLAYERS` is 'playgama' (the owner turned it on for everyone on Dec 25, 2026); 'off' stops all ads. Use 'google' only after Google approves the site and H5 Games Ads, and never two ad companies at once. `?adtest=1` shows Playgama ads on one browser only, for testing. /api/ads says where ads.js must ask first (EEA, UK, Switzerland, Quebec); no ad code loads there before a yes. It is our own prompt, not a certified TCF consent tool, so don't use it for Google ads in Europe. Keep /ads.txt (one line per ad company) and /privacy.
 
+Homepage banners: three (`#ad2` under the hero, `#ad` after the games, `#ad3` above the saves), each requested when scrolled near. All use Playgama type `banner_1`; other types have to come from Playgama support.
+
 Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `#app` and bar `#nudge` on the homepage):
 - iPhone, iPad and Mac Safari give the installed app empty storage. app.js backs up every save (`GlowCloud.backup`) before showing the install steps, and must not show them if that fails. Safari (iOS 17.2+) copies the server-set `glow_code` cookie into the app, so `welcome()` loads the saves by itself; pasting the save code is the fallback. Never turn that cookie into one set by a script, and keep its Path so /api/me can read it.
 - sw.js asks the internet first and uses the saved copy only offline or after 4 seconds. Never make it cache-first: players would get stuck on old versions. It never handles /api or saves.
