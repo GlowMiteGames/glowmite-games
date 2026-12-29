@@ -2,7 +2,7 @@
   "id": "/",
   "name": "GlowMite Games",
   "short_name": "GlowMite",
-  "description": "Free games that glow. Play on phone, tablet or computer.",
+  "description": "Free games for phones, tablets and computers. Games that glow.",
   "start_url": "/?app",
   "scope": "/",
   "display": "standalone",
