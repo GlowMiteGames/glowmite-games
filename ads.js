@@ -14,8 +14,8 @@
     if (localStorage.getItem('glow_adtest') === '1') use = 'playgama';
   } catch (e) {}
   if (local && window.__adTest) use = 'google';
-  // Test copies of the site show no ads: they aren't the address the ad company approved.
-  if (/-glowmite-games\.glowmite\.workers\.dev$/.test(location.hostname)) use = 'off';
+  // Test copies of the site show no real ads: they aren't the address the ad company approved. A labelled pretend ad lets the owner try the buttons.
+  if (/-glowmite-games\.glowmite\.workers\.dev$/.test(location.hostname)) use = 'pretend';
 
   // The ad choice. 'yes' and 'no' are kept on this device, and 'no' is asked again after six months.
   const KEY = 'glow_ads';
@@ -35,7 +35,24 @@
   // For the privacy page. A changed choice starts from the next page.
   window.GlowAdChoice = { now: choice, ask };
 
-  if (use === 'playgama') playgama(); else if (use === 'google') google();
+  if (use === 'playgama') playgama(); else if (use === 'google') google(); else if (use === 'pretend') pretend();
+
+  function pretend() {
+    let last = 0;
+    const show = (o, end) => {
+      const d = document.createElement('div'); let n = 3;
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147480000;display:grid;place-items:center;background:#10150a;color:#c6ff3d;font:700 22px/1.5 system-ui,sans-serif;text-align:center;padding:24px';
+      const say = () => { d.textContent = 'Pretend ad (test copy only). Done in ' + n; };
+      say(); document.body.append(d); o.mute(true);
+      const t = setInterval(() => { if (--n) return say(); clearInterval(t); d.remove(); o.mute(false); last = Date.now(); end(); }, 1000);
+    };
+    window.GlowAds = {
+      reward(name, o) { setTimeout(() => o.offer(() => show(o, o.done))); },
+      pause(name, o) { Date.now() - last < 120000 ? setTimeout(o.done) : show(o, o.done); },
+      banner() {}
+    };
+    addEventListener('load', () => dispatchEvent(new Event('glowads')));
+  }
 
   function playgama() {
     let up = false, busy = false, last = 0;

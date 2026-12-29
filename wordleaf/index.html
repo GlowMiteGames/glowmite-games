@@ -334,7 +334,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
     </div>
   </div>
   <div class="acts">
-    <button class="btn pri" id="bHint" style="white-space:nowrap" aria-haspopup="true" aria-expanded="false"><span id="hintT">Hints · </span><span id="hintN">3</span></button><div class="hmenu" id="hmenu"><button id="hAd" hidden><b>▶ Watch an ad</b><small>Get 1 hint back</small></button><button id="hFree"><b>Circle a first letter</b><small id="hFreeS"></small></button><button id="hReveal"><b>Reveal a whole word</b><small id="hRevS">5 leaves</small></button></div>
+    <button class="btn pri" id="bHint" style="white-space:nowrap" aria-haspopup="true" aria-expanded="false"><span id="hintT">Hints · </span><span id="hintN">3</span></button><div class="hmenu" id="hmenu"><button id="hAd" hidden><b>▶ Watch an ad</b><small>Get 1 hint back</small></button><button id="hFree"><b>Circle a first letter</b><small id="hFreeS"></small></button><button id="hReveal"><b>Reveal a whole word</b><small id="hRevS">5 leaves</small></button><button id="hRevAd" hidden><b>▶ Reveal a whole word</b><small>Watch an ad · once a round</small></button></div>
   </div>
 </section>
 
@@ -492,7 +492,7 @@ html .grid.pv{box-shadow:0 0 0 1px var(--f1,#c08a55),0 0 0 5px var(--f2,#8a5a36)
 .hmenu button{text-align:left;padding:10px 12px;border-radius:12px;min-height:44px;background:var(--cell)}
 .hmenu button b{display:block}.hmenu button small{color:var(--mut);font-size:13px}
 .hmenu button:disabled{opacity:.45;cursor:default}
-.hmenu #hAd{background:var(--leaf);color:var(--card)}.hmenu #hAd small{color:inherit}
+.hmenu #hAd,.hmenu #hRevAd{background:var(--leaf);color:var(--card)}.hmenu #hAd small,.hmenu #hRevAd small{color:inherit}
 .acts{position:relative}
 .tut{position:absolute;inset:0;z-index:7;pointer-events:none}
 .tut .cap{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:6px 14px;border-radius:999px;white-space:nowrap;z-index:2}
@@ -689,7 +689,8 @@ html.day .board[class*="lk-"] .gbox .grid{box-shadow:0 0 0 2px var(--f1),0 0 0 7
 .t-classic{--k:linear-gradient(160deg,#3b8064,#1f5148)}.t-autumn{--k:linear-gradient(160deg,#c4622f,#7a2c1b)}.t-blossom{--k:linear-gradient(160deg,#cf6a8f,#8f3862)}.t-ocean{--k:linear-gradient(160deg,#2487ac,#15507c)}.t-snow{--k:linear-gradient(160deg,#5b8cbd,#365f92)}.t-night{--k:radial-gradient(circle at 84% 88%,#ffe7a3 0 2px,transparent 3px),radial-gradient(circle at 62% 94%,#fff 0 1px,transparent 2px),linear-gradient(160deg,#4b45a0,#221e5c)}.t-ginger{--k:linear-gradient(160deg,#a65f30,#673317)}
 .lks .lk.eq{border-color:#ffd45e}.lkt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:0 5px}.lkt b{font:500 21px/1.1 Newsreader,Georgia,serif}
 .lks .lk small{color:#fffaf0;background:rgb(0 0 0/.26);padding:4px 10px;border-radius:99px;font-weight:600;font-size:12.5px;white-space:nowrap}.lks .lk.eq small{background:#ffd45e;color:#3a2606}
-.lks .t-ginger{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px}.t-ginger>div{margin-bottom:3px}.t-ginger .lkt{flex-direction:column;align-items:flex-start;gap:10px}.t-ginger .lkt b{font-size:25px}
+.lkw{display:flex;flex-direction:column;gap:8px;min-width:0}.lkw .lk{flex:1;width:100%}.lkw .try{border-color:#ffd45e;background:#ffd45e;color:#3a2606;width:100%;padding:0 6px;font-size:14px}.lkw .try:disabled{opacity:.6}.w-ginger{grid-column:1/-1}
+.lks .t-ginger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px}.t-ginger>div{margin-bottom:3px}.t-ginger .lkt{flex-direction:column;align-items:flex-start;gap:10px}.t-ginger .lkt b{font-size:25px}
 /* phones and tablets: the chapter panel is one line, so the scene shows */
 @media(max-width:860px){
  #chPanel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;padding:11px 16px!important;border-radius:18px}
@@ -795,7 +796,7 @@ function weekTheme(){const n=new Date();if(n.getMonth()===11&&n.getDate()>=14)re
 const daysLeft=()=>7-((new Date().getDay()+6)%7);
 
 let S;
-const fresh=()=>({cur:0,done:{},hints:3,sfx:true,timer:false,vib:true,auto:false,music:false,myst:false,daily:{last:'',streak:0},prog:null,wal:0,st:{},ach:[],looks:[''],look:'',dc:{d:'',c:{},got:[],all:false},track:'',big:false,hc:false,cb:false,tut:false,wk:''});
+const fresh=()=>({cur:0,done:{},hints:3,sfx:true,timer:false,vib:true,auto:false,music:false,myst:false,daily:{last:'',streak:0},prog:null,wal:0,st:{},ach:[],looks:[''],look:'',dc:{d:'',c:{},got:[],all:false},track:'',big:false,hc:false,cb:false,tut:false,wk:'',tr:{id:'',n:0,d:{}}});
 function save(){try{localStorage.setItem('wordleaf1',JSON.stringify(S))}catch(e){}}
 function load(d){let s=null;if(d&&d.cur!=null)s=d;else{try{s=JSON.parse(localStorage.getItem('wordleaf1'))}catch(e){}}
  const f=fresh();S=Object.assign(f,s||{});S.daily=Object.assign(f.daily,S.daily||{});S.done=S.done||{};S.st=S.st||{};S.ach=S.ach||[];S.looks=S.looks||[''];S.dc=S.dc||fresh().dc;
@@ -842,7 +843,7 @@ function start(key){
   (p.bonus||[]).forEach(w=>{const pp=G.bonus.find(x=>x.w===w);if(pp)G.bfound.push(pp)})}
  else S.prog={key:G.key,found:[],bonus:[],hintsUsed:0,elapsed:0,myst:S.myst};
  if(typeof key==='number')S.cur=key;
- tapStart=null;closeHints();$('done').classList.remove('show');hzEl.classList.remove('away');$('glint').innerHTML='';$('shareBox').style.display='none';render();save();tutorial();
+ tapStart=null;closeHints();if(S.tr&&S.tr.id&&!trying()){const l=LOOKS.find(x=>x.id===S.tr.id);tryEnd();applyLook();if(l&&$('start').hidden)setTimeout(()=>toast(`Your ${l.n} try is over. Keep it for ${l.c} leaves in Rewards`),900)}$('done').classList.remove('show');hzEl.classList.remove('away');$('glint').innerHTML='';$('shareBox').style.display='none';render();save();tutorial();
 }
 function render(){
  $('kick').textContent=G.kick;$('title').textContent=G.title;
@@ -991,7 +992,7 @@ function finish(){
   if(!old&&nDone(G.ci*10)===10)post=CH[G.ci].name;
   msg=`Time ${fmt(G.elapsed)}${nb?' · new best!':old?' · best '+fmt(best):''}${old?'':' · +1 hint'}`}
  if(G.daily||G.weekly){G.shareData={kind:G.daily?'Daily':'Weekly',ci:G.ci,title:G.title,n:G.words.length,t:G.elapsed,k:G.bfound.length,l,hints:G.hintsUsed,streak:G.daily?S.daily.streak:0};G.shareData.text=shareText(G.shareData)}
- S.wal+=earned;if(earned)msg+=` · +${earned} ${earned>1?'leaves':'leaf'}`;
+ msg+=tryRound();S.wal+=earned;if(earned)msg+=` · +${earned} ${earned>1?'leaves':'leaf'}`;
  S.prog=null;save();
  $('dLeaves').innerHTML=[0,1,2].map(i=>LEAF.replace('FILL',i<l?'var(--leaf)':'var(--line)')).join('');
  $('dTitle').textContent=post&&!G.daily&&!G.weekly&&G.id===MAIN-1?'Home at last!':post?'Chapter complete!':['','Well found.','Lovely work.','Perfect round.'][l];$('dMsg').textContent=msg+(post?` · Postcard unlocked in Rewards!`+(G.id===MAIN-1?' Hazel is back at her willow.':''):'');
@@ -1011,7 +1012,7 @@ function closeHints(){$('hmenu').classList.remove('open');$('bHint').setAttribut
 $('bHint').onclick=e=>{e.stopPropagation();if(G.over)return;const m=$('hmenu'),open=!m.classList.contains('open');
  $('hFree').disabled=!S.hints;$('hFreeS').textContent=S.hints?`Free · ${S.hints} hint${S.hints>1?'s':''} left`:'No hints left. Finishing a round earns one too';
  $('hReveal').disabled=S.wal<5;$('hRevS').textContent=S.wal<5?`5 leaves · you have ${S.wal}`:`5 leaves · you have ${S.wal}`;
- m.classList.toggle('open',open);$('bHint').setAttribute('aria-expanded',open);sfx('tick');$('hAd').hidden=true;if(open)adHint()};
+ m.classList.toggle('open',open);$('bHint').setAttribute('aria-expanded',open);sfx('tick');$('hAd').hidden=$('hRevAd').hidden=true;$('hReveal').hidden=false;if(open){adHint();adReveal()}};
 /* Optional video ads. Nothing here runs unless ../ads.js is switched on (window.GlowAds). */
 /* out of hints: watch an ad for one more */
 let adUp=0;addEventListener('glowads',()=>{adUp=1;if(G)hintBtn()});
@@ -1020,6 +1021,10 @@ function hintBtn(){const ad=adUp&&!S.hints;$('hintT').textContent=ad?'Watch ad �
 function adHint(){const A=window.GlowAds;if(!A||S.hints)return;let got=0;A.reward('free-hint',{mute:adMute,
  offer(go){if(S.hints||G.over||!$('hmenu').classList.contains('open'))return;$('hAd').hidden=false;$('hAd').onclick=()=>{$('hAd').hidden=true;closeHints();go()}},
  done(){if(got)return;got=1;S.hints++;save();side();renderWords();toast('+1 hint',true)}})}
+/* fewer than 5 leaves: watch an ad to reveal a word, once a round (S.prog.av). It counts as a hint, like paying with leaves */
+function adReveal(){const A=window.GlowAds,g=G;if(!A||S.wal>=5||G.over||!S.prog||S.prog.av)return;let got=0;const live=()=>G===g&&!G.over&&!got&&S.prog&&!S.prog.av;A.reward('reveal-word',{mute:adMute,
+ offer(go){if(!live()||S.wal>=5||!$('hmenu').classList.contains('open'))return;$('hReveal').hidden=true;$('hRevAd').hidden=false;$('hRevAd').onclick=()=>{closeHints();go()}},
+ done(){if(!live())return;got=1;S.prog.av=1;reveal(0)}})}
 /* after a round: watch an ad to double the leaves it earned */
 function adDbl(x){const A=window.GlowAds,b=$('dAd'),g=G;b.hidden=true;if(!A||x<1)return;let got=0;const live=()=>G===g&&G.over&&!got,t=x+(x>1?' more leaves':' more leaf');A.reward('double-leaves',{mute:adMute,
  offer(go){if(!live())return;b.textContent='Watch an ad: +'+t;b.hidden=false;b.onclick=()=>{adWait=1;setTimeout(()=>{adWait=0},4000);go()}},
@@ -1032,9 +1037,10 @@ $('hFree').onclick=()=>{closeHints();if(!S.hints||G.over)return;const left=leftW
  const p=left[Math.floor(Math.random()*left.length)],[r,c]=p.path[0];
  document.querySelectorAll('.cell.hint').forEach(e=>e.classList.remove('hint'));$(`c${r}_${c}`).classList.add('hint');
  S.hints--;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');hzFly(r,c);hzChirp();toast(S.myst?`Hazel found a ${p.w.length}-letter word!`:`Hazel found ${p.w}! It starts here`,true);renderWords();save()};
-$('hReveal').onclick=()=>{closeHints();if(S.wal<5||G.over)return;const left=leftWords();if(!left.length)return;
- const p=left[Math.floor(Math.random()*left.length)];S.wal-=5;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');toast(`Revealed ${p.w} · -5 leaves`,true);side();foundWord(p.w,p.path,true)};
-$('bRestart').onclick=()=>{S.prog=null;start(G.daily?'daily':G.weekly?'weekly':G.id);$('sSet').classList.remove('open');toast('A fresh start',true)};
+function reveal(cost){const left=leftWords();if(!left.length)return;
+ const p=left[Math.floor(Math.random()*left.length)];S.wal-=cost;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');toast(`Revealed ${p.w}`+(cost?` · -${cost} leaves`:''),true);side();foundWord(p.w,p.path,true)}
+$('hReveal').onclick=()=>{closeHints();if(S.wal<5||G.over)return;reveal(5)};
+$('bRestart').onclick=()=>{const av=S.prog&&S.prog.av;S.prog=null;start(G.daily?'daily':G.weekly?'weekly':G.id);if(av){S.prog.av=1;save()}$('sSet').classList.remove('open');toast('A fresh start',true)};
 $('dNext').onclick=()=>{if(G.daily||G.weekly)openSheet('sJourney');else adNext()};
 $('dMap').onclick=()=>openSheet('sJourney');
 $('dShare').onclick=()=>openShare(G.shareData);
@@ -1148,21 +1154,29 @@ let tab='ch',armed='';
 function rewards(){dcFresh();$('wal').textContent=S.wal;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
  if(tab==='ch'){const L=todayDC();h=`<p style="margin:10px 0 0;color:var(--mut)">Three new challenges every day. Each gives 3 leaves, and finishing all three gives 2 bonus hints.</p>`+L.map(([k,g,t])=>{const v=Math.min(S.dc.c[k]||0,g);return aw(k,t,`${v} / ${g}`,v/g,S.dc.got.includes(k),'+3'+LFS)}).join('')+aw('all','All three today','Bonus for finishing every challenge',S.dc.got.length/3,S.dc.all,'+2 hints')}
  if(tab==='ach')h=`<p style="margin:10px 0 0;color:var(--mut)">${S.ach.length} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const v=a[3]();return aw('a_'+a[0],a[1],`${a[2]} · <span style="white-space:nowrap">${Math.min(v,a[4])} / ${a[4]}</span>`,Math.min(1,v/a[4]),S.ach.includes(a[0]),'+'+a[5]+LFS)}).join('');
- if(tab==='lk')h=`<p style="margin:10px 0 0;color:var(--mut)">Spend leaves on new looks for your letter grid.</p><div class="lks">`+LOOKS.map(l=>{const own=S.looks.includes(l.id),eq=S.look===l.id;
-  return`<button class="lk t-${l.id||'classic'}${eq?' eq':''}" data-lk="${l.id}"><div class="${l.id?'lk-'+l.id:''}"><div class="grid pv" style="--n:${l.w.length}"><svg viewBox="0 0 120 46" aria-hidden="true">${LART[l.id]}</svg><i></i>${[...l.w].map(q=>`<span>${q}</span>`).join('')}</div></div><span class="lkt"><b>${l.n}</b><small>${eq?'In use':own?'Tap to use':armed===l.id?'Tap again to buy':l.c+' leaves'}</small></span></button>`}).join('')+'</div>';
+ if(tab==='lk')h=`<p style="margin:10px 0 0;color:var(--mut)">Spend leaves on new looks for your letter grid.</p><div class="lks">`+LOOKS.map(l=>{const own=S.looks.includes(l.id),tr=trying()===l.id&&!!l.id,eq=tr||(!trying()&&S.look===l.id);
+  return`<div class="lkw w-${l.id||'classic'}"><button class="lk t-${l.id||'classic'}${eq?' eq':''}" data-lk="${l.id}"><div class="${l.id?'lk-'+l.id:''}"><div class="grid pv" style="--n:${l.w.length}"><svg viewBox="0 0 120 46" aria-hidden="true">${LART[l.id]}</svg><i></i>${[...l.w].map(q=>`<span>${q}</span>`).join('')}</div></div><span class="lkt"><b>${l.n}</b><small>${tr?`Trying · ${S.tr.n} left`:eq?'In use':own?'Tap to use':armed===l.id?'Tap again to buy':l.c+' leaves'}</small></span></button>${!own&&!tr&&TRY.includes(l.id)?`<button class="btn try" data-try="${l.id}" hidden ${S.tr&&S.tr.d&&S.tr.d[l.id]===today()?'disabled>Try again tomorrow':'>▶ Ad · Try 3 rounds'}</button>`:''}</div>`}).join('')+'</div>';
  if(tab==='pc')h=`<p style="margin:10px 0 0;color:var(--mut)">Finish all 10 rounds of a chapter to collect its postcard.</p><div class="pcs">`+ORDER().map(ci=>{const ok=nDone(ci*10)===10;
   return`<div class="pc scene ch${ci}${ok?'':' lock'}"><div class="arts">${art(ci,30+ci)}</div><b>${CH[ci].name}</b><small>${ok?'Collected':nDone(ci*10)+' / 10 rounds'}</small>${ok?`<button class="cp" data-pc="${ci}">Share</button><span class="phz">${HZS}</span>`:''}</div>`}).join('')+'</div>';
- $('rew').innerHTML=h}
+ $('rew').innerHTML=h;if(tab==='lk')tryAds()}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;armed='';sfx('tick');rewards()});
 $('rew').addEventListener('click',async e=>{const c=e.target.closest('[data-pc]');if(c){const ci=+c.dataset.pc,lv=[...Array(10)].reduce((a,_,i)=>a+(S.done[ci*10+i]?.l||0),0);
  const d={kind:'postcard',ci,title:CH[ci].name,lv};d.text=`💌 I collected the "${CH[ci].name}" postcard in Wordwillow 🍃\n10/10 rounds · ${lv}/30 leaves\nThere are ${CH.length} to collect. Free, no downloads 👉 ${GAME_URL}`;openShare(d);return}
  const b=e.target.closest('[data-lk]');if(!b)return;const l=LOOKS.find(x=>x.id===b.dataset.lk);
- if(S.looks.includes(l.id)){S.look=l.id;applyLook();toast(l.n+' look on',true)}
+ if(S.looks.includes(l.id)){tryEnd();S.look=l.id;applyLook();toast(l.n+' look on',true)}
  else if(S.wal<l.c){toast(`You need ${l.c-S.wal} more leaves`,true)}
  else if(armed!==l.id){armed=l.id}
- else{S.wal-=l.c;S.looks.push(l.id);S.look=l.id;armed='';applyLook();sfx('win');toast(l.n+' unlocked!',true);checkAwards()}
+ else{S.wal-=l.c;S.looks.push(l.id);tryEnd();S.look=l.id;armed='';applyLook();sfx('win');toast(l.n+' unlocked!',true);checkAwards()}
  save();rewards();side()});
-function applyLook(){$('board').className='board'+(S.look?' lk-'+S.look:'')}
+function applyLook(){const l=trying()||S.look;$('board').className='board'+(l?' lk-'+l:'')}
+/* watch an ad to try one of the two dearest looks for 3 finished rounds, each once a day. S.tr: id, rounds left (n), day last tried (d) */
+const TRY=['night','ginger'];
+function trying(){return S.tr&&S.tr.n>0?S.tr.id:''}
+function tryEnd(){if(S.tr){S.tr.id='';S.tr.n=0}}
+function tryRound(){if(!trying())return'';S.tr.n--;const l=LOOKS.find(x=>x.id===S.tr.id);return S.tr.n?` · ${l.n} look: ${S.tr.n} round${S.tr.n>1?'s':''} left`:` · Last round with the ${l.n} look`}
+function tryAds(){const A=window.GlowAds;if(!A)return;document.querySelectorAll('#rew [data-try]').forEach(b=>{const id=b.dataset.try,l=LOOKS.find(x=>x.id===id);let got=0;if(b.disabled){b.hidden=false;return}
+ A.reward('try-look',{mute:adMute,offer(go){if(!b.isConnected)return;b.hidden=false;b.onclick=go},
+ done(){if(got||S.looks.includes(id))return;got=1;S.tr={id,n:3,d:{...(S.tr&&S.tr.d),[id]:today()}};armed='';applyLook();save();$('sRew').classList.remove('open');sfx('win');toast(`${l.n} look on for 3 rounds`,true)}})})}
 
 // chapter scenes
 const SV=(cls,vb,inner,par='xMidYMax slice')=>`<svg class="${cls}" viewBox="${vb}" preserveAspectRatio="${par}" aria-hidden="true">${inner}</svg>`;
