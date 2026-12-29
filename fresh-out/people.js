@@ -63,6 +63,9 @@ function makePeople(){
   { const N=60,L=.40,sp=[[0,0]];let th=[0];for(let i=1;i<=N;i++){const v=i/N,q=clamp((v-.16)/.62,0,1),a=q*q*(3-2*q)*2.75;th.push(a);const p=sp[i-1];sp.push([p[0]+Math.sin(a)*L/N,p[1]+Math.cos(a)*L/N]);}
     const at=v=>{const x=clamp(v,0,1)*N,i=Math.min(N-1,Math.floor(x)),k=x-i;return[lerp(sp[i][0],sp[i+1][0],k),lerp(sp[i][1],sp[i+1][1],k),lerp(th[i],th[i+1],k)];};
     grid('san',22,30,(u,w)=>{const a=ring(u),[x,y,t]=at(w),R=Math.pow(1-w*.93,.95),c=Math.cos(a)*.114*R,q=Math.sin(a)*.105*R;return[x+q*Math.cos(t),y-q*Math.sin(t),c-.10*w*w];},(u,w)=>{const[x,y]=at(w);return[x,y,-.10*w*w];}); SANTIP=[sp[N][0],sp[N][1],-.10]; }
+  /* a party hat: a straight paper cone with a flat bottom, and the ribbon that winds round it */
+  grid('pcn',28,8,(u,w)=>{const a=ring(u),r=w>.88?.5*(1-(w-.88)/.12):lerp(.03,.5,w/.88),y=w>.88?0:1-w/.88;return[Math.sin(a)*r,y,Math.cos(a)*r];},(u,w)=>[0,.3-w*.1,0]);
+  grid('prb',72,4,(u,w)=>{const a=u*TAU*2.6,y=clamp(u*.90+(w-.5)*.115*(1-u*.45),.0,.97),r=lerp(.5,.03,y)+.009+.007*Math.sin(w*PI);return[Math.sin(a)*r,y,Math.cos(a)*r];},(u,w)=>[0,u*.90-.2,0]);
   /* a hat brim: a thin ring that dips a little at the edge */
   grid('hbr',34,12,(u,w)=>{const a=ring(u),k=w<.5?w*2:2-w*2,R=lerp(.42,1,k),y=-.5*k*k+.9*Math.pow(k,3)*Math.pow(Math.cos(a),2)*.35+(w<.5?.26:-.26)*Math.sqrt(Math.max(0,1-Math.pow(k,6)));return[Math.sin(a)*R*.5,y,Math.cos(a)*R*.5];},(u,w)=>{const a=ring(u),k=w<.5?w*2:2-w*2,R=lerp(.42,1,Math.min(k,.9));return[Math.sin(a)*R*.5,-.5*k*k,Math.cos(a)*R*.5];});
   /* a hood: the soft edge round the face, and the part that drapes on the shoulders */
@@ -86,7 +89,7 @@ function makePeople(){
 function drawHand(b,s,c){ const G={g:.1};b.add('box',0,-.032,0,.036,.070,.062,c,{b:.016,g:.1});T.push().tr(0,-.066,.004).rz(s*-.12).rx(-.1);b.add('box',0,-.026,0,.031,.066,.056,c,{b:.014,g:.1});T.pop();T.push().tr(-s*.004,-.03,.032).rx(-.45);b.add('cap',0,-.018,0,.023,.056,.024,c,G);T.pop(); }
 /* a lock of hair at x, y, z: w wide, l long, d deep, turned by a (sideways), t (forward) and r (round) */
 const lok=(b,H,x,y,z,w,l,d,a,t,r)=>{T.push().tr(x,y,z).ry(r||0).rz(a||0).rx(t||0);b.add('lok',0,-l/2,0,w,l,d,H,{g:.25,mode:18});T.pop();};
-function drawHair(b,k){ const H=k.h,G={g:.25,mode:18},under=k.sh||k.tuque||k.hood||k.st==='cap',st=k.st==='cap'?(k.wo?'pony':'short'):k.st, sh=n=>b.add(n,0,0,0,1,1,1,H,G);
+function drawHair(b,k){ const H=k.h,G={g:.25,mode:18},under=(k.sh&&k.sh!=='party')||k.tuque||k.hood||k.st==='cap',st=k.st==='cap'?(k.wo?'pony':'short'):k.st, sh=n=>b.add(n,0,0,0,1,1,1,H,G);
   if(st==='bald')return;
   const back=(w,l,z,y)=>{b.add('cap',0,(y||.02)-l/2,z,w,l,.085,H,G);for(const s of[-1,0,1])lok(b,H,s*w*.32,(y||.02)-l*.45,z+.004,w*.46,l*.72,.07,s*.05,.02);};
   const tail=(y,z)=>{b.add('sph',0,y,z,.062,.06,.056,H,G);b.add('cyl',0,y-.004,z-.026,.046,.022,.046,k.band||0xd8402c);T.push().tr(0,y-.004,z-.03).rx(.42);b.add('lok',0,-.105,0,.085,.23,.066,H,G);T.pop();lok(b,H,.018,y-.02,z-.042,.05,.2,.045,-.1,.36);lok(b,H,-.018,y-.02,z-.042,.05,.18,.045,.1,.36);};
