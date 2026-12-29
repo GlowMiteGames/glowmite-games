@@ -4,7 +4,7 @@
   // Not on the old workers.dev address: cloud.js sends those players on to glowmitegames.com.
   // Test copies (BRANCH-glowmite-games.glowmite.workers.dev) are allowed.
   if (!C || !/^(glowmitegames\.com|localhost|[a-z0-9-]+-glowmite-games\.glowmite\.workers\.dev)$/.test(location.hostname)) return;
-  const NAMES = { 'fresh-out': 'Fresh Out', 'bug-basher': 'Bug Basher', 'bug-basher-fps': 'Bug Basher FPS', 'wordleaf': 'Wordleaf', 'mochis-cozy-cafe': 'Mochi’s Cozy Café' };
+  const NAMES = { 'fresh-out': 'Fresh Out', 'bug-basher': 'Bug Basher', 'bug-basher-fps': 'Bug Basher FPS', 'wordleaf': 'Wordwillow', 'mochis-cozy-cafe': 'Mochi’s Cozy Café' };
   // files.json lists every file each page needs with no internet. To add a game: list its files there and give it a row in #offl.
   const lists = fetch('/files.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };

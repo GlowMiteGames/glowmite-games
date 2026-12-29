@@ -5,6 +5,8 @@ When replacing a game with a new version:
 - Keep `<script src="../cloud.js" data-game="FOLDER"></script>` right after `<meta charset="utf-8">` in its index.html. Cloud saves stop without it.
 - Never change a game's localStorage key, or old saves are lost. Keys are listed in cloud.js.
 - New versions must still load saves made by older versions.
+- wordleaf is shown to players as **Wordwillow** (renamed Dec 29, 2026: other games already use Wordleaf). Only the shown name changed: the folder, web address, `wordleaf1` key and the id in cloud.js stay `wordleaf`, or saves are lost. Fresh Out still has a "Wordleaf Books" shop and magazine; change those in its own update.
+- wordleaf: Hazel the wren is one SVG, in the header, start screen and `#hazel` above the grid (`hzHop`, `hzFly`). The `device-fit` styles must stay after every other style block, or the grid disappears on phones held sideways.
 - wordleaf: `GAME_URL` must be `location.origin+location.pathname`, not a claude.ai link.
 - bug-basher: the two picture saves use a normal download when `window.claude` is missing.
 - fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><script src="../cloud.js" data-game="wordleaf"></script><script src="../ads.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wordleaf</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20transform%3D%22rotate%28-7%2030%2040%29%22%3E%3Crect%20x%3D%227%22%20y%3D%2217%22%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%2213%22%20fill%3D%22%233d6b4b%22/%3E%3Ctext%20x%3D%2229%22%20y%3D%2251%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2Cserif%22%20font-size%3D%2231%22%20fill%3D%22%23fffdf7%22%3EW%3C/text%3E%3C/g%3E%3Cpath%20d%3D%22M45%2019c1.5-5%204-8.5%208-11%22%20stroke%3D%22%233d6b4b%22%20stroke-width%3D%222.8%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M52%209c2.5-5.5%207.5-7.5%2011-7-.5%205-5%209.5-11%207z%22%20fill%3D%22%238fbf8a%22/%3E%3Cpath%20d%3D%22M49%2013c-4.5-2.5-6-7-5.5-10%204.5.5%207.5%205%205.5%2010z%22%20fill%3D%22%23d9744a%22/%3E%3C/svg%3E">
-<meta name="claude:search" content="Wordleaf is a calm themed word search game with 60 rounds across six chapters, a daily puzzle, hints and soft background music. Players drag across letters or tap both ends of a word to find it, earning up to three leaves per round. It has a cream and leaf-green look with a journey map of chapters, like a cozy word find or word puzzle app.">
+<title>Wordwillow</title>
+<link rel="icon" href="favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="Wordwillow is a calm themed word search game with 60 rounds across six chapters, a daily puzzle, hints and soft background music. Players drag across letters or tap both ends of a word to find it, earning up to three leaves per round. It has a cream and leaf-green look with a journey map of chapters, like a cozy word find or word puzzle app.">
 <style>
 @font-face{font-family:Newsreader;src:url(/fonts/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:Newsreader;src:url(/fonts/newsreader-italic.woff2) format("woff2");font-weight:200 800;font-style:italic;font-display:swap}
@@ -26,61 +26,6 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
-<style id="device-fit">
-/* Device fit (Dec 2026). 1: phones sideways. 2: laptops and iPad sideways. 3+4: small phones upright. 5: round-complete card. 6: polish. */
-button,.btn,label,input,select{touch-action:manipulation}
-.sheet>div{max-height:88dvh}
-.sh{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 8px}
-.chips button{min-height:44px}.tabs button{min-height:44px}.pc .cp{min-height:44px}
-.grid{cursor:pointer}
-.grid:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-.gbox{container-type:inline-size}
-/* letters being selected, shown above the grid because a finger covers them */
-.sel{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);z-index:9;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;letter-spacing:.14em;padding:5px 14px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
-.sel.on{opacity:1}
-/* 5: the round-complete card scrolls instead of spilling past the grid */
-.done{overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start}
-.done::before,.done::after{content:"";flex:1 0 0}
-/* 2: wide screens: keep the grid and the Hints row on screen */
-@media(min-width:861px){.gbox{max-width:clamp(300px,calc(100vh - 290px),560px);max-width:clamp(300px,calc(100dvh - 290px),560px)}}
-@media(min-width:861px) and (min-height:521px) and (max-height:900px){#board .pills{display:none}.gbox{max-width:clamp(300px,calc(100vh - 262px),560px);max-width:clamp(300px,calc(100dvh - 262px),560px)}header{padding-top:10px;padding-bottom:8px}}
-/* 6: upright tablets get a bigger grid */
-@media(min-width:600px) and (max-width:860px) and (orientation:portrait){.gbox{max-width:min(700px,calc(100vh - 340px));max-width:min(700px,calc(100dvh - 340px))}}
-/* 3+4: small phones upright: more room for the grid, compact header */
-@media(max-width:560px){
- header{padding:10px 12px 8px}
- .wrap{padding:0 8px 32px}
- .board{padding:14px 10px 12px;border-radius:22px}
- .pills{margin:10px 0 4px;gap:6px}.pill{padding:5px 10px}
- .tiprow{margin-bottom:8px}
- .acts{margin-top:12px}
- .done{padding:12px;gap:8px}.done h3{font-size:26px}.leaves svg{width:30px;height:30px}
-}
-@media(max-width:400px){
- .logo{font-size:22px;gap:6px}.logo .mark{width:30px;height:30px}
- nav{gap:4px}
- #title{font-size:24px}
-}
-/* 1: phones held sideways: grid sized to the screen height, everything else beside it */
-@media(orientation:landscape) and (max-height:520px){
- body.ls header{display:none}
- .wrap{padding:6px 6px 24px;grid-template-columns:minmax(0,1fr)}
- .board{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr;grid-template-areas:"g nav" "g top" "g pills" "g tip" "g acts" "g .";column-gap:16px;align-items:start;padding:10px;border-radius:22px}
- .board>nav{grid-area:nav;justify-content:flex-start;margin-bottom:6px}
- .board>nav .lbl{display:none}.board>nav .btn{width:44px;padding:0}
- .top{grid-area:top}.pills{grid-area:pills;margin:8px 0 4px}.tiprow{grid-area:tip;margin:0}.acts{grid-area:acts;margin-top:10px}
- #title{font-size:22px}
- .gbox{grid-area:g;margin:0;width:min(calc(100vh - 34px),560px,calc(100vw - 360px));width:min(calc(100dvh - 34px),560px,calc(100vw - 360px));max-width:none}
- .sel{top:8px;transform:translateX(-50%)}
- .done{padding:10px;gap:6px}.done h3{font-size:24px}.leaves svg{width:28px;height:28px}
- #start{padding:12px 20px;overflow-y:auto;justify-content:center;justify-content:safe center}
- #start .mark{width:70px;height:70px}
- #start .word{font-size:48px}
- #start .tagl{margin:6px 0 14px}
- #start .go{min-height:56px}
- #start .mhint{margin-top:8px}
-}
-</style>
 </head>
 <body>
 <script>/* GlowMite Games startup screen (Clean Glow). A tap, click or key skips it. */
@@ -309,7 +254,7 @@ button,.btn,label,input,select{touch-action:manipulation}
 <style>
 header{max-width:1180px;margin:0 auto;padding:14px 16px 10px;display:flex;align-items:center;gap:10px;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:8px;font:500 26px Newsreader,Georgia,serif}
-.logo .mark{width:34px;height:34px;flex:none}
+.logo .mark{width:46px;height:33px;flex:none}
 .logo i{color:var(--leaf)}
 nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 nav .btn{padding:0 12px;font-size:14px}
@@ -319,7 +264,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
 @media(max-width:560px){nav .lbl{display:none}nav .btn{width:44px;padding:0}}
 </style>
 <header>
-  <div class="logo"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-7 30 40)"><rect x="7" y="17" width="44" height="44" rx="13" fill="var(--leaf)"/><rect x="11" y="21" width="36" height="36" rx="10" fill="none" stroke="var(--card)" stroke-opacity=".22" stroke-width="1.5"/><text x="29" y="51" text-anchor="middle" font-family="Newsreader,Georgia,serif" font-size="31" font-weight="500" fill="var(--card)">W</text></g><path d="M45 19c1.5-5 4-8.5 8-11" stroke="var(--leaf)" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M52 9c2.5-5.5 7.5-7.5 11-7-.5 5-5 9.5-11 7z" fill="#8fbf8a"/><path d="M49 13c-4.5-2.5-6-7-5.5-10 4.5.5 7.5 5 5.5 10z" fill="var(--acc)"/></svg><span>word<i>leaf</i></span></div>
+  <div class="logo"><svg class="mark hz" viewBox="-90 -122 178 126" aria-hidden="true"><g class="hz-tail"><g transform="translate(38 -46)"><g transform="rotate(-58.4)"><rect y="-7" width="62" height="13" rx="6" fill="#7a4526"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-51.5)"><rect y="-7" width="59" height="13" rx="6" fill="#8a5030"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-44.6)"><rect y="-7" width="56" height="13" rx="6" fill="#99593a"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-37.7)"><rect y="-7" width="53" height="13" rx="6" fill="#a4623a"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g></g></g><path d="M-9-16l-1 16M-10-1l-9 3M-10-1l8 3M11-16l-1 16M10-1l-9 3M10-1l8 3" stroke="#a5603a" stroke-width="3.6" stroke-linecap="round" fill="none"/><g class="hz-body"><ellipse cy="-50" rx="50" ry="41" transform="rotate(-9 0 -50)" fill="#9c5c36"/><ellipse cx="-17" cy="-39" rx="31" ry="27" fill="#f8e3c0"/><g class="hz-head"><ellipse cx="-25" cy="-84" rx="34" ry="31" fill="#ab6a40"/><ellipse cx="-33" cy="-70" rx="22" ry="16" transform="rotate(8 -33 -70)" fill="#fbe6c6"/><path d="M-52-96Q-32-111-2-93" stroke="#fdeccd" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M-54-88Q-72-88-86-81Q-70-78-54-78Z" fill="#5b3a2a"/><path d="M-54-81L-78-80Q-66-74-53-75Z" fill="#d89a5e"/><g class="hz-eye"><circle cx="-36" cy="-86" r="8.6" fill="#21130e"/><circle cx="-39" cy="-89.4" r="3" fill="#fff"/><circle cx="-33.500" cy="-83" r="1.500" fill="#fff" opacity=".8"/></g><ellipse cx="-25" cy="-71" rx="7.500" ry="5" fill="#f0826e" opacity=".55"/></g><g class="hz-wing"><g transform="translate(16 -52) rotate(17)"><path d="M-28-13Q4-32 40-4Q48 4 38 8Q-2 30-28-13" fill="#84492a"/><path d="M-6-19Q0 0-8 9M4-20Q10 0 2 13M14-17Q20 0 13 15M24-12Q28 0 23 14" stroke="#4e2814" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/></g></g></g></svg><span>word<i>willow</i></span></div>
   <nav>
     <button class="btn" id="bJourney" aria-label="Journey map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="lbl">Journey</span></button>
     <button class="btn" id="bDaily" aria-label="Daily and weekly puzzles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span class="lbl">Puzzles</span></button>
@@ -366,7 +311,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
     <div class="tr"><div class="clock" id="clock"></div><button class="mbtn" id="bMusic" aria-label="Chill music" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button></div>
   </div>
   <div class="pills" id="pills" aria-label="Words to find"></div>
-  <div class="tiprow"><p class="tip" id="tip">Drag across a word, or tap its first and last letter</p><span class="sec" id="sec"></span></div>
+  <div class="tiprow"><button class="hazel" id="hazel" type="button" aria-label="Hazel the wren. Tap her for a tip"><span id="hzFly"><svg class="hz" viewBox="-90 -122 178 126" aria-hidden="true"><g class="hz-tail"><g transform="translate(38 -46)"><g transform="rotate(-58.4)"><rect y="-7" width="62" height="13" rx="6" fill="#7a4526"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-51.5)"><rect y="-7" width="59" height="13" rx="6" fill="#8a5030"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-44.6)"><rect y="-7" width="56" height="13" rx="6" fill="#99593a"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-37.7)"><rect y="-7" width="53" height="13" rx="6" fill="#a4623a"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g></g></g><path d="M-9-16l-1 16M-10-1l-9 3M-10-1l8 3M11-16l-1 16M10-1l-9 3M10-1l8 3" stroke="#a5603a" stroke-width="3.6" stroke-linecap="round" fill="none"/><g class="hz-body"><ellipse cy="-50" rx="50" ry="41" transform="rotate(-9 0 -50)" fill="#9c5c36"/><ellipse cx="-17" cy="-39" rx="31" ry="27" fill="#f8e3c0"/><g class="hz-head"><ellipse cx="-25" cy="-84" rx="34" ry="31" fill="#ab6a40"/><ellipse cx="-33" cy="-70" rx="22" ry="16" transform="rotate(8 -33 -70)" fill="#fbe6c6"/><path d="M-52-96Q-32-111-2-93" stroke="#fdeccd" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M-54-88Q-72-88-86-81Q-70-78-54-78Z" fill="#5b3a2a"/><path d="M-54-81L-78-80Q-66-74-53-75Z" fill="#d89a5e"/><g class="hz-eye"><circle cx="-36" cy="-86" r="8.6" fill="#21130e"/><circle cx="-39" cy="-89.4" r="3" fill="#fff"/><circle cx="-33.500" cy="-83" r="1.500" fill="#fff" opacity=".8"/></g><ellipse cx="-25" cy="-71" rx="7.500" ry="5" fill="#f0826e" opacity=".55"/></g><g class="hz-wing"><g transform="translate(16 -52) rotate(17)"><path d="M-28-13Q4-32 40-4Q48 4 38 8Q-2 30-28-13" fill="#84492a"/><path d="M-6-19Q0 0-8 9M4-20Q10 0 2 13M14-17Q20 0 13 15M24-12Q28 0 23 14" stroke="#4e2814" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/></g></g></g></svg></span></button><p class="tip" id="tip">Drag across a word, or tap both ends</p><span class="sec" id="sec"></span></div>
   <div class="gbox">
     <div class="grid" id="grid" role="grid" tabindex="0" aria-label="Letter grid. Drag across a word, tap both ends, or use the arrow keys and Enter"></div>
     <div class="sel" id="sel" aria-hidden="true"></div>
@@ -557,6 +502,27 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
 .shtip{text-align:center;color:var(--mut);font-size:14px;margin:12px 0}
 .shtext{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0;font:15px/1.5 "DM Sans",sans-serif;color:var(--ink);user-select:text;-webkit-user-select:text}
 .sharebox{width:100%;max-width:300px;font:14px "DM Sans",sans-serif;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:none;resize:none}
+/* the longer name on small phones */
+@media(max-width:430px){.logo{font-size:21px;gap:6px}.logo .mark{width:36px;height:26px}nav{gap:4px;flex-wrap:nowrap}}
+@media(max-width:379px){.logo{font-size:18px}.logo .mark{width:30px;height:22px}}
+@media(max-width:350px){.logo .mark{display:none}}
+.sec .sm{display:none}
+@media(max-width:560px){.sec .lg{display:none}.sec .sm{display:inline}.tiprow{flex-wrap:nowrap}.tiprow .tip{flex-basis:80px}.sec{white-space:nowrap}.hazel{margin-left:2px}}
+/* Hazel the wren: sits on the grid, hops when a word is found, flies to hints */
+.hazel{flex:none;width:62px;height:44px;padding:0;margin:0 0 -11px 8px;position:relative;z-index:8;align-self:flex-end}
+.tiprow .tip{flex:1 1 120px}
+.hazel #hzFly{display:block;width:100%;height:100%;pointer-events:none}.hz{display:block;overflow:visible}.hazel .hz{width:100%;height:100%}
+.hz-eye{transform-box:fill-box;transform-origin:center;animation:hzblink 4.6s infinite}
+.hz-tail{transform-origin:38px -46px;animation:hztail 3.4s ease-in-out infinite}
+.hz-head{transform-origin:-10px -66px;animation:hzlook 7s ease-in-out infinite}
+.hz-wing{transform-origin:-8px -60px}
+.hazel.hop .hz{animation:hzhop .5s ease 2}.hazel.hop .hz-wing,.hazel.fly .hz-wing{animation:hzflap .16s linear infinite alternate}
+@keyframes hzblink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes hztail{50%{transform:rotate(-7deg)}}
+@keyframes hzlook{0%,60%,100%{transform:none}68%,82%{transform:rotate(-7deg)}}
+@keyframes hzhop{35%{transform:translateY(-34%) rotate(-5deg)}70%{transform:none}82%{transform:scaleY(.92)}}
+@keyframes hzflap{from{transform:rotate(10deg)}to{transform:rotate(-62deg)}}
+@media(orientation:landscape) and (max-height:520px){.hazel{margin-bottom:0}}
 </style>
 <div class="sheet" id="sJourney" role="dialog" aria-label="Journey map"><div>
   <div class="sh"><h2>Your little journey</h2><button class="btn" data-close>Close</button></div>
@@ -601,7 +567,7 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
 </div></div>
 <div class="sheet" id="sShare" role="dialog" aria-label="Share your result"><div>
   <div class="sh"><h2>Share</h2><button class="btn" data-close>Close</button></div>
-  <div class="shimg"><img id="shImg" alt="Your Wordleaf result card" hidden><p id="shLoad">Making your picture…</p></div>
+  <div class="shimg"><img id="shImg" alt="Your Wordwillow result card" hidden><p id="shLoad">Making your picture…</p></div>
   <p class="shtip">Press and hold the picture to save it. On a computer, right-click it.</p>
   <pre class="shtext" id="shText"></pre>
   <button class="btn pri" id="shCopy" style="width:100%;margin-top:10px">Copy text and link</button>
@@ -611,7 +577,7 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
   <ul class="how">
     <li><b>Find the words</b>Drag across a word, or tap its first letter and then its last.</li>
     <li><b>Earn leaves</b>3 leaves for a round with no hints, 2 with one hint, 1 with more.</li>
-    <li><b>Hints</b>A hint circles the first letter of a word. You get one more hint for every round you finish.</li>
+    <li><b>Hints</b>Hazel the wren flies to the first letter of a word and circles it. Tap her any time for a tip. You get one more hint for every round you finish.</li>
     <li><b>Chapters</b>Garden and sea rounds hide words across and down. Later chapters add diagonals, then backwards words.</li>
     <li><b>Daily leaf</b>A fresh puzzle every day. Play each day to grow your streak, then copy your result to share it.</li>
     <li><b>Weekly puzzle</b>A big 12×12 grid with 10 words, new every Monday. Worth 10 leaves and 2 hints.</li>
@@ -623,10 +589,16 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
 
 <style>
 #start{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(24px,env(safe-area-inset-top)) 20px 26vh;color:var(--ink)}
-#start .gnd{height:min(27.5vw,34vh)}#start .sky{width:min(44vw,250px);height:min(35vw,200px);top:8px}
-#start .mark{width:min(30vw,120px);height:min(30vw,120px);filter:drop-shadow(0 12px 18px rgb(30 60 40/.25));animation:float 4s ease-in-out infinite}
+#start{color-scheme:dark;--ink:#fff6df;--mut:#f0e2ea;--leaf:#c9f2a0;--card:#1b1a45;--line:rgb(255 255 255/.28);background:#1b1a45 url(night-tall.jpg) center bottom/cover no-repeat}
+#start::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 90% 46% at 50% 50%,rgb(16 14 52/.62),rgb(16 14 52/0) 100%)}
+#start .word,#start .tagl,#start .mhint{text-shadow:0 2px 14px rgb(12 10 46/.85)}
+#start .go,#start .sub2 .btn{text-shadow:none}
+@media(min-aspect-ratio:1/1){#start .word{font-size:clamp(40px,min(6.4vw,15vh),84px)}#start{background-image:url(night-wide.jpg);background-position:right center;padding:24px 50vw 24px 3vw}#start::before{background:linear-gradient(90deg,rgb(16 14 52/.6),rgb(16 14 52/0) 56%)}}
+.ffs i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fffbe0;box-shadow:0 0 14px 6px rgb(255 226 120/.55);animation:ff 9s ease-in-out infinite;opacity:0}
+@keyframes ff{12%,40%{opacity:.95}25%{opacity:.35}50%{transform:translate(var(--x),var(--y));opacity:.8}70%,100%{opacity:0}}
+#start .mark{width:min(33vw,142px);height:min(23.4vw,100px);margin:0 0 -13px;translate:22% 0;filter:drop-shadow(0 8px 14px rgb(10 8 40/.5))}
 @keyframes float{50%{transform:translateY(-6px) rotate(2deg)}}
-.word{font:500 clamp(52px,14vw,80px)/1 Newsreader,Georgia,serif;letter-spacing:-.02em;margin-top:6px}.word i{color:var(--leaf)}
+.word{font:500 clamp(46px,min(15vw,15vh),84px)/1 Newsreader,Georgia,serif;letter-spacing:-.02em;margin-top:6px}.word i{color:var(--leaf)}
 .tagl{color:var(--mut);font-size:17px;margin:10px 0 28px}
 .go{min-height:66px;min-width:min(300px,80vw);padding:10px 30px;border-radius:999px;background:var(--leaf);color:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:21px;line-height:1.2;box-shadow:0 16px 30px -16px var(--leaf);animation:breathe 2.8s ease-in-out infinite}
 .go small{font-weight:500;font-size:14px;opacity:.88}
@@ -645,10 +617,10 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-weight:600;font-size:15px;transition:.3s;z-index:30;pointer-events:none;width:max-content;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
-<div id="start" class="scene" role="dialog" aria-label="Wordleaf start screen" hidden>
+<div id="start" class="scene" role="dialog" aria-label="Wordwillow start screen" hidden>
   <div class="arts" id="stArt"></div>
-  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-7 30 40)"><rect x="7" y="17" width="44" height="44" rx="13" fill="var(--leaf)"/><rect x="11" y="21" width="36" height="36" rx="10" fill="none" stroke="var(--card)" stroke-opacity=".22" stroke-width="1.5"/><text x="29" y="51" text-anchor="middle" font-family="Newsreader,Georgia,serif" font-size="31" font-weight="500" fill="var(--card)">W</text></g><path d="M45 19c1.5-5 4-8.5 8-11" stroke="var(--leaf)" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M52 9c2.5-5.5 7.5-7.5 11-7-.5 5-5 9.5-11 7z" fill="#8fbf8a"/><path d="M49 13c-4.5-2.5-6-7-5.5-10 4.5.5 7.5 5 5.5 10z" fill="var(--acc)"/></svg>
-  <div class="word">word<i>leaf</i></div>
+  <svg class="mark hz" viewBox="-90 -122 178 126" aria-hidden="true"><g class="hz-tail"><g transform="translate(38 -46)"><g transform="rotate(-58.4)"><rect y="-7" width="62" height="13" rx="6" fill="#7a4526"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-51.5)"><rect y="-7" width="59" height="13" rx="6" fill="#8a5030"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-44.6)"><rect y="-7" width="56" height="13" rx="6" fill="#99593a"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g><g transform="rotate(-37.7)"><rect y="-7" width="53" height="13" rx="6" fill="#a4623a"/><path d="M16-6l2 11M27-6l2 11M38-6l2 11M49-6l2 11" stroke="#4e2814" stroke-opacity=".55" stroke-width="2.6"/></g></g></g><path d="M-9-16l-1 16M-10-1l-9 3M-10-1l8 3M11-16l-1 16M10-1l-9 3M10-1l8 3" stroke="#a5603a" stroke-width="3.6" stroke-linecap="round" fill="none"/><g class="hz-body"><ellipse cy="-50" rx="50" ry="41" transform="rotate(-9 0 -50)" fill="#9c5c36"/><ellipse cx="-17" cy="-39" rx="31" ry="27" fill="#f8e3c0"/><g class="hz-head"><ellipse cx="-25" cy="-84" rx="34" ry="31" fill="#ab6a40"/><ellipse cx="-33" cy="-70" rx="22" ry="16" transform="rotate(8 -33 -70)" fill="#fbe6c6"/><path d="M-52-96Q-32-111-2-93" stroke="#fdeccd" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M-54-88Q-72-88-86-81Q-70-78-54-78Z" fill="#5b3a2a"/><path d="M-54-81L-78-80Q-66-74-53-75Z" fill="#d89a5e"/><g class="hz-eye"><circle cx="-36" cy="-86" r="8.6" fill="#21130e"/><circle cx="-39" cy="-89.4" r="3" fill="#fff"/><circle cx="-33.500" cy="-83" r="1.500" fill="#fff" opacity=".8"/></g><ellipse cx="-25" cy="-71" rx="7.500" ry="5" fill="#f0826e" opacity=".55"/></g><g class="hz-wing"><g transform="translate(16 -52) rotate(17)"><path d="M-28-13Q4-32 40-4Q48 4 38 8Q-2 30-28-13" fill="#84492a"/><path d="M-6-19Q0 0-8 9M4-20Q10 0 2 13M14-17Q20 0 13 15M24-12Q28 0 23 14" stroke="#4e2814" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/></g></g></g></svg>
+  <div class="word">word<i>willow</i></div>
   <p class="tagl">A little pause. A little puzzle.</p>
   <button class="go" id="stGo">Play<small id="stSub"></small></button>
   <div class="sub2">
@@ -658,6 +630,60 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
   <button class="mhint" id="stMusBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span id="stMus"></span></button>
   <button class="starbtn" id="stStar" aria-label="Turn music on or off"><span id="stStarL"></span></button>
 </div>
+<style id="device-fit">
+/* Must stay after every other style block, or the rules below lose. Device fit (Dec 2026). 1: phones sideways. 2: laptops and iPad sideways. 3+4: small phones upright. 5: round-complete card. 6: polish. */
+button,.btn,label,input,select{touch-action:manipulation}
+.sheet>div{max-height:88dvh}
+.sh{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 8px}
+.chips button{min-height:44px}.tabs button{min-height:44px}.pc .cp{min-height:44px}
+.grid{cursor:pointer}
+.grid:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.gbox{container-type:inline-size}
+/* letters being selected, shown above the grid because a finger covers them */
+.sel{position:absolute;left:50%;top:-6px;transform:translate(-50%,-100%);z-index:9;background:var(--ink);color:var(--bg);font-weight:700;font-size:17px;letter-spacing:.14em;padding:5px 14px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s}
+.sel.on{opacity:1}
+/* 5: the round-complete card scrolls instead of spilling past the grid */
+.done{overflow-y:auto;overscroll-behavior:contain;justify-content:flex-start}
+.done::before,.done::after{content:"";flex:1 0 0}
+/* 2: wide screens: keep the grid and the Hints row on screen */
+@media(min-width:861px){.gbox{max-width:clamp(300px,calc(100vh - 290px),560px);max-width:clamp(300px,calc(100dvh - 290px),560px)}}
+@media(min-width:861px) and (min-height:521px) and (max-height:900px){#board .pills{display:none}.gbox{max-width:clamp(300px,calc(100vh - 262px),560px);max-width:clamp(300px,calc(100dvh - 262px),560px)}header{padding-top:10px;padding-bottom:8px}}
+/* 6: upright tablets get a bigger grid */
+@media(min-width:600px) and (max-width:860px) and (orientation:portrait){.gbox{max-width:min(700px,calc(100vh - 340px));max-width:min(700px,calc(100dvh - 340px))}}
+/* 3+4: small phones upright: more room for the grid, compact header */
+@media(max-width:560px){
+ header{padding:10px 12px 8px}
+ .wrap{padding:0 8px 32px}
+ .board{padding:14px 10px 12px;border-radius:22px}
+ .pills{margin:10px 0 4px;gap:6px}.pill{padding:5px 10px}
+ .tiprow{margin-bottom:8px}
+ .acts{margin-top:12px}
+ .done{padding:12px;gap:8px}.done h3{font-size:26px}.leaves svg{width:30px;height:30px}
+}
+@media(max-width:400px){
+ nav{gap:4px}
+ #title{font-size:24px}
+}
+/* 1: phones held sideways: grid sized to the screen height, everything else beside it */
+@media(orientation:landscape) and (max-height:520px){
+ body.ls header{display:none}
+ .wrap{padding:6px 6px 24px;grid-template-columns:minmax(0,1fr)}
+ .board{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr;grid-template-areas:"g nav" "g top" "g pills" "g tip" "g acts" "g .";column-gap:16px;align-items:start;padding:10px;border-radius:22px}
+ .board>nav{grid-area:nav;justify-content:flex-start;margin-bottom:6px}
+ .board>nav .lbl{display:none}.board>nav .btn{width:44px;padding:0}
+ .top{grid-area:top}.pills{grid-area:pills;margin:8px 0 4px}.tiprow{grid-area:tip;margin:0}.acts{grid-area:acts;margin-top:10px}
+ #title{font-size:22px}
+ .gbox{grid-area:g;margin:0;width:min(calc(100vh - 34px),560px,calc(100vw - 360px));width:min(calc(100dvh - 34px),560px,calc(100vw - 360px));max-width:none}
+ .sel{top:8px;transform:translateX(-50%)}
+ .done{padding:10px;gap:6px}.done h3{font-size:24px}.leaves svg{width:28px;height:28px}
+ #start{padding:12px 50vw 12px 3vw;overflow-y:auto;justify-content:center;justify-content:safe center}
+ #start .mark{width:92px;height:65px;margin-bottom:-9px}
+ #start .word{font-size:44px}
+ #start .tagl{margin:6px 0 14px}
+ #start .go{min-height:56px}
+ #start .mhint{margin-top:8px}
+}
+</style>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -743,7 +769,7 @@ function render(){
  gr.innerHTML=G.grid.map((row,r)=>row.map((ch,c)=>`<div class="cell" role="gridcell" id="c${r}_${c}">${ch}</div>`).join('')).join('');
  $('ov').setAttribute('viewBox',`0 0 ${G.size} ${G.size}`);
  const n=G.size,K=S.big?1.16:1,CQ=window.CSS&&CSS.supports&&CSS.supports('width','1cqi'),fs=CQ?`clamp(${(n>10?13:15)*K}px,${(48/n*K).toFixed(2)}cqi,${34*K}px)`:`clamp(${(n>10?13:15)*K}px,${(n>11?3.1:n>10?3.4:n>9?3.9:4.6)*K}vw,${(n>11?18:n>10?20:n>9?22:26)*K}px)`;gr.querySelectorAll('.cell').forEach(e=>e.style.fontSize=fs);
- $('tip').textContent=S.tut?'Drag across a word, or tap both ends':'Drag across a word, or tap its first and last letter';
+ $('tip').textContent=S.tut?'Drag across a word, or tap both ends':'Drag across a word, or tap both ends';
  renderWords();draw();side();clock();
 }
 const blank=w=>Array(w.length).fill('_').join(' ');
@@ -752,7 +778,7 @@ function renderWords(){
  $('pills').innerHTML=G.words.map(w=>`<span class="pill${f.has(w)?' f':''}">${show(w)}</span>`).join('');
  $('list').innerHTML=G.words.map(w=>{const k=G.found.findIndex(x=>x.w===w);return`<li class="${k>=0?'f':''}"><i style="${k>=0?`background:${COL[k%6]};border-color:${COL[k%6]}`:''}"></i>${show(w)}</li>`}).join('');
  $('cnt').textContent=G.found.length+' / '+G.words.length;$('bar').style.width=(G.found.length/G.words.length*100)+'%';
- const nb=G.bonus.length;$('sec').textContent=nb?(G.bfound.length===nb?`All ${nb} secret words found!`:`${nb-G.bfound.length} secret word${nb-G.bfound.length>1?'s':''} hidden`):'';
+ const nb=G.bonus.length;$('sec').innerHTML=nb?(G.bfound.length===nb?`<span class="lg">All ${nb} s</span><span class="sm">S</span>ecret words found<span class="lg">!</span>`.replace('words',innerWidth<=560?'':'words'):`${nb-G.bfound.length} secret word${nb-G.bfound.length>1?'s':''}<span class="lg"> hidden</span>`):'';
  $('sec').hidden=!nb;
  hintBtn();$('bHint').disabled=G.over;
 }
@@ -837,7 +863,7 @@ function forgive(a,b){const dr=Math.sign(b.r-a.r),dc=Math.sign(b.c-a.c),L=Math.m
 function submit(a,b,loose){
  const p=pathOf(a,b),hit=loose?forgive(a,b):match(a,b),w=hit&&hit.w,bw=hit&&hit.bw;
  if(!w){
-  if(bw){G.bfound.push(bw);S.prog.bonus=G.bfound.map(x=>x.w);S.hints++;bump('secrets');popPath(bw.path);sfx('hint');vib([15,40,15]);
+  if(bw){G.bfound.push(bw);S.prog.bonus=G.bfound.map(x=>x.w);S.hints++;bump('secrets');popPath(bw.path);sfx('hint');hzHop();hzChirp();vib([15,40,15]);
    toast(`Secret word: ${bw.w}! +1 hint`);renderWords();draw();checkAwards();save();return}
   if(p.length>2){sfx('miss');shake()}return}
  foundWord(w,hit.p,false)}
@@ -846,8 +872,22 @@ function foundWord(w,p,revealed){
  const now=performance.now();if(!revealed&&now-G.tLast<5000)bump('fast');G.tLast=now;if(!revealed)bump('words');
  document.querySelectorAll('.cell.hint').forEach(e=>e.classList.remove('hint'));
  popPath(p);sfx('found',G.found.length);vib(18);renderWords();draw();
- if(G.found.length===G.words.length)finish();else{toast(['Nice find!','Lovely.','There it is.','Good eye.','Keep going.'][G.found.length%5],true);checkAwards();save()}
+ hzHop();if(G.found.length===G.words.length)finish();else{toast(['Nice find!','Lovely.','There it is.','Good eye.','Keep going.'][G.found.length%5],true);checkAwards();save()}
 }
+// Hazel the wren
+let hzT=null,hzTip=0;
+const hzEl=$('hazel'),HZTIPS=['Tricky letters like K and V are quick to spot','Look for the longest word first','Stuck? Tap Hints and I will go and look','Every grid hides a secret word or two','Try reading each row out loud','Words can share a letter'];
+function hzHop(){hzEl.classList.remove('hop');void hzEl.offsetWidth;hzEl.classList.add('hop');clearTimeout(hzT);hzT=setTimeout(()=>hzEl.classList.remove('hop'),1050)}
+function hzSay(t){$('tip').textContent=t}
+function hzChirp(){if(!S.sfx||!audio())return;const t=AC.currentTime;[2350,2900,2600,3150].forEach((f,i)=>tone(f,t+i*.075,.09,.022))}
+// she flies to a letter, waits there, and flies home
+function hzFly(r,c){const e=$('hzFly'),cell=$(`c${r}_${c}`);if(!e.animate||!cell||matchMedia('(prefers-reduced-motion:reduce)').matches){hzHop();return}
+ e.getAnimations().forEach(a=>a.cancel());const a=e.getBoundingClientRect(),b=cell.getBoundingClientRect(),x=b.left+b.width*.5-(a.left+a.width*.5),y=b.top+b.height*.2-a.bottom,m=Math.min(y,0)-26;
+ hzEl.classList.remove('hop');hzEl.classList.add('fly');
+ const T=(X,Y)=>`translate(${X}px,${Y}px)`,an=e.animate([{transform:'none',easing:'ease-out'},{transform:T(x*.5,Math.min(y*.3,0)+m),offset:.14,easing:'ease-in'},{transform:T(x,y),offset:.27},{transform:T(x,y),offset:.76,easing:'ease-out'},{transform:T(x*.5,y*.3+m),offset:.88,easing:'ease-in'},{transform:'none'}],{duration:3600});
+ const land=setTimeout(()=>hzEl.classList.remove('fly'),970),up=setTimeout(()=>hzEl.classList.add('fly'),2730);
+ an.onfinish=an.oncancel=()=>{clearTimeout(land);clearTimeout(up);hzEl.classList.remove('fly')}}
+hzEl.onclick=()=>{audio();hzHop();hzChirp();hzSay(HZTIPS[hzTip++%HZTIPS.length])};
 function shake(){gr.animate?.([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:220})}
 
 let adOn=0,adBusy=0,adRounds=0;let adWait=0;const adMute=on=>{adOn=on?1:0;try{if(AC)on?AC.suspend():AC.resume()}catch(e){}};
@@ -858,9 +898,9 @@ function finish(){
   if(S.daily.last!==t){S.daily.streak=S.daily.last===dstr(y)?S.daily.streak+1:1;S.daily.last=t;S.hints++;bump('daily');earned+=l}
   S.st.best=Math.max(S.st.best||0,S.daily.streak);
   msg=`Daily done in ${fmt(G.elapsed)}. Streak: ${S.daily.streak} day${S.daily.streak>1?'s':''}.`;
-  G.share=`Wordleaf Daily · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${'🍃'.repeat(l)}${'🤍'.repeat(3-l)}  ${fmt(G.elapsed)}${G.bfound.length?`  · ${G.bfound.length} secret`:''}${myst?'  · mystery':''}\nStreak ${S.daily.streak} 🔥`}
+  G.share=`Wordwillow Daily · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${'🍃'.repeat(l)}${'🤍'.repeat(3-l)}  ${fmt(G.elapsed)}${G.bfound.length?`  · ${G.bfound.length} secret`:''}${myst?'  · mystery':''}\nStreak ${S.daily.streak} 🔥`}
  else if(G.weekly){if(S.wk!==G.key){S.wk=G.key;earned+=10;S.hints+=2;bump('weekly');msg=`Weekly puzzle done in ${fmt(G.elapsed)}. +2 hints`}else msg=`Played again in ${fmt(G.elapsed)}, just for fun.`;
-  G.share=`Wordleaf Weekly · ${G.title}\n${'🍃'.repeat(l)}${'🤍'.repeat(3-l)}  ${fmt(G.elapsed)}  · 10 words${G.bfound.length?`  · ${G.bfound.length} secret`:''}`}
+  G.share=`Wordwillow Weekly · ${G.title}\n${'🍃'.repeat(l)}${'🤍'.repeat(3-l)}  ${fmt(G.elapsed)}  · 10 words${G.bfound.length?`  · ${G.bfound.length} secret`:''}`}
  else{const old=S.done[G.id],best=old?Math.min(old.t,G.elapsed):G.elapsed,nb=old&&G.elapsed<old.t;
   earned+=Math.max(0,l-(old?old.l:0));if(!old)S.hints++;S.done[G.id]={l:Math.max(l,old?old.l:0),t:best};
   if(!old&&nDone(G.ci*10)===10)post=CH[G.ci].name;
@@ -906,7 +946,7 @@ const leftWords=()=>G.pl.filter(p=>!G.found.some(f=>f.w===p.w));
 $('hFree').onclick=()=>{closeHints();if(!S.hints||G.over)return;const left=leftWords();if(!left.length)return;
  const p=left[Math.floor(Math.random()*left.length)],[r,c]=p.path[0];
  document.querySelectorAll('.cell.hint').forEach(e=>e.classList.remove('hint'));$(`c${r}_${c}`).classList.add('hint');
- S.hints--;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');toast(S.myst?`A ${p.w.length}-letter word starts here`:`Look for ${p.w} starting here`,true);renderWords();save()};
+ S.hints--;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');hzFly(r,c);hzChirp();toast(S.myst?`Hazel found a ${p.w.length}-letter word!`:`Hazel found ${p.w}! It starts here`,true);renderWords();save()};
 $('hReveal').onclick=()=>{closeHints();if(S.wal<5||G.over)return;const left=leftWords();if(!left.length)return;
  const p=left[Math.floor(Math.random()*left.length)];S.wal-=5;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');toast(`Revealed ${p.w} · -5 leaves`,true);side();foundWord(p.w,p.path,true)};
 $('bRestart').onclick=()=>{S.prog=null;start(G.daily?'daily':G.weekly?'weekly':G.id);toast('A fresh start',true)};
@@ -935,10 +975,10 @@ function puzzles(){const dd=S.daily.last===today(),wd=S.wk===weekKey(),w=weekThe
 const GAME_URL=location.origin+location.pathname;
 function shareText(d){const today=d.kind==='Daily'?"today's":"this week's",sq='🟩'.repeat(d.n),k=d.k,sw=k+' secret word'+(k>1?'s':''),tm=fmt(d.t);
  const T=[
-  {w:3,ok:true,f:()=>`🍃 Wordleaf ${d.kind} · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${sq} found in ${tm}${k?`\n✨ + ${sw}`:''}\nCan you beat me? 👉 ${GAME_URL}`},
-  {w:3,ok:k>0,f:()=>`I found all ${d.n} words AND ${k} hidden secret word${k>1?'s':''} in ${today} Wordleaf 🍃\nMost people miss the secrets 👀\nTry it: ${GAME_URL}`},
-  {w:2,ok:d.streak>=3,f:()=>`🔥 ${d.streak}-day streak on Wordleaf\nToday: ${tm} · ${'🍃'.repeat(d.l)}${d.l===3?' perfect round':''}\nFree word puzzle, no downloads 👉 ${GAME_URL}`},
-  {w:1,ok:true,f:()=>`My little ${Math.max(1,Math.ceil(d.t/60))}-minute escape today ☕🍃\nWordleaf ${d.kind}: ${tm}, ${d.hints?d.hints+' hint'+(d.hints>1?'s':''):'no hints'}\nYour turn: ${GAME_URL}`}
+  {w:3,ok:true,f:()=>`🍃 Wordwillow ${d.kind} · ${new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})}\n${sq} found in ${tm}${k?`\n✨ + ${sw}`:''}\nCan you beat me? 👉 ${GAME_URL}`},
+  {w:3,ok:k>0,f:()=>`I found all ${d.n} words AND ${k} hidden secret word${k>1?'s':''} in ${today} Wordwillow 🍃\nMost people miss the secrets 👀\nTry it: ${GAME_URL}`},
+  {w:2,ok:d.streak>=3,f:()=>`🔥 ${d.streak}-day streak on Wordwillow\nToday: ${tm} · ${'🍃'.repeat(d.l)}${d.l===3?' perfect round':''}\nFree word puzzle, no downloads 👉 ${GAME_URL}`},
+  {w:1,ok:true,f:()=>`My little ${Math.max(1,Math.ceil(d.t/60))}-minute escape today ☕🍃\nWordwillow ${d.kind}: ${tm}, ${d.hints?d.hints+' hint'+(d.hints>1?'s':''):'no hints'}\nYour turn: ${GAME_URL}`}
  ].map((x,i)=>({...x,i})).filter(x=>x.ok&&(x.i!==S.lastShare)),tot=T.reduce((a,x)=>a+x.w,0);
  let r=Math.random()*tot,pick=T[0];for(const x of T){if((r-=x.w)<0){pick=x;break}}S.lastShare=pick.i;save();return pick.f()}
 let VC={};
@@ -954,17 +994,17 @@ async function makeCard(d){VC={};try{await document.fonts?.ready}catch(e){}
   if(cls==='fld'){const im=await svgImg(sv.replace(/cy="0"/g,()=>`cy="${Math.round(30+Math.random()*340)}"`).replace(/translate\((\d+) 0\)/g,(m,q)=>`translate(${q} ${Math.round(30+Math.random()*340)})`),W,H);im&&x.drawImage(im,0,0,W,H)}
   if(cls==='sky'){const im=await svgImg(sv,420,330);im&&x.drawImage(im,W-440,10,420,330)}
   if(cls==='gnd'){const im=await svgImg(sv,W,297);im&&x.drawImage(im,0,H-297,W,297)}}
- const mk=document.querySelector('.logo .mark');if(mk){const im=await svgImg(resolveVars(mk.outerHTML,ci),150,150);im&&x.drawImage(im,W/2-75,60,150,150)}
+ const mk=document.querySelector('.logo .mark');if(mk){const im=await svgImg(mk.outerHTML,212,150);im&&x.drawImage(im,W/2-106,64,212,150)}
  const ink=col('--ink'),leaf=col('--leaf'),mut=col('--mut'),card=col('--card');
- x.textAlign='left';x.textBaseline='alphabetic';x.font='500 104px Newsreader, Georgia, serif';const w1=x.measureText('word').width;x.font='italic 500 104px Newsreader, Georgia, serif';const w2=x.measureText('leaf').width;
- let sx=W/2-(w1+w2)/2;x.fillStyle=ink;x.font='500 104px Newsreader, Georgia, serif';x.fillText('word',sx,320);x.fillStyle=leaf;x.font='italic 500 104px Newsreader, Georgia, serif';x.fillText('leaf',sx+w1,320);
+ x.textAlign='left';x.textBaseline='alphabetic';x.font='500 104px Newsreader, Georgia, serif';const w1=x.measureText('word').width;x.font='italic 500 104px Newsreader, Georgia, serif';const w2=x.measureText('willow').width;
+ let sx=W/2-(w1+w2)/2;x.fillStyle=ink;x.font='500 104px Newsreader, Georgia, serif';x.fillText('word',sx,320);x.fillStyle=leaf;x.font='italic 500 104px Newsreader, Georgia, serif';x.fillText('willow',sx+w1,320);
  x.save();x.globalAlpha=.9;x.fillStyle=card;x.beginPath();x.roundRect?x.roundRect(90,380,900,600,52):x.rect(90,380,900,600);x.fill();x.restore();
  x.textAlign='center';const C=(t,f,c,y)=>{x.font=f;x.fillStyle=c;x.fillText(t,W/2,y)};
  if(d.kind==='postcard'){C('Postcard collected','600 36px "DM Sans", sans-serif',leaf,460);C(d.title,'500 76px Newsreader, Georgia, serif',ink,560);
   C('10 / 10','500 170px Newsreader, Georgia, serif',ink,760);C('rounds finished','500 36px "DM Sans", sans-serif',mut,815);
   drawLeaves(x,W/2,870,leaf,3);C(`${d.lv} / 30 leaves earned`,'600 34px "DM Sans", sans-serif',mut,950);
   C('Collect all 7 postcards','600 50px "DM Sans", sans-serif',ink,1050)}
- else{C(`Wordleaf ${d.kind} · ${new Date().toLocaleDateString(undefined,{month:'long',day:'numeric'})}`,'600 36px "DM Sans", sans-serif',leaf,460);
+ else{C(`Wordwillow ${d.kind} · ${new Date().toLocaleDateString(undefined,{month:'long',day:'numeric'})}`,'600 36px "DM Sans", sans-serif',leaf,460);
   C(d.title,'500 70px Newsreader, Georgia, serif',ink,550);
   const n=d.n,sz=Math.min(70,760/n-12),gap=12,tw=n*sz+(n-1)*gap;x.fillStyle=leaf;for(let i=0;i<n;i++){x.beginPath();const bx=W/2-tw/2+i*(sz+gap);x.roundRect?x.roundRect(bx,590,sz,sz,14):x.rect(bx,590,sz,sz);x.fill()}
   C(fmt(d.t),'500 160px Newsreader, Georgia, serif',ink,800);drawLeaves(x,W/2,830,leaf,d.l,col('--line'));
@@ -1023,7 +1063,7 @@ function rewards(){dcFresh();$('wal').textContent=S.wal;$('tabs').querySelectorA
  $('rew').innerHTML=h}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;armed='';sfx('tick');rewards()});
 $('rew').addEventListener('click',async e=>{const c=e.target.closest('[data-pc]');if(c){const ci=+c.dataset.pc,lv=[...Array(10)].reduce((a,_,i)=>a+(S.done[ci*10+i]?.l||0),0);
- const d={kind:'postcard',ci,title:CH[ci].name,lv};d.text=`💌 I collected the "${CH[ci].name}" postcard in Wordleaf 🍃\n10/10 rounds · ${lv}/30 leaves\nThere are 7 to collect. Free, no downloads 👉 ${GAME_URL}`;openShare(d);return}
+ const d={kind:'postcard',ci,title:CH[ci].name,lv};d.text=`💌 I collected the "${CH[ci].name}" postcard in Wordwillow 🍃\n10/10 rounds · ${lv}/30 leaves\nThere are 7 to collect. Free, no downloads 👉 ${GAME_URL}`;openShare(d);return}
  const b=e.target.closest('[data-lk]');if(!b)return;const l=LOOKS.find(x=>x.id===b.dataset.lk);
  if(S.looks.includes(l.id)){S.look=l.id;applyLook();toast(l.n+' look on',true)}
  else if(S.wal<l.c){toast(`You need ${l.c-S.wal} more leaves`,true)}
@@ -1169,15 +1209,15 @@ function boot(d){load(d);$('oSfx').checked=S.sfx;$('oTime').checked=S.timer;$('o
 function introToasts(){if(!Object.keys(S.done).length&&!(S.prog&&S.prog.found&&S.prog.found.length))setTimeout(()=>toast('Find the words. No rush.'),500);
  else if(!S.seenWinter){S.seenWinter=true;save();setTimeout(()=>toast('New: Winter wonderland chapter is open in Journey!'),700)}}
 function showStart(){const st=$('start'),dec=new Date().getMonth()===11,ci=dec?6:(R[S.cur]||R[0]).ci;
- st.className='scene ch'+ci;$('stArt').innerHTML=art(ci,90);
+ $('stArt').innerHTML='<div class="ffs">'+[...Array(12)].map((_,i)=>`<i style="left:${6+(i*37)%88}%;top:${22+(i*53)%66}%;--x:${(i%2?1:-1)*(18+i*4)}px;--y:-${20+(i*7)%40}px;animation-delay:-${(i*1.7).toFixed(1)}s"></i>`).join('')+'</div>';
  const isNew=!Object.keys(S.done).length&&!(S.prog&&S.prog.found&&S.prog.found.length),r=R[Math.min(S.cur||0,R.length-1)];
  $('stGo').firstChild.textContent=isNew?'Play':'Continue';
  $('stSub').textContent=(r.ci===6?'Winter '+(r.i+1):'Round '+(r.id+1))+' · '+r.title;
  $('dDot').hidden=S.daily.last===today();$('wDot').hidden=S.wk===weekKey();
- $('stStar').hidden=ci!==6;musicUI();
+ $('stStar').hidden=true;musicUI();
  st.hidden=false;st.classList.remove('out')}
 function musicUI(){const on=S.mPref!==false,n=TRACKS.find(t=>t.id===curTrack()).n,dec=isDec();
- $('stMus').textContent=on?(S.music?n+' playing':n+' starts when you tap'):(dec?'Music off · tap the star':'Music off · tap to turn on');
+ $('stMus').textContent=on?(S.music?n+' playing':n+' starts when you tap'):'Music off · tap to turn on';
  $('stMusBtn').classList.toggle('on',on&&S.music);$('stStarL').textContent=on?'Tap the star to mute':'Tap the star for music';
  $('start').classList.toggle('muted',!on);
  const b=$('bMusic');if(b){b.innerHTML=on?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path d="M3 3l18 18" stroke-width="2.2"/></svg>';b.setAttribute('aria-label',on?'Pause music':'Play music');b.title=on?'Pause music':'Play music'}}

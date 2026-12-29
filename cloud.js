@@ -166,7 +166,7 @@
   const ready = new Promise(r => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', r, { once: true }) : r());
   const recall = async () => { if (!code()) { const { code: c } = await call('me'); if (c && !code()) edit(m => { m.code = c; }); } return code(); };
 
-  const NAMES = { 'fresh-out': 'Fresh Out', 'bug-basher': 'Bug Basher', 'bug-basher-fps': 'Bug Basher FPS', 'wordleaf': 'Wordleaf', 'mochis-cozy-cafe': 'Mochi’s Cozy Café' };
+  const NAMES = { 'fresh-out': 'Fresh Out', 'bug-basher': 'Bug Basher', 'bug-basher-fps': 'Bug Basher FPS', 'wordleaf': 'Wordwillow', 'mochis-cozy-cafe': 'Mochi’s Cozy Café' };
   const adopt = c => { if (c !== code()) edit(m => { m.code = c; m.g = {}; m.told = 1; }); };
 
   // On the old address: upload anything that isn't online yet, then go to the new one. If that fails, stay and play here.
