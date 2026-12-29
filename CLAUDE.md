@@ -73,4 +73,5 @@ Testing before going live: push to a branch other than `main`. With Preview Buil
 Info pages (for players and the AdSense review): about.html, contact.html, news.html and games/GAME.html, styled by pages.css. They load no ads and no save code.
 - When a game changes, check that its games/ page is still true (controls, levels, numbers).
 - Add a post at the top of news.html for each bigger update. Only write about things that are live.
+- Trailers sit in video/ (a small 720p copy and a .jpg still, under 10 MB) on the game's own page only, tap to play. The worker sends /video/ in parts, because iPhones won't play them otherwise. Keep `/video/*` in `run_worker_first`.
 - New game: add its games/ page, its link on the homepage, the "More games" list on the other pages, about.html and sitemap.xml.

@@ -65,9 +65,25 @@ const json = (body, status = 200, headers = {}) =>
 // Set by the server so it outlives Safari's clean-up of browser saves.
 const cookie = code => ({ 'set-cookie': `glow_code=${code}; Path=/api; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax` });
 
+// iPhones and Safari only play a video when the server can send it in parts (Range requests).
+async function video(req, env) {
+  const want = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
+  const h = new Headers(req.headers); h.delete('range'); h.delete('if-range');
+  const r = await env.ASSETS.fetch(new Request(req.url, { method: req.method, headers: h })), out = new Headers(r.headers);
+  if (r.status !== 200) return r;
+  out.set('accept-ranges', 'bytes');
+  if (!want || (!want[1] && !want[2]) || req.method !== 'GET') return new Response(r.body, { status: 200, headers: out });
+  const all = await r.arrayBuffer(), n = all.byteLength;
+  const from = want[1] ? +want[1] : Math.max(0, n - +want[2]), to = want[1] && want[2] ? Math.min(+want[2], n - 1) : n - 1;
+  if (from >= n || from > to) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${n}` } });
+  out.set('content-range', `bytes ${from}-${to}/${n}`); out.set('content-length', String(to - from + 1));
+  return new Response(all.slice(from, to + 1), { status: 206, headers: out });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/video/')) return video(req, env);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const origin = req.headers.get('origin');
     if (origin && origin !== url.origin) return json({ error: 'origin' }, 403);

@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "routes": [{ "pattern": "glowmitegames.com", "custom_domain": true }],
-  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*", "/video/*"] },
   "durable_objects": { "bindings": [{ "name": "SAVES", "class_name": "SaveBox" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SaveBox"] }],
   // Test copies made from other branches. Each gets its own empty save storage, never the players' saves.
