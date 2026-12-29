@@ -66,6 +66,7 @@ function makePeople(){
   /* a party hat: a straight paper cone with a flat bottom, and the ribbon that winds round it */
   grid('pcn',28,8,(u,w)=>{const a=ring(u),r=w>.88?.5*(1-(w-.88)/.12):lerp(.03,.5,w/.88),y=w>.88?0:1-w/.88;return[Math.sin(a)*r,y,Math.cos(a)*r];},(u,w)=>[0,.3-w*.1,0]);
   grid('prb',72,4,(u,w)=>{const a=u*TAU*2.6,y=clamp(u*.90+(w-.5)*.115*(1-u*.45),.0,.97),r=lerp(.5,.03,y)+.009+.007*Math.sin(w*PI);return[Math.sin(a)*r,y,Math.cos(a)*r];},(u,w)=>[0,u*.90-.2,0]);
+  grid('ptr',30,8,(u,w)=>{const a=ring(u),c=ring(w),r=.5+Math.cos(c)*.045;return[Math.sin(a)*r,Math.sin(c)*.075,Math.cos(a)*r];},(u)=>{const a=ring(u);return[Math.sin(a)*.5,0,Math.cos(a)*.5];});
   /* a hat brim: a thin ring that dips a little at the edge */
   grid('hbr',34,12,(u,w)=>{const a=ring(u),k=w<.5?w*2:2-w*2,R=lerp(.42,1,k),y=-.5*k*k+.9*Math.pow(k,3)*Math.pow(Math.cos(a),2)*.35+(w<.5?.26:-.26)*Math.sqrt(Math.max(0,1-Math.pow(k,6)));return[Math.sin(a)*R*.5,y,Math.cos(a)*R*.5];},(u,w)=>{const a=ring(u),k=w<.5?w*2:2-w*2,R=lerp(.42,1,Math.min(k,.9));return[Math.sin(a)*R*.5,-.5*k*k,Math.cos(a)*R*.5];});
   /* a hood: the soft edge round the face, and the part that drapes on the shoulders */
