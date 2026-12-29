@@ -12,6 +12,7 @@ When replacing a game with a new version:
 - wordleaf: the journey is Hazel's trip from her willow and back. Each chapter has her line (`say` in `CH`), and `art()` draws a night and a day version of each scene (`N`).
 - wordleaf board looks: a new one needs `LOOKS` (with its own 4 or 5 letter word), a picture in `LART`, a `.lk-ID` board with frame colours (`--f1` to `--f3`, `--hl`) and a `.t-ID` card.
 - wordleaf: `GAME_URL` must be `location.origin+location.pathname`, not a claude.ai link.
+- bug-basher-fps: the Brood Queen is built once in `queenParts` (a light copy of the cover's queen), slime sacs come from `slimeM`/`sacG`, and stars and moon are real objects in `nightSky`, not part of the sky picture. The menu logo uses Black Ops One, as on the cover.
 - bug-basher: the two picture saves use a normal download when `window.claude` is missing.
 - fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.
 
