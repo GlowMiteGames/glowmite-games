@@ -166,7 +166,7 @@
       if (ok) say(n, '✓ Works offline'); else if (keepNotes !== true) say(n, '');
     }
     $('offn').textContent = left ? `${count - left} of ${count} saved` : 'All saved'; $('offbar').style.width = (count - left) / count * 100 + '%';
-    $('offsay').textContent = left ? 'Save your games here, then play them anywhere, even with no signal. All five take about 6 MB.' : 'All your games are on this device. Play them on a plane, in the car or anywhere with no signal.';
+    $('offsay').textContent = left ? 'Save your games here, then play them anywhere, even with no signal. All four take about 6 MB.' : 'All your games are on this device. Play them on a plane, in the car or anywhere with no signal.';
     const all = $('saveall'); all.hidden = left < 2; all.textContent = left === games.length ? 'Save all games' : `Save the other ${left} games`;
     for (const t of document.querySelectorAll('.g .go2')) {
       const n = t.getAttribute('href').replace(/\//g, ''), ok = navigator.onLine || await has(n).catch(() => false);

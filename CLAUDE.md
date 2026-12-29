@@ -84,3 +84,4 @@ Mochi on itch.io: `python3 itch/build.py OUT.zip` makes the zip from the live ga
 Site layout: every page shares the same header (4 links; on phones they sit in a second row) and the 4-part footer. Change both on every page together. The homepage has its own copy of that CSS, the rest use pages.css.
 - Homepage game cards: app.js finds the Play button as `.g .go2` and changes it to "Needs internet" when offline.
 - "Latest news" on the homepage shows the three newest worth showing. Update it with each news.html post.
+- Bug Basher (top-down) is hidden, not removed (the owner's choice, Dec 29, 2026; it was the first test game): no links to it on the site, but /bug-basher/, its info page (noindex), its saves, files.json entry and ads all still work. Never delete them.
