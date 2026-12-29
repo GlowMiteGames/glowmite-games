@@ -7,6 +7,8 @@ When replacing a game with a new version:
 - New versions must still load saves made by older versions.
 - wordleaf is shown to players as **Wordwillow** (renamed Dec 29, 2026: other games already use Wordleaf). Only the shown name changed: the folder, web address, `wordleaf1` key and the id in cloud.js stay `wordleaf`, or saves are lost. Fresh Out still has a "Wordleaf Books" shop and magazine; change those in its own update.
 - wordleaf: Hazel the wren is one SVG, in the header, start screen and `#hazel` above the grid (`hzHop`, `hzFly`). The `device-fit` styles must stay after every other style block, or the grid disappears on phones held sideways.
+- wordleaf looks: `html.night` (default) and `html.day`, saved as `S.theme`, styles in the block just before `device-fit`. The letter board stays cream at night.
+- wordleaf chapters: 0-59 journey, 60-69 winter, 70-79 willow (`BN`). Saves remember rounds by number, so new chapters only go at the end of `CH`. `MAIN` stays 60: the daily puzzle picks from it. `ORDER` puts winter first only December 1 to 26, and its music plays only then.
 - wordleaf: `GAME_URL` must be `location.origin+location.pathname`, not a claude.ai link.
 - bug-basher: the two picture saves use a normal download when `window.claude` is missing.
 - fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.

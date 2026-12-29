@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wordwillow</title>
 <link rel="icon" href="favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="claude:search" content="Wordwillow is a calm themed word search game with 60 rounds across six chapters, a daily puzzle, hints and soft background music. Players drag across letters or tap both ends of a word to find it, earning up to three leaves per round. It has a cream and leaf-green look with a journey map of chapters, like a cozy word find or word puzzle app.">
+<meta name="claude:search" content="Wordwillow is a calm themed word search game with 60 rounds across six chapters, two bonus chapters, a daily puzzle, hints and soft background music. Players drag across letters or tap both ends of a word to find it, earning up to three leaves per round. It has a night-time willow look with a journey map of chapters, like a cozy word find or word puzzle app.">
 <style>
 @font-face{font-family:Newsreader;src:url(/fonts/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:Newsreader;src:url(/fonts/newsreader-italic.woff2) format("woff2");font-weight:200 800;font-style:italic;font-display:swap}
@@ -26,6 +26,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
+<script>/* look, before the first paint */try{document.documentElement.classList.add((JSON.parse(localStorage.getItem('wordleaf1'))||{}).theme==='day'?'day':'night')}catch(e){document.documentElement.classList.add('night')}</script>
 </head>
 <body>
 <script>/* GlowMite Games startup screen (Clean Glow). A tap, click or key skips it. */
@@ -315,10 +316,11 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
   <div class="gbox">
     <div class="grid" id="grid" role="grid" tabindex="0" aria-label="Letter grid. Drag across a word, tap both ends, or use the arrow keys and Enter"></div>
     <div class="sel" id="sel" aria-hidden="true"></div>
-    <svg id="ov" aria-hidden="true"></svg>
+    <svg id="ov" aria-hidden="true"></svg><svg id="glint" aria-hidden="true"></svg>
     <div class="burst" id="burst"></div>
     <div class="tut" id="tut" hidden></div>
     <div class="done" id="done" role="status">
+      <div class="dhz" id="dHz" aria-hidden="true"></div>
       <div class="leaves" id="dLeaves"></div>
       <h3 id="dTitle">Lovely.</h3>
       <p id="dMsg"></p>
@@ -332,7 +334,6 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
     </div>
   </div>
   <div class="acts">
-    <button class="btn" id="bRestart">Start fresh</button>
     <button class="btn pri" id="bHint" style="white-space:nowrap" aria-haspopup="true" aria-expanded="false"><span id="hintT">Hints · </span><span id="hintN">3</span></button><div class="hmenu" id="hmenu"><button id="hAd" hidden><b>▶ Watch an ad</b><small>Get 1 hint back</small></button><button id="hFree"><b>Circle a first letter</b><small id="hFreeS"></small></button><button id="hReveal"><b>Reveal a whole word</b><small id="hRevS">5 leaves</small></button></div>
   </div>
 </section>
@@ -372,7 +373,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
     <div class="stats" style="margin-top:16px">
       <div><b id="sLeaves">0</b><small>leaves</small></div>
       <div><b id="sRounds">0</b><small>rounds</small></div>
-      <div><b id="sStreak">0</b><small>daily streak</small></div>
+      <div><b id="sStreak">0</b><small><span class="lg2">daily </span>streak</small></div>
     </div>
   </div>
 </aside>
@@ -526,7 +527,7 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
 </style>
 <div class="sheet" id="sJourney" role="dialog" aria-label="Journey map"><div>
   <div class="sh"><h2>Your little journey</h2><button class="btn" data-close>Close</button></div>
-  <p style="margin:0;color:var(--mut)">Six chapters and sixty rounds, plus a holiday chapter. Grids grow and words start hiding diagonally and backwards as you go.</p>
+  <p style="margin:0;color:var(--mut)">Six chapters and sixty rounds, plus two bonus chapters: By the willow and Winter wonderland. Grids grow and words start hiding diagonally and backwards as you go.</p>
   <div id="chaps"></div>
 </div></div>
 <div class="sheet" id="sSet" role="dialog" aria-label="Settings"><div>
@@ -545,6 +546,7 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
   </div>
   <div class="gh">Display</div>
   <div class="grp">
+    <div class="row" style="display:block"><span>Look<small>Night is the willow by the lake. Day is light and simple</small></span><div class="chips" id="looks2"><button data-th="night">Night</button><button data-th="day">Day</button></div></div>
     <label class="row"><span>Bigger letters</span><input type="checkbox" class="tg" id="oBig"></label>
     <label class="row"><span>High contrast</span><input type="checkbox" class="tg" id="oHc"></label>
     <label class="row"><span>Colourblind-friendly highlights<small>Found words also get solid, dotted or hollow patterns</small></span><input type="checkbox" class="tg" id="oCb"></label>
@@ -552,6 +554,7 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
   <div class="gh">Help</div>
   <div class="grp">
     <button class="row lnk" id="bHow"><span>How to play</span><span aria-hidden="true">›</span></button>
+    <button class="row lnk" id="bRestart"><span>Start this round again<small>Clears the words you have found in this puzzle</small></span><span aria-hidden="true">›</span></button>
     <button class="row lnk danger" id="bReset"><span>Reset all progress<small>Clears leaves, rounds, rewards and streak</small></span><span class="rst">Reset</span></button>
   </div>
 </div></div>
@@ -630,11 +633,49 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
   <button class="mhint" id="stMusBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span id="stMus"></span></button>
   <button class="starbtn" id="stStar" aria-label="Turn music on or off"><span id="stStarL"></span></button>
 </div>
+<style>
+/* Night look (default) and Day look. html.night is set by applyTheme(). The letter board stays cream, like the cover. */
+html.night{color-scheme:dark;background:#17163f;--bg:#1e1c4c;--card:#2a2862;--ink:#f7f1e2;--mut:#c6bee6;--leaf:#b9ec95;--leaf2:#3a4a6c;--acc:#ffb46b;--line:rgb(255 255 255/.17);--cell:#3a3877}
+html.day{color-scheme:light}
+html.night body{background:none}
+html.night body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgb(20 18 58/.42),rgb(20 18 58/.22)),#17163f url(play-tall.jpg) center bottom/cover no-repeat}
+@media(min-aspect-ratio:1/1){html.night body::before{background-image:linear-gradient(rgb(20 18 58/.42),rgb(20 18 58/.22)),url(play-wide.jpg)}}
+html.night .board,html.night .panel:not(.scene){background:rgb(36 33 88/.84);box-shadow:0 18px 40px -26px rgb(6 4 34/.9)}
+html.night .logo{text-shadow:0 2px 10px rgb(12 10 46/.7)}
+html.night .gbox{color-scheme:light;color:#2c4636;--bg:#f4f1e8;--card:#fffdf7;--ink:#2c4636;--mut:#5f6f64;--leaf:#3d6b4b;--leaf2:#dfe9dc;--acc:#d9744a;--line:#e4dfd0}
+html.night .board:not([class*="lk-"]) .gbox{--cell:#fcf5e3}
+html.night.hc .gbox{--cell:#fff;--ink:#0b1710;--mut:#2c3830;--line:#7d8a80;color:#0b1710}
+html.night .gbox .grid{box-shadow:0 0 0 2px #c08a55,0 0 0 7px #8a5a36,0 0 0 8px #5e3c22,0 16px 34px -8px rgb(6 4 34/.75)}
+html.night .hazel{margin-bottom:-5px}
+html.night #toast{background:#fff6df;color:#232055;box-shadow:0 8px 26px rgb(8 6 40/.5)}
+/* a found word lights up gold, then settles into its colour */
+#glint{position:absolute;inset:2%;width:96%;height:96%;z-index:1;pointer-events:none;overflow:visible}
+#glint line{stroke:#ffcf4d;filter:drop-shadow(0 0 .16px #ffb41f) drop-shadow(0 0 .34px #ffcf4d);animation:glint 1.5s ease-out forwards}
+@keyframes glint{0%{opacity:0}12%{opacity:1}55%{opacity:1}100%{opacity:0}}
+/* Hazel elsewhere */
+.hazel.away{visibility:hidden}
+.dhz{width:92px;height:65px;flex:none;margin-bottom:-4px}.dhz .hz{width:100%;height:100%}
+.done.show .dhz .hz{animation:hzhop .62s ease .35s 4}.done.show .dhz .hz-wing{animation:hzflap .16s linear .35s 15 alternate}
+.rd{position:relative}.mhz{position:absolute;right:-5px;top:-21px;width:38px;height:27px;pointer-events:none}.mhz .hz{width:100%;height:100%}
+.pc .phz{position:absolute;right:10px;bottom:16px;width:62px;height:44px}.pc .phz .hz{width:100%;height:100%}
+.ch7{--t1:#1d1b52;--t2:#6a4785;--g1:#3b3872;--g2:#1f4f52;--g3:#ffe7a3;--g4:#8fd98a;--ink:#f6f1e4;--mut:#cfc4e6;--leaf:#c0eea0;--leaf2:rgb(192 238 160/.18);--cell:rgb(255 255 255/.1);--line:rgb(255 255 255/.16)}
+.tag.new{background:#ffcf4d;color:#3a2606}
+.acts{justify-content:center}.acts #bHint{min-width:min(240px,70%);min-height:48px}.hmenu{right:auto;left:50%;transform:translateX(-50%)}
+/* phones and tablets: the chapter panel is one line, so the scene shows */
+@media(max-width:860px){
+ #chPanel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;padding:11px 16px!important;border-radius:18px}
+ #chPanel .arts,#chPanel .dots,#chPanel .stats>div:nth-child(2){display:none}
+ .lg2{display:none}#chPanel h3{font-size:18px;padding:0}#chPanel h3 span{display:inline;margin:0 0 0 6px;font-size:14px}
+ #chPanel .stats{display:flex;gap:14px;margin:0!important}#chPanel .stats b{display:inline;font-size:19px;margin-right:4px}
+}
+@media(max-width:350px){.hazel{width:50px;height:36px;margin-left:0}.sec{font-size:12px;padding:4px 8px}.tiprow{gap:6px}.tiprow .tip{flex-basis:50px;font-size:12px}}
+@media(orientation:landscape) and (max-height:520px){.acts{justify-content:flex-start}.hmenu{left:0;transform:none}.dhz{width:62px;height:44px}}
+</style>
 <style id="device-fit">
 /* Must stay after every other style block, or the rules below lose. Device fit (Dec 2026). 1: phones sideways. 2: laptops and iPad sideways. 3+4: small phones upright. 5: round-complete card. 6: polish. */
 button,.btn,label,input,select{touch-action:manipulation}
 .sheet>div{max-height:88dvh}
-.sh{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 8px}
+.sh{position:sticky;top:-22px;z-index:5;background:var(--bg);margin:-22px -18px 10px;padding:20px 18px 8px}
 .chips button{min-height:44px}.tabs button{min-height:44px}.pc .cp{min-height:44px}
 .grid{cursor:pointer}
 .grid:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
@@ -647,7 +688,7 @@ button,.btn,label,input,select{touch-action:manipulation}
 .done::before,.done::after{content:"";flex:1 0 0}
 /* 2: wide screens: keep the grid and the Hints row on screen */
 @media(min-width:861px){.gbox{max-width:clamp(300px,calc(100vh - 290px),560px);max-width:clamp(300px,calc(100dvh - 290px),560px)}}
-@media(min-width:861px) and (min-height:521px) and (max-height:900px){#board .pills{display:none}.gbox{max-width:clamp(300px,calc(100vh - 262px),560px);max-width:clamp(300px,calc(100dvh - 262px),560px)}header{padding-top:10px;padding-bottom:8px}}
+@media(min-width:861px) and (min-height:521px) and (max-height:900px){#board .pills{display:none}.gbox{max-width:clamp(300px,calc(100vh - 284px),560px);max-width:clamp(300px,calc(100dvh - 284px),560px)}header{padding-top:10px;padding-bottom:8px}}
 /* 6: upright tablets get a bigger grid */
 @media(min-width:600px) and (max-width:860px) and (orientation:portrait){.gbox{max-width:min(700px,calc(100vh - 340px));max-width:min(700px,calc(100dvh - 340px))}}
 /* 3+4: small phones upright: more room for the grid, compact header */
@@ -695,9 +736,11 @@ const CH=[
  {name:'Into the woods',size:10,dirs:[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1]],r:['Forest floor|ACORN PINECONE MUSHROOM TWIG ROOT BARK','Woodland friends|FOX DEER OWL BADGER RABBIT SQUIRREL','Campfire|LOG SPARK FLAME EMBER SMOKE TENT','Trail map|PATH TRAIL COMPASS RIDGE CREEK BOOTS','Tall trees|OAK PINE BIRCH MAPLE CEDAR','Birdsong|ROBIN WREN FINCH THRUSH SPARROW NEST FEATHER','Autumn leaves|AMBER RUSSET CRISP RUSTLE GOLDEN CRIMSON BREEZE','Night in the woods|MOON BAT CRICKET HOOT STARS SHADOW FIREFLY','The cabin|QUILT HEARTH CANDLE BLANKET RUG KETTLE LANTERN','Waterfall|MIST POOL STREAM CASCADE PEBBLE SPLASH']},
  {name:'Under the stars',size:10,dirs:[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]],r:['Night sky|STAR MOON COMET ORBIT NOVA METEOR ECLIPSE','The planets|MARS VENUS SATURN JUPITER EARTH MERCURY NEPTUNE','Rocket launch|ROCKET FUEL LAUNCH BOOSTER CAPSULE COUNTDOWN IGNITE','Constellations|ORION LYRA DRACO PEGASUS CYGNUS URSA LEO','Space station|AIRLOCK HATCH MODULE PANEL CREW ROBOT','Stargazing|TELESCOPE LENS CHART DARK TRIPOD ZOOM PLANET','Moon landing|CRATER ROVER DUST FLAG LUNAR BOOTPRINT APOLLO','The galaxy|SPIRAL NEBULA PULSAR QUASAR COSMOS GALAXY VOID','Northern lights|AURORA GREEN SHIMMER POLAR SOLAR GLOW ARCTIC','Sweet dreams|PILLOW DREAM LULLABY SNOOZE NIGHT BLANKET']},
  {name:'Little journeys',size:11,dirs:[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]],r:['Train ride|TRAIN TICKET WINDOW TUNNEL CARRIAGE PLATFORM STATION','Mountain top|PEAK SUMMIT SNOW CLIMB GLACIER VIEW ROPE','Market day|STALL BASKET CHEESE OLIVE FLOWERS BREAD HONEY','Rainy café|LATTE UMBRELLA NOVEL JAZZ PASTRY WINDOW PUDDLE','Bike path|WHEEL PEDAL BELL HELMET GEARS SADDLE','Picnic|BLANKET BASKET LEMONADE SANDWICH GRAPES MEADOW SUNSHINE KITE','Snow day|SLED MITTEN SCARF SNOWMAN COCOA FLAKE IGLOO SNOWBALL','Old library|SHELF PAGES CHAPTER ATLAS QUIET LAMP BOOKMARK POETRY','Hot air balloon|BASKET BURNER CLOUDS FLOAT HORIZON WIND SUNRISE VALLEY','Home again|HOME DOOR KEY PORCH WELCOME GARDEN KITCHEN']},
- {name:'Winter wonderland',season:true,size:9,dirs:[[1,0],[0,1],[1,1],[1,-1]],r:['First snowfall|SNOW FLAKE FROST CHILL WHITE','Building a snowman|CARROT SCARF COAL HAT BUTTON','The Christmas tree|STAR TINSEL LIGHTS PINE BAUBLE','Cozy by the fire|SOCKS COCOA FIRE QUILT SLIPPERS','Gingerbread house|GINGER ICING CANDY ROOF','Wrapping gifts|RIBBON BOW PAPER TAPE PRESENT SURPRISE','Winter animals|REINDEER POLAR OWL HARE PENGUIN MOOSE','The ice rink|SKATE ICE GLIDE SPIN RINK TWIRL','Holiday baking|COOKIE SPICE PIE TART EGGNOG FUDGE','Snowy night|SLEIGH BELLS CAROL CANDLE WISH']}
+ {name:'Winter wonderland',season:true,size:9,dirs:[[1,0],[0,1],[1,1],[1,-1]],r:['First snowfall|SNOW FLAKE FROST CHILL WHITE','Building a snowman|CARROT SCARF COAL HAT BUTTON','The Christmas tree|STAR TINSEL LIGHTS PINE BAUBLE','Cozy by the fire|SOCKS COCOA FIRE QUILT SLIPPERS','Gingerbread house|GINGER ICING CANDY ROOF','Wrapping gifts|RIBBON BOW PAPER TAPE PRESENT SURPRISE','Winter animals|REINDEER POLAR OWL HARE PENGUIN MOOSE','The ice rink|SKATE ICE GLIDE SPIN RINK TWIRL','Holiday baking|COOKIE SPICE PIE TART EGGNOG FUDGE','Snowy night|SLEIGH BELLS CAROL CANDLE WISH']},
+ {name:'By the willow',size:9,dirs:[[1,0],[0,1],[1,1],[1,-1]],r:['Under the branches|WILLOW BRANCH TRUNK SHADE','Firefly light|FIREFLY DUSK SPARK LIGHT','Lily pads|LILY FROG POND PETAL RIPPLE','The lake at night|MOONLIGHT LAKE SILVER WATER','Hazel’s nest|NEST WREN TWIG EGG FEATHER','The old swing|SWING ROPE BREEZE SUMMER KNOT','Night sounds|CRICKET OWL HOOT RUSTLE SPLASH','Rowing home|BOAT OAR DRIFT REED HERON','Stories by lantern|LANTERN STORY MOTH BLANKET COCOA','Goodnight, Hazel|SLEEP STARS YAWN HUSH PILLOW MOON']}
 ];
-const MAIN=60,WIN=60;
+const MAIN=60,WIN=60; // 0-59 journey, 60-69 winter, 70-79 willow. Bonus chapters only go at the end, and every round keeps its number.
+const BN={6:'Winter',7:'Willow'},isXmas=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=26},ORDER=()=>isXmas()?[6,7,0,1,2,3,4,5]:[7,0,1,2,3,4,5,6];
 const R=[];CH.forEach((c,ci)=>c.r.forEach((s,i)=>{const[t,w]=s.split('|');R.push({id:R.length,ci,i,title:t,words:w.split(' '),size:c.size,dirs:c.dirs})}));
 const POOL='CALM COZY JOY HUG WARM KIND GLOW HOPE LOVE SNUG REST EASE BLOOM SHINE LUCK WISH GIFT CAKE PLAY SONG NAP SMILE DREAM PEACE CHEER SWEET HAPPY BRAVE TEA PIE SUN SKY FUN'.split(' ');
 const COL=['#8fbf8a','#f2a679','#8fb8d9','#c7a6e0','#ecc95f','#ee9aa8'],GOLD='#e2b33c';
@@ -705,7 +748,7 @@ const LEAF='<svg viewBox="0 0 24 24"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 1
 const LOOKS=[{id:'',n:'Classic',c:0},{id:'autumn',n:'Autumn',c:15},{id:'blossom',n:'Blossom',c:20},{id:'ocean',n:'Ocean',c:20},{id:'snow',n:'Snowy',c:25},{id:'night',n:'Night sky',c:35},{id:'ginger',n:'Gingerbread',c:40}];
 const WK=['Around the campfire|MARSHMALLOW GUITAR STORIES LANTERN BLANKET EMBERS CRICKETS SPARKS STARS SMORES','A day at the fair|CAROUSEL POPCORN TICKETS BALLOONS PRIZE RIDES FUDGE LIGHTS MUSIC PONY','Rainy weekend|UMBRELLA PUDDLES RAINCOAT THUNDER WINDOW PUZZLE BLANKET TEAPOT NOVEL DRIZZLE','The treehouse|LADDER ROPE BRANCH TREEHOUSE PLANKS SECRET CLUBHOUSE LOOKOUT ACORN BINOCULARS','Under the sea|DOLPHIN JELLYFISH SEAHORSE OCTOPUS LOBSTER SEAWEED TREASURE SUBMARINE BUBBLES CORAL','Art class|PAINT BRUSH CANVAS EASEL PALETTE CRAYON SKETCH CLAY GLITTER RAINBOW','The music room|PIANO VIOLIN GUITAR DRUMS FLUTE MELODY RHYTHM CHORUS TEMPO HARMONY','Holiday lights|GARLAND WREATH SNOWFLAKE MISTLETOE CANDYCANE TWINKLE SPARKLE CHIMNEY STOCKING NUTCRACKER'].map(x=>{const[t,w]=x.split('|');return{title:t,words:w.split(' ')}});
 const ALL8=[[1,0],[0,1],[1,1],[1,-1],[-1,0],[0,-1],[-1,-1],[-1,1]];
-const TRACKS=[{id:'xmas',n:'Christmas music box'},{id:'garden',n:'Garden morning'},{id:'cafe',n:'Rainy café'},{id:'fire',n:'Campfire'},{id:'snow',n:'Snowy night'}];
+const TRACKS=[{id:'xmas',n:'Christmas music box'},{id:'night',n:'Willow night'},{id:'garden',n:'Garden morning'},{id:'cafe',n:'Rainy café'},{id:'fire',n:'Campfire'},{id:'snow',n:'Snowy night'}];
 const $=i=>document.getElementById(i);
 const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>dstr(new Date());
@@ -719,6 +762,7 @@ const fresh=()=>({cur:0,done:{},hints:3,sfx:true,timer:false,vib:true,auto:false
 function save(){try{localStorage.setItem('wordleaf1',JSON.stringify(S))}catch(e){}}
 function load(d){let s=null;if(d&&d.cur!=null)s=d;else{try{s=JSON.parse(localStorage.getItem('wordleaf1'))}catch(e){}}
  const f=fresh();S=Object.assign(f,s||{});S.daily=Object.assign(f.daily,S.daily||{});S.done=S.done||{};S.st=S.st||{};S.ach=S.ach||[];S.looks=S.looks||[''];S.dc=S.dc||fresh().dc;
+ if(typeof S.cur!=='number'||!R[S.cur]){S.cur=0;while(S.cur<MAIN-1&&S.done[S.cur])S.cur++} // older versions could save 'weekly' here, which stopped the game from opening
  if(s&&s.wal==null)S.wal=Object.values(S.done).reduce((a,x)=>a+x.l,0)}
 
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -750,7 +794,7 @@ function roundObj(key){
   return{key:'daily-'+d,daily:true,ci:src.ci,kick:'Daily leaf · '+new Date().toLocaleDateString(undefined,{month:'long',day:'numeric'}),title:src.title,words:src.words,size:10,dirs:CH[5].dirs,seed}}
  if(key==='weekly'){const k=weekKey(),w=weekTheme();
   return{key:k,weekly:true,ci:new Date().getMonth()===11?6:5,kick:'Weekly puzzle · '+daysLeft()+' day'+(daysLeft()>1?'s':'')+' left',title:w.title,words:w.words,size:12,dirs:ALL8,seed:+k.slice(7).replace(/-/g,'')+77}}
- const r=R[key];return{key:'r'+key,id:key,ci:r.ci,kick:(r.ci===6?'Winter '+(r.i+1):'Round '+(key+1))+' · '+CH[r.ci].name,title:r.title,words:r.words,size:r.size,dirs:r.dirs,seed:1000+key}
+ const r=R[key];return{key:'r'+key,id:key,ci:r.ci,kick:(BN[r.ci]?BN[r.ci]+' '+(r.i+1):'Round '+(key+1))+' · '+CH[r.ci].name,title:r.title,words:r.words,size:r.size,dirs:r.dirs,seed:1000+key}
 }
 function start(key){
  const o=roundObj(key),bonus=pickBonus(o.words,o.size,o.seed),b=build(o.words,o.size,o.dirs,o.seed,bonus);
@@ -760,8 +804,8 @@ function start(key){
   (p.found||[]).forEach(w=>{const pp=G.pl.find(x=>x.w===w);if(pp)G.found.push({w,path:pp.path})});
   (p.bonus||[]).forEach(w=>{const pp=G.bonus.find(x=>x.w===w);if(pp)G.bfound.push(pp)})}
  else S.prog={key:G.key,found:[],bonus:[],hintsUsed:0,elapsed:0,myst:S.myst};
- if(!G.daily)S.cur=key;
- tapStart=null;closeHints();$('done').classList.remove('show');$('shareBox').style.display='none';render();save();tutorial();
+ if(typeof key==='number')S.cur=key;
+ tapStart=null;closeHints();$('done').classList.remove('show');hzEl.classList.remove('away');$('glint').innerHTML='';$('shareBox').style.display='none';render();save();tutorial();
 }
 function render(){
  $('kick').textContent=G.kick;$('title').textContent=G.title;
@@ -863,7 +907,7 @@ function forgive(a,b){const dr=Math.sign(b.r-a.r),dc=Math.sign(b.c-a.c),L=Math.m
 function submit(a,b,loose){
  const p=pathOf(a,b),hit=loose?forgive(a,b):match(a,b),w=hit&&hit.w,bw=hit&&hit.bw;
  if(!w){
-  if(bw){G.bfound.push(bw);S.prog.bonus=G.bfound.map(x=>x.w);S.hints++;bump('secrets');popPath(bw.path);sfx('hint');hzHop();hzChirp();vib([15,40,15]);
+  if(bw){G.bfound.push(bw);S.prog.bonus=G.bfound.map(x=>x.w);S.hints++;bump('secrets');popPath(bw.path);glint(bw.path);sfx('hint');hzHop();hzChirp();vib([15,40,15]);
    toast(`Secret word: ${bw.w}! +1 hint`);renderWords();draw();checkAwards();save();return}
   if(p.length>2){sfx('miss');shake()}return}
  foundWord(w,hit.p,false)}
@@ -871,10 +915,14 @@ function foundWord(w,p,revealed){
  G.found.push({w,path:p});S.prog.found=G.found.map(f=>f.w);if(!S.tut){S.tut=true;$('tut').hidden=true;$('tut').innerHTML=''}
  const now=performance.now();if(!revealed&&now-G.tLast<5000)bump('fast');G.tLast=now;if(!revealed)bump('words');
  document.querySelectorAll('.cell.hint').forEach(e=>e.classList.remove('hint'));
- popPath(p);sfx('found',G.found.length);vib(18);renderWords();draw();
+ popPath(p);glint(p);sfx('found',G.found.length);vib(18);renderWords();draw();
  hzHop();if(G.found.length===G.words.length)finish();else{toast(['Nice find!','Lovely.','There it is.','Good eye.','Keep going.'][G.found.length%5],true);checkAwards();save()}
 }
 // Hazel the wren
+const HZS=$('hzFly').innerHTML;$('dHz').innerHTML=HZS;
+function glint(p){const a=p[0],b=p[p.length-1],g=$('glint');g.setAttribute('viewBox',`0 0 ${G.size} ${G.size}`);const l=document.createElementNS('http://www.w3.org/2000/svg','line');[['x1',a[1]+.5],['y1',a[0]+.5],['x2',b[1]+.5],['y2',b[0]+.5],['stroke-width',.8],['stroke-linecap','round']].forEach(([k,v])=>l.setAttribute(k,v));g.appendChild(l);setTimeout(()=>l.remove(),1500)}
+function applyTheme(){const d=S.theme==='day';document.documentElement.classList.toggle('day',d);document.documentElement.classList.toggle('night',!d);$('looks2').querySelectorAll('button').forEach(b=>{const on=(b.dataset.th==='day')===d;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+$('looks2').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=b.dataset.th;applyTheme();sfx('tick');save()});
 let hzT=null,hzTip=0;
 const hzEl=$('hazel'),HZTIPS=['Tricky letters like K and V are quick to spot','Look for the longest word first','Stuck? Tap Hints and I will go and look','Every grid hides a secret word or two','Try reading each row out loud','Words can share a letter'];
 function hzHop(){hzEl.classList.remove('hop');void hzEl.offsetWidth;hzEl.classList.add('hop');clearTimeout(hzT);hzT=setTimeout(()=>hzEl.classList.remove('hop'),1050)}
@@ -910,15 +958,15 @@ function finish(){
  S.prog=null;save();
  $('dLeaves').innerHTML=[0,1,2].map(i=>LEAF.replace('FILL',i<l?'var(--leaf)':'var(--line)')).join('');
  $('dTitle').textContent=post?'Chapter complete!':['','Well found.','Lovely work.','Perfect round.'][l];$('dMsg').textContent=msg+(post?` · Postcard unlocked in Rewards!`:'');
- const sp=G.daily||G.weekly,lastMain=!sp&&G.id===MAIN-1,lastWin=!sp&&G.id===WIN+9;
+ const sp=G.daily||G.weekly,lastMain=!sp&&G.id===MAIN-1,lastWin=!sp&&G.id>=WIN&&G.id%10===9;
  $('dNext').textContent=sp?'Back to journey':lastMain?'Play the daily':lastWin?'Main journey →':'Next round →';
  $('dShare').hidden=!sp;
  adDbl(earned);
- setTimeout(()=>{$('done').classList.add('show');burst();sfx('win');checkAwards()},500);
+ setTimeout(()=>{$('done').classList.add('show');hzEl.classList.add('away');burst();sfx('win');checkAwards()},500);
  renderWords();side();
  if(S.auto&&!sp&&!lastMain&&!post)setTimeout(()=>{if(G.over&&!adBusy&&!adWait&&$('done').classList.contains('show'))next()},3200);
 }
-function next(){if(G.daily||G.weekly)start(nextOpen());else if(G.id>=WIN)start(G.id<WIN+9?G.id+1:nextOpen());else if(G.id===MAIN-1)start('daily');else start(G.id+1)}
+function next(){if(G.daily||G.weekly)start(nextOpen());else if(G.id>=WIN)start(G.id%10<9?G.id+1:nextOpen());else if(G.id===MAIN-1)start('daily');else start(G.id+1)}
 function nextOpen(){for(let i=0;i<MAIN;i++)if(!S.done[i])return i;return Math.min(S.cur,MAIN-1)}
 function burst(){const b=$('burst');b.innerHTML=Array.from({length:22},()=>{const a=Math.random()*Math.PI*2,d=120+Math.random()*180;return`<i style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d-60}px;--r:${Math.random()*720-360}deg;background:${COL[Math.floor(Math.random()*6)]}"></i>`}).join('');setTimeout(()=>b.innerHTML='',1500)}
 
@@ -949,7 +997,7 @@ $('hFree').onclick=()=>{closeHints();if(!S.hints||G.over)return;const left=leftW
  S.hints--;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');hzFly(r,c);hzChirp();toast(S.myst?`Hazel found a ${p.w.length}-letter word!`:`Hazel found ${p.w}! It starts here`,true);renderWords();save()};
 $('hReveal').onclick=()=>{closeHints();if(S.wal<5||G.over)return;const left=leftWords();if(!left.length)return;
  const p=left[Math.floor(Math.random()*left.length)];S.wal-=5;G.hintsUsed++;S.prog.hintsUsed=G.hintsUsed;sfx('hint');toast(`Revealed ${p.w} · -5 leaves`,true);side();foundWord(p.w,p.path,true)};
-$('bRestart').onclick=()=>{S.prog=null;start(G.daily?'daily':G.weekly?'weekly':G.id);toast('A fresh start',true)};
+$('bRestart').onclick=()=>{S.prog=null;start(G.daily?'daily':G.weekly?'weekly':G.id);$('sSet').classList.remove('open');toast('A fresh start',true)};
 $('dNext').onclick=()=>{if(G.daily||G.weekly)openSheet('sJourney');else adNext()};
 $('dMap').onclick=()=>openSheet('sJourney');
 $('dShare').onclick=()=>openShare(G.shareData);
@@ -986,7 +1034,7 @@ function resolveVars(str,ci){const el=document.createElement('div');el.className
  const out=str.replace(/var\((--[a-z0-9]+)\)/g,(m,v)=>{const key=ci+v;if(!VC[key]){p.style.color=`var(${v})`;VC[key]=getComputedStyle(p).color}return VC[key]});el.remove();return out}
 function svgImg(str,w,h){str=str.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `);
  return new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str)})}
-async function makeCard(d){VC={};try{await document.fonts?.ready}catch(e){}
+async function makeCard(d){VC={};let PH=null;try{await document.fonts?.ready}catch(e){}
  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d'),ci=d.ci,col=v=>resolveVars(`var(${v})`,ci);
  const gr=x.createLinearGradient(0,0,W*.3,H);gr.addColorStop(0,col('--t1'));gr.addColorStop(1,col('--t2'));x.fillStyle=gr;x.fillRect(0,0,W,H);
  const parts=art(ci,77).split('</svg>').filter(p=>p.trim()).map(p=>p+'</svg>');
@@ -994,16 +1042,16 @@ async function makeCard(d){VC={};try{await document.fonts?.ready}catch(e){}
   if(cls==='fld'){const im=await svgImg(sv.replace(/cy="0"/g,()=>`cy="${Math.round(30+Math.random()*340)}"`).replace(/translate\((\d+) 0\)/g,(m,q)=>`translate(${q} ${Math.round(30+Math.random()*340)})`),W,H);im&&x.drawImage(im,0,0,W,H)}
   if(cls==='sky'){const im=await svgImg(sv,420,330);im&&x.drawImage(im,W-440,10,420,330)}
   if(cls==='gnd'){const im=await svgImg(sv,W,297);im&&x.drawImage(im,0,H-297,W,297)}}
- const mk=document.querySelector('.logo .mark');if(mk){const im=await svgImg(mk.outerHTML,212,150);im&&x.drawImage(im,W/2-106,64,212,150)}
+ const mk=document.querySelector('.logo .mark');if(mk&&d.kind==='postcard'){const im=await svgImg(mk.outerHTML,254,180);im&&(PH=im)}else if(mk){const im=await svgImg(mk.outerHTML,212,150);im&&x.drawImage(im,W/2-106,64,212,150)}
  const ink=col('--ink'),leaf=col('--leaf'),mut=col('--mut'),card=col('--card');
  x.textAlign='left';x.textBaseline='alphabetic';x.font='500 104px Newsreader, Georgia, serif';const w1=x.measureText('word').width;x.font='italic 500 104px Newsreader, Georgia, serif';const w2=x.measureText('willow').width;
  let sx=W/2-(w1+w2)/2;x.fillStyle=ink;x.font='500 104px Newsreader, Georgia, serif';x.fillText('word',sx,320);x.fillStyle=leaf;x.font='italic 500 104px Newsreader, Georgia, serif';x.fillText('willow',sx+w1,320);
- x.save();x.globalAlpha=.9;x.fillStyle=card;x.beginPath();x.roundRect?x.roundRect(90,380,900,600,52):x.rect(90,380,900,600);x.fill();x.restore();
+ x.save();x.globalAlpha=.9;x.fillStyle=card;x.beginPath();x.roundRect?x.roundRect(90,380,900,600,52):x.rect(90,380,900,600);x.fill();x.restore();if(PH)x.drawImage(PH,800,266,164,116);
  x.textAlign='center';const C=(t,f,c,y)=>{x.font=f;x.fillStyle=c;x.fillText(t,W/2,y)};
  if(d.kind==='postcard'){C('Postcard collected','600 36px "DM Sans", sans-serif',leaf,460);C(d.title,'500 76px Newsreader, Georgia, serif',ink,560);
   C('10 / 10','500 170px Newsreader, Georgia, serif',ink,760);C('rounds finished','500 36px "DM Sans", sans-serif',mut,815);
-  drawLeaves(x,W/2,870,leaf,3);C(`${d.lv} / 30 leaves earned`,'600 34px "DM Sans", sans-serif',mut,950);
-  C('Collect all 7 postcards','600 50px "DM Sans", sans-serif',ink,1050)}
+  drawLeaves(x,W/2,842,leaf,3);C(`${d.lv} / 30 leaves earned`,'600 34px "DM Sans", sans-serif',mut,956);
+  C(`Collect all ${CH.length} postcards`,'600 50px "DM Sans", sans-serif',ink,1050)}
  else{C(`Wordwillow ${d.kind} · ${new Date().toLocaleDateString(undefined,{month:'long',day:'numeric'})}`,'600 36px "DM Sans", sans-serif',leaf,460);
   C(d.title,'500 70px Newsreader, Georgia, serif',ink,550);
   const n=d.n,sz=Math.min(70,760/n-12),gap=12,tw=n*sz+(n-1)*gap;x.fillStyle=leaf;for(let i=0;i<n;i++){x.beginPath();const bx=W/2-tw/2+i*(sz+gap);x.roundRect?x.roundRect(bx,590,sz,sz,14):x.rect(bx,590,sz,sz);x.fill()}
@@ -1033,8 +1081,9 @@ const ACH=[
  ['my10','Detective','Finish 10 rounds in Mystery mode',()=>st('mystery'),10,15],
  ['s3','Daily habit','Reach a 3-day daily streak',()=>st('best'),3,10],
  ['s7','Week of calm','Reach a 7-day daily streak',()=>st('best'),7,20],
- ['ch1','Postcard collector','Finish a whole chapter',()=>[0,1,2,3,4,5,6].filter(c=>nDone(c*10)===10).length,1,10],
+ ['ch1','Postcard collector','Finish a whole chapter',()=>CH.map((_,i)=>i).filter(c=>nDone(c*10)===10).length,1,10],
  ['win','Winter wonderland','Finish the winter chapter',()=>nDone(WIN),10,20],
+ ['wil','Friend of Hazel','Finish the willow chapter',()=>nDone(70),10,20],
  ['look','Fresh look','Unlock a grid look',()=>S.looks.length-1,1,5],
  ['w100','Word hoarder','Find 100 words',()=>st('words'),100,10],
  ['w500','Word wizard','Find 500 words',()=>st('words'),500,25],
@@ -1058,12 +1107,12 @@ function rewards(){dcFresh();$('wal').textContent=S.wal;$('tabs').querySelectorA
  if(tab==='ach')h=`<p style="margin:10px 0 0;color:var(--mut)">${S.ach.length} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const v=a[3]();return aw(a[1],`${a[2]} · ${Math.min(v,a[4])} / ${a[4]}`,Math.min(1,v/a[4]),S.ach.includes(a[0]),'+'+a[5])}).join('');
  if(tab==='lk')h=`<p style="margin:10px 0 0;color:var(--mut)">Spend leaves on new looks for your letter grid.</p><div class="lks">`+LOOKS.map(l=>{const own=S.looks.includes(l.id),eq=S.look===l.id;
   return`<button class="lk${eq?' eq':''}" data-lk="${l.id}"><div class="${l.id?'lk-'+l.id:''}"><div class="grid pv"><span>L</span><span>E</span><span>A</span><span>F</span></div></div><b>${l.n}</b><br><small>${eq?'In use':own?'Tap to use':armed===l.id?'Tap again to buy':l.c+' leaves'}</small></button>`}).join('')+'</div>';
- if(tab==='pc')h=`<p style="margin:10px 0 0;color:var(--mut)">Finish all 10 rounds of a chapter to collect its postcard.</p><div class="pcs">`+[6,0,1,2,3,4,5].map(ci=>{const ok=nDone(ci*10)===10;
-  return`<div class="pc scene ch${ci}${ok?'':' lock'}"><div class="arts">${art(ci,30+ci)}</div><b>${CH[ci].name}</b><small>${ok?'Collected':nDone(ci*10)+' / 10 rounds'}</small>${ok?`<button class="cp" data-pc="${ci}">Share</button>`:''}</div>`}).join('')+'</div>';
+ if(tab==='pc')h=`<p style="margin:10px 0 0;color:var(--mut)">Finish all 10 rounds of a chapter to collect its postcard.</p><div class="pcs">`+ORDER().map(ci=>{const ok=nDone(ci*10)===10;
+  return`<div class="pc scene ch${ci}${ok?'':' lock'}"><div class="arts">${art(ci,30+ci)}</div><b>${CH[ci].name}</b><small>${ok?'Collected':nDone(ci*10)+' / 10 rounds'}</small>${ok?`<button class="cp" data-pc="${ci}">Share</button><span class="phz">${HZS}</span>`:''}</div>`}).join('')+'</div>';
  $('rew').innerHTML=h}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;armed='';sfx('tick');rewards()});
 $('rew').addEventListener('click',async e=>{const c=e.target.closest('[data-pc]');if(c){const ci=+c.dataset.pc,lv=[...Array(10)].reduce((a,_,i)=>a+(S.done[ci*10+i]?.l||0),0);
- const d={kind:'postcard',ci,title:CH[ci].name,lv};d.text=`💌 I collected the "${CH[ci].name}" postcard in Wordwillow 🍃\n10/10 rounds · ${lv}/30 leaves\nThere are 7 to collect. Free, no downloads 👉 ${GAME_URL}`;openShare(d);return}
+ const d={kind:'postcard',ci,title:CH[ci].name,lv};d.text=`💌 I collected the "${CH[ci].name}" postcard in Wordwillow 🍃\n10/10 rounds · ${lv}/30 leaves\nThere are ${CH.length} to collect. Free, no downloads 👉 ${GAME_URL}`;openShare(d);return}
  const b=e.target.closest('[data-lk]');if(!b)return;const l=LOOKS.find(x=>x.id===b.dataset.lk);
  if(S.looks.includes(l.id)){S.look=l.id;applyLook();toast(l.n+' look on',true)}
  else if(S.wal<l.c){toast(`You need ${l.c-S.wal} more leaves`,true)}
@@ -1100,6 +1149,10 @@ function art(ci,u){const rn=rng(ci*97+u*13+5),R2=n=>Math.round(rn()*n);
   return SV('fld','0 0 400 400',stars+`<g class="shoot"><line x1="330" y1="40" x2="360" y2="24" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>`,'xMidYMin slice')
    +SV('sky','0 0 150 118',`<circle cx="104" cy="42" r="28" fill="var(--g3)" opacity=".15"/><path d="M104 20 a22 22 0 1 0 18 34 a18 18 0 1 1 -18 -34z" fill="var(--g3)"/><g class="bob"><circle cx="46" cy="76" r="10" fill="var(--g4)"/><ellipse cx="46" cy="76" rx="18" ry="5" fill="none" stroke="var(--g4)" stroke-width="2" transform="rotate(-18 46 76)"/></g>`,'xMaxYMin meet')
    +SV('gnd','0 0 400 110',`<path d="M0 70 Q100 44 200 70 T400 60 V110 H0Z" fill="var(--g1)"/><path d="M0 92 Q140 70 260 90 T400 84 V110 H0Z" fill="var(--g2)"/><g transform="translate(300 68)"><path d="M0 14 l14 -12 l14 12 v18 h-28z" fill="var(--g2)"/><rect x="9" y="17" width="9" height="8" fill="var(--g3)"/><rect x="9" y="17" width="9" height="8" fill="var(--g3)" class="tw" style="animation-duration:4s"/></g>`)}
+ if(ci===7){const str=(x,y,h,i)=>`<path class="sw" style="transform-origin:50% 0;animation-delay:-${(i*.6).toFixed(1)}s" d="M${x} ${y} q${i%2?3:-3} ${h*.5} 0 ${h}" stroke="${i%3?'#3f9468':'var(--g4)'}" stroke-width="3.4" stroke-linecap="round" fill="none"/>`,wil=(x,s)=>`<g transform="translate(${x} 100) scale(${s})"><path d="M-7 0 q5 -34 -1 -62 h12 q-4 30 4 62z" fill="#3a2740"/>${[...Array(15)].map((_,i)=>str(-49+i*7,-66-Math.sqrt(Math.max(0,1-((i-7)/7.6)**2))*12,30+(i*17)%22+Math.abs(i-7)*2,i)).join('')}<path d="M-54 -62 Q-50 -98 0 -98 Q50 -98 54 -62 Q28 -76 0 -72 Q-28 -76 -54 -62Z" fill="#2f7560"/><path d="M-46 -72 Q-36 -94 0 -94 Q34 -94 44 -74 Q18 -86 0 -84 Q-22 -86 -46 -72Z" fill="var(--g4)" opacity=".65"/></g>`;
+  return SV('fld','0 0 400 400',[...Array(22)].map((_,i)=>`<circle class="tw" style="animation-delay:-${(i*.43).toFixed(2)}s" cx="${R2(400)}" cy="${40+R2(330)}" r="${(1.4+rn()*1.8).toFixed(1)}" fill="var(--g3)"/>`).join(''))
+   +SV('sky','0 0 150 118',`<circle cx="104" cy="42" r="32" fill="var(--g3)" opacity=".16"/><circle cx="104" cy="42" r="20" fill="#fff0cf"/><circle cx="98" cy="37" r="4" fill="#ead1ac"/><circle cx="110" cy="47" r="5" fill="#ead1ac"/>`,'xMaxYMin meet')
+   +SV('gnd','0 0 400 110',`<path d="M0 66 Q90 44 190 62 T400 54 V80 H0Z" fill="var(--g1)"/><rect y="74" width="400" height="36" fill="#8a6391"/><path d="M20 82h70M130 80h46M190 87h60M40 91h40" stroke="#ffe9c9" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="66" cy="88" rx="15" ry="4" fill="#3b8a68"/><ellipse cx="150" cy="91" rx="18" ry="4.500" fill="#3b8a68"/><path d="M66 86q-9 -1 -9 -7q6 0 9 7q-3 -8 0 -11q3 3 0 11q3 -7 9 -7q0 6 -9 7z" fill="#f7b1cc"/>${wil(346,.74)}<path d="M0 102 Q130 92 250 97 T400 92 V110 H0Z" fill="var(--g2)"/>`)}
  if(ci===6){const star=(cx,cy,r)=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;d+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(1)+' '+(cy+Math.sin(a)*rr).toFixed(1)}return`<path d="${d}Z" fill="var(--g4)"/>`};
   const snow=[...Array(40)].map((_,i)=>`<circle class="fl" style="animation-delay:-${(rn()*10).toFixed(1)}s;animation-duration:${7+R2(6)}s" cx="${R2(420)}" cy="0" r="${(1.5+rn()*2.5).toFixed(1)}" fill="var(--sn)" opacity=".9"/>`).join('');
   const lights=[[-14,-10,'#e5484d'],[10,-20,'#f4c95d'],[-6,-30,'#7cc6f2'],[14,-6,'#7cc6f2'],[-18,2,'#f4c95d'],[4,-42,'#e5484d'],[18,4,'#e5484d'],[-2,-16,'#f4c95d']];
@@ -1112,13 +1165,13 @@ function art(ci,u){const rn=rng(ci*97+u*13+5),R2=n=>Math.round(rn()*n);
   +SV('gnd','0 0 400 110',`<path d="M-10 110 L70 30 L150 110Z" fill="var(--g1)"/><path d="M70 30 L52 48 L62 44 L70 52 L80 44 L88 48Z" fill="var(--g4)"/><path d="M110 110 L210 18 L320 110Z" fill="var(--g1)"/><path d="M210 18 L188 38 L200 34 L210 42 L222 34 L232 38Z" fill="var(--g4)"/><path d="M280 110 L350 46 L420 110Z" fill="var(--g1)"/><path d="M0 96 Q130 70 260 92 T400 86 V110 H0Z" fill="var(--g2)"/><path d="M40 108 Q120 86 200 96 T360 88" fill="none" stroke="var(--g4)" stroke-width="2.5" stroke-dasharray="6 7" stroke-linecap="round"/>`)}
 
 // sheets
-function openSheet(id){closeHints();if(id==='sJourney')journey();if(id==='sPuz')puzzles();if(id==='sSet')trackChips();if(id==='sRew'){rewards();$('rewDot').hidden=true}document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'));$(id).classList.add('open');sfx('tick')}
+function openSheet(id){closeHints();if(id==='sJourney'){journey();setTimeout(()=>$('chaps').querySelector('.rd.cur')?.scrollIntoView({block:'center'}),30)}if(id==='sPuz')puzzles();if(id==='sSet')trackChips();if(id==='sRew'){rewards();$('rewDot').hidden=true}document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'));$(id).classList.add('open');sfx('tick')}
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.classList.remove('open')}));
 addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet.open').forEach(s=>s.classList.remove('open'))});
 function journey(){const maxU=Math.max(0,...Object.keys(S.done).filter(k=>+k<MAIN).map(k=>+k+1));
- $('chaps').innerHTML=[6,0,1,2,3,4,5].map(ci=>{const c=CH[ci],n=nDone(ci*10);
-  return`<div class="chap scene ch${ci}"><div class="arts">${art(ci,ci)}</div><h3>${c.name}${c.season?'<span class="tag">Holiday</span>':''}</h3><span class="meta">${n} / 10 rounds · ${c.size}×${c.size} grid${c.season?' · open to everyone':''}</span><div class="rds">${c.r.map((_,i)=>{const id=ci*10+i,d=S.done[id],lock=!d&&(ci===6?(i>0&&!S.done[id-1]):id>maxU);
-   return`<button class="rd${d?' dn':''}${!G.daily&&G.id===id?' cur':''}" data-r="${id}" ${lock?'disabled':''} aria-label="${ci===6?'Winter round '+(i+1):'Round '+(id+1)}">${ci===6?i+1:id+1}<small>${d?'❦'.repeat(d.l):lock?'':'·'}</small></button>`}).join('')}</div></div>`}).join('');
+ $('chaps').innerHTML=ORDER().map(ci=>{const c=CH[ci],n=nDone(ci*10);
+  return`<div class="chap scene ch${ci}"><div class="arts">${art(ci,ci)}</div><h3>${c.name}${ci===7&&n<10?'<span class="tag new">New</span>':c.season&&isXmas()?'<span class="tag">Holiday</span>':''}</h3><span class="meta">${n} / 10 rounds · ${c.size}×${c.size} grid${BN[ci]?' · open to everyone':''}</span><div class="rds">${c.r.map((_,i)=>{const id=ci*10+i,d=S.done[id],lock=!d&&(BN[ci]?(i>0&&!S.done[id-1]):id>maxU);
+   return`<button class="rd${d?' dn':''}${!G.daily&&G.id===id?' cur':''}" data-r="${id}" ${lock?'disabled':''} aria-label="${BN[ci]?BN[ci]+' round '+(i+1):'Round '+(id+1)}">${BN[ci]?i+1:id+1}${!G.daily&&!G.weekly&&G.id===id?`<span class="mhz">${HZS}</span>`:''}<small>${d?'❦'.repeat(d.l):lock?'':'·'}</small></button>`}).join('')}</div></div>`}).join('');
 }
 $('chaps').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||b.disabled)return;$('sJourney').classList.remove('open');start(+b.dataset.r)});
 $('bJourney').onclick=()=>openSheet('sJourney');
@@ -1127,7 +1180,7 @@ $('bDaily').onclick=()=>openSheet('sPuz');
 $('oBig').onchange=e=>{S.big=e.target.checked;document.body.classList.toggle('big',S.big);render();save()};
 $('oHc').onchange=e=>{S.hc=e.target.checked;document.documentElement.classList.toggle('hc',S.hc);save()};
 $('oCb').onchange=e=>{S.cb=e.target.checked;draw();save()};
-function trackChips(){$('tracks').innerHTML=TRACKS.filter(t=>t.id!=='xmas'||isDec()).map(t=>`<button class="${curTrack()===t.id?'on':''}" data-tr="${t.id}">${t.n}</button>`).join('')}
+function trackChips(){$('tracks').innerHTML=TRACKS.filter(t=>t.id!=='xmas'||isXmas()).map(t=>`<button class="${curTrack()===t.id?'on':''}" data-tr="${t.id}">${t.n}</button>`).join('')}
 $('tracks').addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b)return;S.track=b.dataset.tr;S.mPref=true;trackChips();save();audio();musicOn(true);musicUI();toast(TRACKS.find(t=>t.id===curTrack()).n+' playing',true)});
 $('bSet').onclick=()=>openSheet('sSet');$('bHow').onclick=()=>openSheet('sHow');
 $('oSfx').onchange=e=>{S.sfx=e.target.checked;save()};
@@ -1135,7 +1188,7 @@ $('oTime').onchange=e=>{S.timer=e.target.checked;clock();save()};
 $('oVib').onchange=e=>{S.vib=e.target.checked;save()};
 $('oMyst').onchange=e=>{S.myst=e.target.checked;if(G&&(G.found.length||G.elapsed>3)){G.mystOK=false;if(S.prog)S.prog.myst=false}else if(G){G.mystOK=S.myst;if(S.prog)S.prog.myst=S.myst}
  renderWords();save();toast(S.myst?(G.mystOK?'Mystery mode on: +1 leaf this round':'Mystery mode on. The bonus starts next round'):'Mystery mode off',true)};
-let resetArm=0;$('bReset').onclick=e=>{if(Date.now()-resetArm<3000){const m=S.music;S=fresh();S.music=m;save();applyLook();start(0);$('sSet').classList.remove('open');toast('Progress cleared',true)}else{resetArm=Date.now();const r=$('bReset').querySelector('.rst');r.textContent='Tap again';setTimeout(()=>r.textContent='Reset',3000)}};
+let resetArm=0;$('bReset').onclick=e=>{if(Date.now()-resetArm<3000){const m=S.music;S=fresh();S.music=m;save();applyLook();applyTheme();start(0);$('sSet').classList.remove('open');toast('Progress cleared',true)}else{resetArm=Date.now();const r=$('bReset').querySelector('.rst');r.textContent='Tap again';setTimeout(()=>r.textContent='Reset',3000)}};
 
 const TQ=[];let tBusy=false,tT=null;
 function toast(t,now){if(now){TQ.length=0;if(tBusy){TQ.push(t);clearTimeout(tT);showNext();return}}TQ.push(t);if(!tBusy)showNext()}
@@ -1161,13 +1214,14 @@ function sfx(k,n){if(!S.sfx||!audio())return;AC.resume?.();const t=AC.currentTim
  if(k==='found'){const base=[523,587,659,784,880,1047][(n-1)%6];[1,1.25,1.5].forEach((m,i)=>tone(base*m,t+i*.07,.5,.07))}
  if(k==='win')[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*.11,.9,.07))}
 const MUS={
+ night:{ch:[[110,164.81,246.94,277.18],[92.5,164.81,220,277.18],[73.42,146.83,220,277.18],[82.41,164.81,207.65,246.94]],pl:[554.37,659.25,739.99,880,987.77],every:6000,wave:'sine',crickets:true},
  garden:{ch:[[130.81,164.81,196,246.94],[110,130.81,164.81,196],[87.31,174.61,220,261.63],[98,123.47,146.83,196]],pl:[523.25,587.33,659.25,783.99,880],every:4800,wave:'triangle'},
  cafe:{ch:[[146.83,174.61,220,261.63],[98,174.61,246.94,329.63],[130.81,164.81,246.94,293.66],[110,138.59,196,277.18]],pl:[587.33,698.46,783.99,880,1046.5],every:4400,wave:'sine',rain:true},
  fire:{ch:[[98,146.83,196,246.94],[82.41,164.81,196,246.94],[130.81,164.81,196,261.63],[146.83,185,220,293.66]],pl:[392,440,493.88,587.33,659.25],every:4000,wave:'triangle',crackle:true,strum:true},
  snow:{ch:[[174.61,220,261.63,329.63],[110,164.81,220,261.63],[146.83,174.61,220,261.63],[116.54,174.61,220,293.66]],pl:[1046.5,1174.66,1318.5,1568,1760],every:5600,wave:'sine',bells:true}};
 MUS.xmas={song:true,wave:'sine'};
 const isDec=()=>new Date().getMonth()===11;
-const curTrack=()=>{const t=S.track||(isDec()?'xmas':'garden');return t==='xmas'&&!isDec()?'garden':t};
+const curTrack=()=>{const t=S.track||(isXmas()?'xmas':'night');return t==='xmas'&&!isXmas()?'night':t};
 // Jingle Bells (public domain, 1857): [note, beats]
 const NT={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99,A:880,c4:261.63};
 const JB='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1 F1 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'.split(' ').map(x=>[NT[x[0]],+x.slice(1)]);
@@ -1190,8 +1244,9 @@ function musicOn(on,quiet){S.music=on;if(!quiet)save();$('bMusic').classList.tog
   if(tr.strum)c.forEach((f,k)=>tone(f*2,t+tr.every/2000+k*.05,1.6,.02,'triangle',SG));
   for(let k=0;k<3;k++)if(Math.random()<.7){const f=tr.pl[Math.floor(Math.random()*5)]*(Math.random()<.3?.5:1),tt=t+.6+k*1.3+Math.random()*.4;tone(f,tt,tr.bells?2.6:1.8,tr.bells?.02:.025,'sine',SG);if(tr.bells)tone(f*2.76,tt,1.2,.006,'sine',SG)}
   if(tr.crackle)for(let k=0;k<10;k++){const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter(),tt=t+Math.random()*tr.every/1000;s.buffer=nb;f.type='highpass';f.frequency.value=2500;g.gain.setValueAtTime(.0001,tt);g.gain.linearRampToValueAtTime(.06*Math.random()+.02,tt+.003);g.gain.exponentialRampToValueAtTime(.0001,tt+.03+Math.random()*.04);s.connect(f);f.connect(g);g.connect(SG);s.start(tt,Math.random());s.stop(tt+.1)}};
+ const chirp=t=>{for(let k=0;k<2;k++){const a=t+k*3+Math.random()*2,f=4150+Math.random()*250;for(let i=0;i<3;i++)tone(f,a+i*.075,.05,.006,'sine',SG)}};
  const tick=()=>{if(my!==gen||!S.music||document.hidden||AC.state!=='running')return;const now=AC.currentTime;if(next<now)next=now+.15;
-  while(next<now+1.5){tr.song?playSong(next,nb):play(next);next+=len}};
+  while(next<now+1.5){tr.song?playSong(next,nb):play(next);if(tr.crickets)chirp(next);next+=len}};
  tick();mus=setInterval(tick,250)}
 let gen=0,BC=null;try{BC=new BroadcastChannel('wordleaf-music');BC.onmessage=e=>{if(e.data==='play'&&S.music){musicOn(false,true);musicUI()}}}catch(e){}
 
@@ -1202,17 +1257,17 @@ addEventListener('pageshow',e=>{if(e.persisted&&AC&&S.music&&S.mPref!==false){AC
 
 function boot(d){load(d);$('oSfx').checked=S.sfx;$('oTime').checked=S.timer;$('oVib').checked=S.vib;$('auto').checked=S.auto;$('oMyst').checked=S.myst;$('oBig').checked=S.big;$('oHc').checked=S.hc;$('oCb').checked=S.cb;
  document.body.classList.toggle('big',S.big);document.documentElement.classList.toggle('hc',S.hc);
- S.music=false;applyLook();
+ S.music=false;applyLook();applyTheme();
  const p=S.prog;if(p&&p.key&&p.key==='daily-'+today())start('daily');else if(p&&p.key===weekKey())start('weekly');else start(Math.min(S.cur||0,R.length-1));
  dcFresh();
  showStart()}
 function introToasts(){if(!Object.keys(S.done).length&&!(S.prog&&S.prog.found&&S.prog.found.length))setTimeout(()=>toast('Find the words. No rush.'),500);
- else if(!S.seenWinter){S.seenWinter=true;save();setTimeout(()=>toast('New: Winter wonderland chapter is open in Journey!'),700)}}
+ else if(!S.seenWillow){S.seenWillow=true;save();setTimeout(()=>toast('New chapter: By the willow. Find it in Journey!'),700)}}
 function showStart(){const st=$('start'),dec=new Date().getMonth()===11,ci=dec?6:(R[S.cur]||R[0]).ci;
  $('stArt').innerHTML='<div class="ffs">'+[...Array(12)].map((_,i)=>`<i style="left:${6+(i*37)%88}%;top:${22+(i*53)%66}%;--x:${(i%2?1:-1)*(18+i*4)}px;--y:-${20+(i*7)%40}px;animation-delay:-${(i*1.7).toFixed(1)}s"></i>`).join('')+'</div>';
  const isNew=!Object.keys(S.done).length&&!(S.prog&&S.prog.found&&S.prog.found.length),r=R[Math.min(S.cur||0,R.length-1)];
  $('stGo').firstChild.textContent=isNew?'Play':'Continue';
- $('stSub').textContent=(r.ci===6?'Winter '+(r.i+1):'Round '+(r.id+1))+' · '+r.title;
+ $('stSub').textContent=(BN[r.ci]?BN[r.ci]+' '+(r.i+1):'Round '+(r.id+1))+' · '+r.title;
  $('dDot').hidden=S.daily.last===today();$('wDot').hidden=S.wk===weekKey();
  $('stStar').hidden=true;musicUI();
  st.hidden=false;st.classList.remove('out')}
