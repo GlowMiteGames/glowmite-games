@@ -467,6 +467,7 @@ nav .btn.on{background:var(--leaf2);border-color:var(--leaf);color:var(--leaf)}
 .wal{font-weight:700;color:var(--leaf)}
 .aw{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:10px}
 .aw .ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--cell);color:var(--mut)}
+.aw .ic[style]{background:color-mix(in srgb,var(--ic) 22%,var(--card));color:color-mix(in srgb,var(--ic) 58%,#2b2350)}html.night .aw .ic[style]{color:var(--ic)}.aw .rw .lf{width:15px;height:15px;margin-left:4px;vertical-align:-2px}
 .aw.ok .ic{background:var(--leaf);color:var(--card)}
 .aw .ic svg{width:22px;height:22px}
 .aw>div{flex:1}.aw b{display:block}.aw small{color:var(--mut);font-size:13px}
@@ -591,7 +592,7 @@ body.big .pill{font-size:17px}body.big .list li{font-size:18px}body.big .tip{fon
     <li><b>Earn leaves</b>3 leaves for a round with no hints, 2 with one hint, 1 with more.</li>
     <li><b>Hints</b>Hazel the wren flies to the first letter of a word and circles it. Tap her any time for a tip. You get one more hint for every round you finish.</li>
     <li><b>Chapters</b>Garden and sea rounds hide words across and down. Later chapters add diagonals, then backwards words.</li>
-    <li><b>Daily leaf</b>A fresh puzzle every day. Play each day to grow your streak, then copy your result to share it.</li>
+    <li><b>Daily puzzle</b>A fresh puzzle every day. Play each day to grow your streak, then copy your result to share it.</li>
     <li><b>Weekly puzzle</b>A big 12×12 grid with 10 words, new every Monday. Worth 10 leaves and 2 hints.</li>
     <li><b>Secret words</b>Every grid hides 1 or 2 extra cozy words that are not on the list. Find one for a free hint.</li>
     <li><b>Rewards</b>3 new challenges every day, achievements, grid looks to buy with your leaves, and a postcard for every chapter you finish.</li>
@@ -827,7 +828,7 @@ function pickBonus(words,size,seed){const rn=rng(seed*7+3),n=size>=9?2:1,out=[];
 let G=null,drag=null,tapStart=null,kc=null;
 function roundObj(key){
  if(key==='daily'){const d=today(),seed=+d.replace(/-/g,''),rn=rng(seed),src=R[Math.floor(rn()*MAIN)];
-  return{key:'daily-'+d,daily:true,ci:src.ci,kick:'Daily leaf · '+new Date().toLocaleDateString(undefined,{month:'long',day:'numeric'}),title:src.title,words:src.words,size:10,dirs:CH[5].dirs,seed}}
+  return{key:'daily-'+d,daily:true,ci:src.ci,kick:'Daily puzzle · '+new Date().toLocaleDateString(undefined,{month:'long',day:'numeric'}),title:src.title,words:src.words,size:10,dirs:CH[5].dirs,seed}}
  if(key==='weekly'){const k=weekKey(),w=weekTheme();
   return{key:k,weekly:true,ci:new Date().getMonth()===11?6:5,kick:'Weekly puzzle · '+daysLeft()+' day'+(daysLeft()>1?'s':'')+' left',title:w.title,words:w.words,size:12,dirs:ALL8,seed:+k.slice(7).replace(/-/g,'')+77}}
  const r=R[key];return{key:'r'+key,id:key,ci:r.ci,kick:(BN[r.ci]?BN[r.ci]+' '+(r.i+1):'Round '+(key+1))+' · '+CH[r.ci].name,title:r.title,words:r.words,size:r.size,dirs:r.dirs,seed:1000+key}
@@ -883,7 +884,7 @@ function side(){
  if(G.weekly){$('chName').firstChild.textContent='Weekly puzzle ';$('chCnt').textContent=S.wk===G.key?'done':daysLeft()+'d left';$('dots').innerHTML=''}
  else if(!G.daily){const n=nDone(base);$('chName').firstChild.textContent=c.name+' ';$('chCnt').textContent=n+' / 10';
   $('dots').innerHTML=[...Array(10)].map((_,i)=>`<span class="${S.done[base+i]?'d':''}${base+i===G.id?' c':''}"></span>`).join('')}
- else{$('chName').firstChild.textContent='Daily leaf ';$('chCnt').textContent=S.daily.last===today()?'done':'today';$('dots').innerHTML=''}
+ else{$('chName').firstChild.textContent='Daily puzzle ';$('chCnt').textContent=S.daily.last===today()?'done':'today';$('dots').innerHTML=''}
  $('sLeaves').textContent=S.wal;$('sRounds').textContent=Object.keys(S.done).length;$('sStreak').textContent=S.daily.streak;
  $('bDaily').classList.toggle('on',!!(G.daily||G.weekly));
 }
@@ -1050,7 +1051,7 @@ gr.addEventListener('pointerup',()=>{const h=$('hand');if(h&&!S.tut)setTimeout((
 
 // puzzles sheet
 function puzzles(){const dd=S.daily.last===today(),wd=S.wk===weekKey(),w=weekTheme(),dl=daysLeft();
- $('puz').innerHTML=`<div class="pz scene ch1"><div class="arts">${art(1,61)}</div><h3>Daily leaf</h3><p>${dd?'Done today! Come back tomorrow for a new one.':'A fresh 10×10 puzzle every day. Keep your streak going.'}<br>Streak: <b>${S.daily.streak}</b> day${S.daily.streak===1?'':'s'}</p><button class="btn pri" id="pDaily">${dd?'Play again':'Play today’s puzzle'}</button></div>
+ $('puz').innerHTML=`<div class="pz scene ch1"><div class="arts">${art(1,61)}</div><h3>Daily puzzle</h3><p>${dd?'Done today! Come back tomorrow for a new one.':'A fresh 10×10 puzzle every day. Keep your streak going.'}<br>Streak: <b>${S.daily.streak}</b> day${S.daily.streak===1?'':'s'}</p><button class="btn pri" id="pDaily">${dd?'Play again':'Play today’s puzzle'}</button></div>
  <div class="pz scene ch${new Date().getMonth()===11?6:5}"><div class="arts">${art(new Date().getMonth()===11?6:5,62)}</div><h3>Weekly puzzle</h3><p><b>${w.title}</b> · 12×12 grid · 10 words<br>${wd?'Done this week! A new one arrives Monday.':`Worth 10 leaves and 2 hints · ${dl} day${dl>1?'s':''} left`}</p><button class="btn pri" id="pWeek">${wd?'Play again':'Play this week’s puzzle'}</button></div>`;
  $('pDaily').onclick=()=>{$('sPuz').classList.remove('open');start('daily')};
  $('pWeek').onclick=()=>{$('sPuz').classList.remove('open');start('weekly')}}
@@ -1126,7 +1127,7 @@ const ACH=[
  ['wk1','Weekend warrior','Finish a weekly puzzle',()=>st('weekly'),1,10],
  ['wk4','Big puzzle fan','Finish 4 weekly puzzles',()=>st('weekly'),4,20]
 ];
-const DC=[['rounds',3,'Finish 3 rounds'],['perfect',1,'Finish a round with no hints'],['secrets',2,'Find 2 secret words'],['words',15,'Find 15 words'],['daily',1,'Solve the Daily leaf'],['mystery',1,'Finish a round in Mystery mode'],['quick',1,'Finish a round in under 1:30'],['fast',3,'Find 3 words within 5 seconds each']];
+const DC=[['rounds',3,'Finish 3 rounds'],['perfect',1,'Finish a round with no hints'],['secrets',2,'Find 2 secret words'],['words',15,'Find 15 words'],['daily',1,'Solve the daily puzzle'],['mystery',1,'Finish a round in Mystery mode'],['quick',1,'Finish a round in under 1:30'],['fast',3,'Find 3 words within 5 seconds each']];
 function dcFresh(){if(S.dc.d!==today())S.dc={d:today(),c:{},got:[],all:false}}
 function todayDC(){const rn=rng(+today().replace(/-/g,'')*3+1),a=[...DC],o=[];while(o.length<3)o.push(a.splice(Math.floor(rn()*a.length),1)[0]);return o}
 function bump(k,n=1){S.st[k]=(S.st[k]||0)+n;dcFresh();S.dc.c[k]=(S.dc.c[k]||0)+n}
@@ -1135,12 +1136,18 @@ function checkAwards(){dcFresh();const m=[];
  if(S.dc.got.length===3&&!S.dc.all){S.dc.all=true;S.hints+=2;m.push('All 3 daily challenges done! +2 hints')}
  ACH.forEach(a=>{if(!S.ach.includes(a[0])&&a[3]()>=a[4]){S.ach.push(a[0]);S.wal+=a[5];m.push(`Achievement: ${a[1]} · +${a[5]} leaves`)}});
  if(m.length){m.forEach(x=>toast(x));setTimeout(()=>sfx('hint'),300);save();if(G){renderWords();side()}$('rewDot').hidden=false}}
-const ICO_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5 9-10"/></svg>',ICO_LF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15Z"/></svg>';
-const aw=(t,s,f,ok,rw)=>`<div class="aw${ok?' ok':''}"><span class="ic">${ok?ICO_OK:ICO_LF}</span><div><b>${t}</b><small>${s}</small><div class="pb"><i style="width:${Math.round(f*100)}%"></i></div></div><span class="rw">${ok?'Done':rw}</span></div>`;
+const ICO_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5 9-10"/></svg>';
+// one picture and colour for each challenge and achievement. The leaf is only for leaves you earn.
+const ICO={leaf:['<path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15ZM5 19 14 10"/>','#8fd98a'],sprout:['<path d="M12 21V11M12 13C12 8 8 6 3.5 6c0 5 3.5 7.5 8.5 7M12 11c0-5 3.5-7.5 8.5-7.5 0 5-3.5 8-8.5 7.5"/>','#8fd98a'],tree:['<path d="M12 21v-7M12 17l-3-2.5M12 3a6 6 0 0 1 5.5 8.5A4 4 0 0 1 15 15H9a4 4 0 0 1-2.5-3.5A6 6 0 0 1 12 3Z"/>','#7fce9a'],home:['<path d="m3 11 9-8 9 8M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>','#ffb46b'],flag:['<path d="M6 21V4M6 5c4-3 8 3 13 0v9c-5 3-9-3-13 0"/>','#ffb46b'],star:['<path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8Z"/>','#ffd45e'],key:['<circle cx="8" cy="8" r="4.5"/><path d="m11.5 11.5 8.5 8.5M16 16l2.5-2.5M18.5 18.5 20.5 16.5"/>','#ffd45e'],gem:['<path d="M7 4h10l4 6-9 11L3 10ZM3 10h18M9 10l3 11 3-11-3-6Z"/>','#8fdcf0'],find:['<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>','#8fdcf0'],cal:['<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>','#8fc7ff'],flame:['<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2.5-5 .5 2 1.5 2.5 2 2.5C10.5 8 10.5 6 12 3Z"/>','#ff9a6b'],eye:['<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>','#8fdcf0'],mask:['<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.8 2.3c-.9.5-1.3 1-1.3 2M12 17v.1"/>','#c9a8ff'],watch:['<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18 7.5l1.5-1.5"/>','#ff9ab0'],bolt:['<path d="M13 3 5 14h6l-1 7 8-11h-6Z"/>','#ffd45e'],gift:['<path d="M4 10h16v4H4ZM5.5 14v6.5h13V14M12 10v10.5M12 10C9 10 6.5 8.5 7.5 6S11.5 6 12 10c.5-4 3.5-6.5 4.5-4S15 10 12 10Z"/>','#ff9ab0'],card:['<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 8.5v7M15 9h3v3h-3ZM6 10h3M6 13.5h3"/>','#ffb46b'],snow:['<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/>','#a9d6ff'],heart:['<path d="M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 11.5 19 15 12 20Z"/>','#ff9ab0'],brush:['<path d="M20 4c-5 2-9 6-10.5 9.5l2 2C15 14 19 9 20 4ZM8.5 14.5C6 14.5 5 16.5 5 18.5c-.5 1-1.5 1.5-2 1.5 3 1.5 8 1 8-3Z"/>','#c9a8ff'],book:['<path d="M12 6.5C10 5 7 4.5 3.5 4.5V18c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5ZM12 6.5V20"/>','#8fc7ff'],crown:['<path d="M4 18h16l1.5-10-5 3.5L12 5l-4.5 6.5-5-3.5Z"/>','#ffd45e'],big:['<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>','#8fdcf0']},
+ ICM={rounds:'flag',perfect:'star',secrets:'key',words:'find',daily:'cal',mystery:'mask',quick:'watch',fast:'bolt',all:'gift',
+  a_first:'leaf',a_r10:'sprout',a_r30:'tree',a_r60:'home',a_perf:'star',a_fast:'bolt',a_fast25:'eye',a_sec1:'key',a_sec25:'gem',a_my1:'mask',a_my10:'find',a_s3:'cal',a_s7:'flame',a_ch1:'card',a_win:'snow',a_wil:'heart',a_look:'brush',a_w100:'book',a_w500:'star',a_wk1:'big',a_wk4:'crown'},
+ ico=k=>{const[d,c]=ICO[ICM[k]]||ICO.star;return`<span class="ic" style="--ic:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`},
+ LFS='<svg class="lf" viewBox="0 0 24 24" role="img" aria-label="leaves"><path d="M4 20C4 10 11 3 21 3c0 10-7 17-17 17Z" fill="currentColor"/></svg>';
+const aw=(k,t,s,f,ok,rw)=>`<div class="aw${ok?' ok':''}">${ok?`<span class="ic">${ICO_OK}</span>`:ico(k)}<div><b>${t}</b><small>${s}</small><div class="pb"><i style="width:${Math.round(f*100)}%"></i></div></div><span class="rw">${ok?'Done':rw}</span></div>`;
 let tab='ch',armed='';
 function rewards(){dcFresh();$('wal').textContent=S.wal;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));let h='';
- if(tab==='ch'){const L=todayDC();h=`<p style="margin:10px 0 0;color:var(--mut)">Three new challenges every day. Each gives 3 leaves, and finishing all three gives 2 bonus hints.</p>`+L.map(([k,g,t])=>{const v=Math.min(S.dc.c[k]||0,g);return aw(t,`${v} / ${g}`,v/g,S.dc.got.includes(k),'+3')}).join('')+aw('All three today','Bonus for finishing every challenge',S.dc.got.length/3,S.dc.all,'+2 hints')}
- if(tab==='ach')h=`<p style="margin:10px 0 0;color:var(--mut)">${S.ach.length} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const v=a[3]();return aw(a[1],`${a[2]} · ${Math.min(v,a[4])} / ${a[4]}`,Math.min(1,v/a[4]),S.ach.includes(a[0]),'+'+a[5])}).join('');
+ if(tab==='ch'){const L=todayDC();h=`<p style="margin:10px 0 0;color:var(--mut)">Three new challenges every day. Each gives 3 leaves, and finishing all three gives 2 bonus hints.</p>`+L.map(([k,g,t])=>{const v=Math.min(S.dc.c[k]||0,g);return aw(k,t,`${v} / ${g}`,v/g,S.dc.got.includes(k),'+3'+LFS)}).join('')+aw('all','All three today','Bonus for finishing every challenge',S.dc.got.length/3,S.dc.all,'+2 hints')}
+ if(tab==='ach')h=`<p style="margin:10px 0 0;color:var(--mut)">${S.ach.length} of ${ACH.length} unlocked</p>`+ACH.map(a=>{const v=a[3]();return aw('a_'+a[0],a[1],`${a[2]} · <span style="white-space:nowrap">${Math.min(v,a[4])} / ${a[4]}</span>`,Math.min(1,v/a[4]),S.ach.includes(a[0]),'+'+a[5]+LFS)}).join('');
  if(tab==='lk')h=`<p style="margin:10px 0 0;color:var(--mut)">Spend leaves on new looks for your letter grid.</p><div class="lks">`+LOOKS.map(l=>{const own=S.looks.includes(l.id),eq=S.look===l.id;
   return`<button class="lk t-${l.id||'classic'}${eq?' eq':''}" data-lk="${l.id}"><div class="${l.id?'lk-'+l.id:''}"><div class="grid pv" style="--n:${l.w.length}"><svg viewBox="0 0 120 46" aria-hidden="true">${LART[l.id]}</svg><i></i>${[...l.w].map(q=>`<span>${q}</span>`).join('')}</div></div><span class="lkt"><b>${l.n}</b><small>${eq?'In use':own?'Tap to use':armed===l.id?'Tap again to buy':l.c+' leaves'}</small></span></button>`}).join('')+'</div>';
  if(tab==='pc')h=`<p style="margin:10px 0 0;color:var(--mut)">Finish all 10 rounds of a chapter to collect its postcard.</p><div class="pcs">`+ORDER().map(ci=>{const ok=nDone(ci*10)===10;
