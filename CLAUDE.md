@@ -10,7 +10,7 @@ When replacing a game with a new version:
 - wordleaf looks: `html.night` (default) and `html.day`, saved as `S.theme`, styles in the block just before `device-fit`. The letter board stays cream at night.
 - wordleaf chapters: 0-59 journey, 60-69 winter, 70-79 willow (`BN`). Saves remember rounds by number, so new chapters only go at the end of `CH`. `MAIN` stays 60: the daily puzzle picks from it. `ORDER` puts winter first only December 1 to 26, and its music plays only then.
 - wordleaf: the journey is Hazel's trip from her willow and back. Each chapter has her line (`say` in `CH`), and `art()` draws a night and a day version of each scene (`N`).
-- wordleaf board looks: a new one needs `LOOKS` (with its own 4-letter word), a picture in `LART`, a `.lk-ID` board with frame colours (`--f1` to `--f3`, `--hl`) and a `.t-ID` card.
+- wordleaf board looks: a new one needs `LOOKS` (with its own 4 or 5 letter word), a picture in `LART`, a `.lk-ID` board with frame colours (`--f1` to `--f3`, `--hl`) and a `.t-ID` card.
 - wordleaf: `GAME_URL` must be `location.origin+location.pathname`, not a claude.ai link.
 - bug-basher: the two picture saves use a normal download when `window.claude` is missing.
 - fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.
