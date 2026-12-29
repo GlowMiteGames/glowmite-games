@@ -75,3 +75,8 @@ Info pages (for players and the AdSense review): about.html, contact.html, news.
 - Add a post at the top of news.html for each bigger update. Only write about things that are live.
 - Trailers sit in video/ (a small 720p copy and a .jpg still, under 10 MB) on the game's own page only, tap to play. The worker sends /video/ in parts, because iPhones won't play them otherwise. Keep `/video/*` in `run_worker_first`.
 - New game: add its games/ page, its link on the homepage, the "More games" list on the other pages, about.html and sitemap.xml.
+
+Mochi on itch.io: `python3 itch/build.py OUT.zip` makes the zip from the live game (itch/friends.js stands in for cloud.js; no ads). It uses this site's friends service, so players there and here can visit and play live together.
+- The worker lets itch.io's game hosts (`ITCH`) reach only Mochi's save, café and live addresses (`ITCH_OK`), never cookies or other games. All itch.io games share those hosts, so never open more, and never ask for a site save code there.
+- Nothing is sent from itch.io until a player uses Friends. After changing the live messages or the worker, upload a new zip there too, or old and new copies stop understanding each other.
+- Closing the live café on purpose sends friends home at once; a lost connection makes them wait 45 seconds for the owner.

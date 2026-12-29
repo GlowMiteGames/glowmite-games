@@ -2174,7 +2174,7 @@ function modal(title,body,buttons){
   const bx=mc.querySelector('.btns');
   (buttons||[{t:'OK'}]).forEach(b=>{const e=document.createElement('button');e.className='btn '+(b.c||'');e.textContent=b.t;e.onclick=()=>{if(!b.keep)closeModal();b.f&&b.f()};bx.appendChild(e)});
   $('modal').classList.add('on');paused=true;
-  setTimeout(()=>{const f=bx.querySelector('button');f&&f.focus()},50);
+  setTimeout(()=>{const l=[...bx.querySelectorAll('button')],ad=(buttons||[]).some(b=>/^Double it|^Watch/.test(b.t)),f=ad?null:l[0];if(f)f.focus();else if(document.activeElement)document.activeElement.blur()},50);
 }
 function closeModal(){$('modal').classList.remove('on');paused=anyOpen();if(MQ.length)setTimeout(()=>modal(...MQ.shift()),120)}
 function pauseMenu(){
@@ -2657,7 +2657,7 @@ const TOOL={pet:g=>{g.translate(29,31);fillE(g,'#f6caa9',0,6,13,12);[-10,-3.4,3.
 $('catBar').onclick=e=>{const b=e.target.closest('[data-tool]');if(b){toolSet(b.dataset.tool);sfx('tap');toast({pet:'Tap a cat to pet it',feed:'Tap a cat to feed it',brush:'Tap a cat to brush it',yarn:'Tap the floor to throw the yarn'}[tool])}};
 function loungeIcon(){return g=>{g.fillStyle='#e6d6f5';g.fillRect(0,0,58,40);[[10,12],[30,8],[48,14]].forEach(([x,y])=>paw(g,x,y,.45,'rgba(165,123,234,.35)'));g.fillStyle='#e2b389';g.fillRect(0,38,58,20);kitty(g,19,51,CATS[0],{s:.72});kitty(g,41,53,CATS[2],{s:.72,face:-1})}}
 /* ---------------- friends: café visits ----------------
-   Only on glowmitegames.com, where cloud.js gives this game its online save. Elsewhere the button stays hidden.
+   Needs an online save: cloud.js on glowmitegames.com, itch/friends.js in the itch.io copy. Elsewhere the button stays hidden.
    Visitors get a look at the owner's online save through a friend code. The save code itself is never shown or sent to them.
    S.fr remembers friends: code -> a number that goes up by one each time they are added or removed. Odd means added.
    Counting up lets cloud.js tell which of two saves is newer. Never store anything else there. */
@@ -2668,9 +2668,11 @@ const SAMPLE={title:'Mochi’s Dream Café',lvl:16,served:4200,tables:6,big:2,te
 const MAXFR=20, FABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const frOn=()=>Object.keys(S.fr).filter(c=>S.fr[c]%2===1);
 const frClean=t=>{const s=String(t).toUpperCase().replace(/[^0-9A-Z]/g,'');return s.length===8&&[...s].every(c=>FABC.includes(c))?s.slice(0,4)+'-'+s.slice(4):null};
+// Copies on other sites (itch.io) set GLOW_SITE to our own address. On our site it is empty.
+const SITE=window.GLOW_SITE||'';
 async function cafeApi(path,o={}){
   const c=o.own&&GlowCloud.code(), stop=new AbortController(), t=setTimeout(()=>stop.abort(),12000);
-  try{const r=await fetch('/api/'+path,{method:o.method||'GET',body:o.body,signal:stop.signal,headers:c?{'x-save-code':c}:{}});const b=await r.json();if(!r.ok)throw Error(b.error||'busy');return b}
+  try{const r=await fetch(SITE+'/api/'+path,{method:o.method||'GET',body:o.body,signal:stop.signal,headers:c?{'x-save-code':c}:{}});const b=await r.json();if(!r.ok)throw Error(b.error||'busy');return b}
   finally{clearTimeout(t)}
 }
 const NONET='Couldn’t connect. Check your internet and try again.';
@@ -2753,7 +2755,7 @@ $('frL').addEventListener('click',e=>{
   else if(a==='lend')netEnd('shut');
   else if(a==='kick'){const m=net&&net.mates&&net.mates.get(c);if(m){send({t:'kick',id:c});net.ok.delete(c);keepLive();freeMate(m);net.mates.delete(c);gmSend({k:'gone',id:c});gmDrop(c);liveHud();renderFriends()}}
   else if(a==='copy')copy(my.friend,'Code copied');
-  else if(a==='share'){const url=location.origin+location.pathname+'?visit='+my.friend;
+  else if(a==='share'){const url=(SITE?SITE+'/mochis-cozy-cafe/':location.origin+location.pathname)+'?visit='+my.friend;
     if(navigator.share&&matchMedia('(pointer:coarse)').matches)navigator.share({title:'Mochi’s Cozy Café',text:(isHost()?'Come play with me in my café, ':'Come visit my café, ')+cafeName(my.name)+'!',url}).catch(()=>{});else copy(url,'Link copied')}
   else if(a==='drop')modal('Remove this café?','You can add it again with the friend code.',[{t:'Keep it',c:'alt'},{t:'Remove',c:'red',f:()=>{S.fr[c]++;save();renderFriends()}}]);
   else if(a==='go'){if(c==='sample')startVisit(SAMPLE,SAMPLE.title);else frGo(c,1)}
@@ -2931,7 +2933,7 @@ function pongGame(g){
   const say=(m)=>{G.msg=m;G.mt=1.1}, fly=r=>Math.max(.62,1.25-r*.055);
   const hit=(tx,q)=>{G.rally++;const T_=fly(G.rally)*(q>1?.86:1);G.st='out';G.ox=G.x0=G.px;G.x=tx;G.t=0;G.T=T_;G.wait=0;G.sw=.25;sfx(q>1?'queue':'pop');if(q>1)say('Perfect!');say_({h:1,x:+tx.toFixed(2),T:+T_.toFixed(2),r:G.rally});if(g.ai)G.aiMiss=Math.random()<clamp(.05+G.rally*.028+(q>1?.09:0),0,.6)};
   const point=(id,why)=>{G.score[id]++;G.rally=0;G.st='point';G.t=0;G.next=id===me?op:me;say(why||(id===me?'Your point!':whoIs(op)+' scores'));sfx(id===me?'coin':'sad');
-    if(G.score[id]>=5){const w=id===me;gmEnd(w,w?'You win!':whoIs(op)+' wins!',G.score[me]+' to '+G.score[op]+'. '+(w?'That mochi never stood a chance.':'So close! One more round?'))}};
+    if(G.score[id]>=5){const w=id===me;gmEnd(w,w?'You win!':whoIs(op)+' wins!',G.score[me]+' to '+G.score[op]+'. '+(w?'That mochi never stood a chance.':G.score[me]>=3?'So close! One more round?':'One more round?'))}};
   const miss=why=>{if(G.st!=='in')return;say_({miss:1});point(op,why)};
   G.dbg=()=>({st:G.st,t:G.t,T:G.T,mine:G.serve===me,score:G.score,op});
   G.on=(f,d)=>{if(d.h){G.st='in';G.rally=d.r|0;G.x0=G.opx;G.x=clamp(1-(+d.x||.5),.08,.92);G.t=0;G.T=clamp(+d.T||1,.4,2);G.osw=.25;sfx('pop')}else if(d.miss&&G.st==='out')point(me)};
@@ -3049,7 +3051,7 @@ function stackGame(g){
     else if(G.st==='fall')cake(w/2+G.x*hw+G.dir*f*f*520,ty+f*f*420,G.dir*f*4,n()+1);
     gText(c,String(n()),w/2,46,54,'#d9527a');gText(c,n()===1?'pancake':'pancakes',w/2,84,18,'#8a6a6f');
     const l=g.ids;l.forEach((id,i)=>{const x=w/2+(i-(l.length-1)/2)*74, on=id===cur()&&G.st==='slide';if(on){c.fillStyle='#ffd36b';circ(c,x,h-44,31);c.fill()}face(c,id,x,h-44,25)});
-    if(G.mt>0)gText(c,G.msg,w/2,h*.3,32,'#fff');if(G.st==='slide')gText(c,cur()===me?'Your turn! Tap to drop':whoIs(cur())+'’s turn',w/2,h-92,20);
+    if(G.mt>0)gText(c,G.msg,w/2,h*.3,32,'#fff');if(G.st==='slide')gText(c,cur()===me?'Your turn! Tap to drop':whoIs(cur())+'’s turn',w/2,114,20);
   };
   return G;
 }
@@ -3112,7 +3114,7 @@ const send=o=>{try{if(net&&net.ws&&net.ws.readyState===1)net.ws.send(typeof o===
 
 function wire(n){
   n.wired=n.pong=Date.now();
-  const ws=n.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/live/'+n.code);
+  const ws=n.ws=new WebSocket((SITE||location.origin).replace(/^http/,'ws')+'/api/live/'+n.code);
   ws.onopen=()=>{ws.send(JSON.stringify(n.role==='host'?{t:'hi',role:'host',code:GlowCloud.code()}:{t:'hi',role:'mate',id:n.id,l:n.outfit}))};
   ws.onmessage=e=>{if(net!==n||n.ws!==ws)return;n.pong=Date.now();if(e.data==='q')return;let m;try{m=JSON.parse(e.data)}catch(_){return}(n.role==='host'?hostMsg:mateMsg)(m)};
   ws.onclose=()=>{if(net!==n||n.ws!==ws||n.over)return;n.up=0;if(n.since===0)n.since=Date.now();
@@ -3125,7 +3127,10 @@ function wire(n){
 function netStop(){const n=net;if(!n)return;if(gm&&!gm.ai&&!gm.over)gmClose();if(seek&&seek.n0>1){seek=null;seekHud()}lob=null;n.over=1;net=null;clearInterval(n.pt);clearTimeout(n.rt);clearTimeout(n.gt);try{n.ws.close(1000)}catch(e){}
   if(n.role==='host'){for(const m of n.mates.values())freeMate(m);try{sessionStorage.removeItem('mochi-live')}catch(e){}}$('says').hidden=true;liveHud()}
 function netEnd(why){
-  if(!net)return;const role=net.role, sum=isMate()&&net.sum;const n=sum?sum.n:0, got=sum?sum.got:0;netStop();
+  if(!net)return;const role=net.role, sum=isMate()&&net.sum;const n=sum?sum.n:0, got=sum?sum.got:0;
+  // Closing on purpose sends friends home at once. A lost connection leaves them 45 seconds to wait for the owner.
+  if(role==='host'&&why==='shut')for(const id of net.mates.keys())send({t:'kick',id});
+  netStop();
   if(role==='host'){toast(why==='busy'?'Live cafés are full today. Friends can still visit.':why==='moved'?'Your live café moved to another tab':why==='shut'?'Live café closed':'Live café closed. Check your internet.');if(frShown())renderFriends();return}
   if(mode==='visit')goHome(1);
   const say={no:['Not right now','Your friend couldn’t let you in this time.'],kick:['Time to go home','Your friend ended your visit.'],full:['The café is full','Three friends are already there. Try again later.'],nohost:['Your friend stepped away','Their live café just closed. You can still visit.'],busy:['Live cafés are full today','You can still visit your friend’s café.']}[why]||['The live café closed',''];

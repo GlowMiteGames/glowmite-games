@@ -80,13 +80,16 @@ async function video(req, env) {
   return new Response(all.slice(from, to + 1), { status: 206, headers: out });
 }
 
-export default {
+// Mochi's Cozy Café on itch.io uses the friends service here. All itch.io games run on these hosts, so only what that game needs is open,
+// and never with cookies. Its save codes are made on itch.io (itch/friends.js) and hold nothing but that game.
+const ITCH = /^https:\/\/(html-classic|html)\.itch\.zone$/, ITCH_OK = /^\/api\/(cafes?|cafe\/.+|live\/[^/]+|save\/mochis-cozy-cafe)$/;
+const site = {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/video/')) return video(req, env);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     const origin = req.headers.get('origin');
-    if (origin && origin !== url.origin) return json({ error: 'origin' }, 403);
+    if (origin && origin !== url.origin && !(ITCH.test(origin) && ITCH_OK.test(url.pathname))) return json({ error: 'origin' }, 403);
     try {
       if (url.pathname === '/api/me' && req.method === 'GET') {
         const m = /(?:^|;\s*)glow_code=([^;]+)/.exec(req.headers.get('cookie') || '');
@@ -159,6 +162,19 @@ export default {
     } catch (e) {
       return json({ error: 'busy' }, 503);
     }
+  }
+};
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url), origin = req.headers.get('origin') || '';
+    if (!ITCH.test(origin) || !ITCH_OK.test(url.pathname)) return site.fetch(req, env);
+    const open = { 'access-control-allow-origin': origin, vary: 'origin' };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...open, 'access-control-allow-methods': 'GET, PUT, POST, DELETE', 'access-control-allow-headers': 'x-save-code, content-type', 'access-control-max-age': '86400' } });
+    const r = await site.fetch(req, env);
+    if (r.status === 101) return r;
+    const out = new Response(r.body, r); out.headers.delete('set-cookie');
+    for (const k in open) out.headers.set(k, open[k]);
+    return out;
   }
 };
 
