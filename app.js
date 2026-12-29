@@ -168,9 +168,10 @@
     $('offn').textContent = left ? `${count - left} of ${count} saved` : 'All saved'; $('offbar').style.width = (count - left) / count * 100 + '%';
     $('offsay').textContent = left ? 'Save your games here, then play them anywhere, even with no signal. All five take about 6 MB.' : 'All your games are on this device. Play them on a plane, in the car or anywhere with no signal.';
     const all = $('saveall'); all.hidden = left < 2; all.textContent = left === games.length ? 'Save all games' : `Save the other ${left} games`;
-    for (const a of document.querySelectorAll('.g, .play')) {
-      const n = a.getAttribute('href').replace(/\//g, ''), t = a.querySelector('.go2');
-      if (t) t.textContent = navigator.onLine || await has(n).catch(() => false) ? 'Play' : 'Needs internet';
+    for (const t of document.querySelectorAll('.g .go2')) {
+      const n = t.getAttribute('href').replace(/\//g, ''), ok = navigator.onLine || await has(n).catch(() => false);
+      t.textContent = ok ? 'Play' : 'Needs internet';
+      t.setAttribute('aria-label', (ok ? 'Play ' : 'Needs internet: ') + t.closest('.g').querySelector('h3').textContent);
     }
   }
   // Once a day, bring saved copies fully up to date, including files a new version added.

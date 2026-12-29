@@ -80,3 +80,7 @@ Mochi on itch.io: `python3 itch/build.py OUT.zip` makes the zip from the live ga
 - The worker lets itch.io's game hosts (`ITCH`) reach only Mochi's save, café and live addresses (`ITCH_OK`), never cookies or other games. All itch.io games share those hosts, so never open more, and never ask for a site save code there.
 - Nothing is sent from itch.io until a player uses Friends. After changing the live messages or the worker, upload a new zip there too, or old and new copies stop understanding each other.
 - Closing the live café on purpose sends friends home at once; a lost connection makes them wait 45 seconds for the owner.
+
+Site layout: every page shares the same header (4 links; on phones they sit in a second row) and the 4-part footer. Change both on every page together. The homepage has its own copy of that CSS, the rest use pages.css.
+- Homepage game cards: app.js finds the Play button as `.g .go2` and changes it to "Needs internet" when offline.
+- "Latest news" on the homepage shows the three newest worth showing. Update it with each news.html post.
