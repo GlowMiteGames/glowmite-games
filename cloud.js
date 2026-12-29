@@ -23,7 +23,7 @@
     const r = await fetch('/api/' + path, { ...o, headers: c ? { 'x-save-code': c } : {} });
     const b = await r.json(); if (!r.ok && r.status !== 409) throw Error(b.error); return { status: r.status, ...b };
   };
-  let locked = false;
+  let locked = false, saveNow = async () => false;
   const synced = (g, rev, data) => setInfo(g, { rev, hash: hash(data), base: progress(g, data), own: [], wiped: 0 });
 
   async function upload(g, data, force, keepalive) {
@@ -64,7 +64,7 @@
       return holds(a, b, ['done', 'prog', 'dc', 'cur', 'sfx', 'timer', 'vib', 'auto', 'music', 'mPref', 'myst', 'track', 'big', 'hc', 'cb', 'look', 'lastShare', 'seenWinter', 'tut']);
     },
     'bug-basher-fps': (a, b) => holds(a, b, ['set', 'cur', 'mel', 'tip', 'refund', 'upv']),
-    'mochis-cozy-cafe': (a, b) => (a.lvl > b.lvl || (a.xp || 0) >= (b.xp || 0)) && holds(a, b, ['xp', 'last', 'music', 'sfx', 'mute', 'tut'])
+    'mochis-cozy-cafe': (a, b) => (a.lvl > b.lvl || (a.xp || 0) >= (b.xp || 0)) && holds(a, b, ['xp', 'last', 'music', 'sfx', 'mute', 'tut', 'sty', 'regD'])
   };
   // Things in these two saves that change without the player getting anywhere: settings, what is worn, the shop clock, daily lists.
   // Daily and weekly lists are safe here because every bit of progress on them also moves a total that is compared (kills, items sold, cash).
@@ -220,6 +220,8 @@
       catch (e) { dirty = true; }
       busy = false;
     };
+    // Upload this game's save right away. True when the online copy matches this device.
+    saveNow = async () => { dirty = true; await flush(true); const d = get(KEY); return !!d && hash(d) === info(game).hash; };
     P.setItem = function (k, v) {
       if (this === ls && k === KEY) {
         if (locked) return;
@@ -302,6 +304,7 @@
       return settle(c ? (await call('saves', c)).saves : {});
     },
     arrive,
+    saveNow: () => saveNow(),
     code, recall, clean,
     async link(input) {
       const c = clean(input); if (!c) return 'format';

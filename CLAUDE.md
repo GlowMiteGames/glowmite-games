@@ -44,7 +44,29 @@ Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `
 - Install messages show in the `#sheet` pop-up. If a browser can't show it, `onPage` moves them into `#appin` on the page. `#testinfo` says what happened, on test copies only.
 - Two saves that both changed: cloud.js `COVERS` picks the one that holds everything in the other, and only asks when neither does. If a game's save gains a new field that isn't progress (a setting, a timestamp), add it to that game's skip list. A field where lower is better needs its own check. For bug-basher and fresh-out the list is `IDLE`: only add a field there if losing it costs the player nothing. Those two also keep a mark of the last matching progress (`base`), so a side that was only opened never wins over one that was played. `TELL` writes the line shown for each save.
 
+Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/cafe` and `/api/cafes` in worker/index.js):
+- A friend code is made from the save code one way. Never show or send the save code to visitors.
+- Visits are off until the player opens their café. Visitors read the owner's latest online save through `look()`, which lists everything they can see. Add nothing private to it.
+- It uses `SaveBox` objects named `cafe:CODE`, on purpose, so no new storage class or migration is needed.
+- Café names come from the two lists `NAME1` and `NAME2` (16 each, same as `NAMES` in the worker). Codes save the position in the list, so never reorder them. No free text, so there is nothing to moderate.
+- During a visit `S` is the friend's café and `HOME` is the player's own save. `save()` always writes `HOME`. Anything new that gives money must check `mode==='play'`.
+- `S.fr` counts up each time a friend is added or removed (odd means added), so cloud.js can compare saves.
+- Helping: serving 10 customers on a visit calls `/api/cafe/CODE/help`. The server works out both amounts (`reward`, about 2 minutes of that café's earnings; its `PRICE` list must match `ITEMS`, so add new treats there too) and the limits (one paid shift per friend and 5 in all per helper, 10 helpers per café, over 20 hours). Gifts wait in the owner's box until collected; `S.gid` is the last one collected and only goes up.
+- The button hides without cloud.js, so copies on other sites work as before.
+- Live co-op ("live co-op" section, `/api/live/CODE`): the owner's device runs the café, up to three friends join over a WebSocket in the SaveBox named `live:CODE`, and the owner lets each one in. The owner sends who is doing what (seat, station, order), never positions, because screens differ. New customer or helper states must be added to the packing in `hostTick` and `netApply`. Phrases come from `SAYS`, no free text.
+- Live play shares Cloudflare's free daily allowance with the cloud saves. `LIVE_MIN` in the worker stops it at 900 minutes a day so saves never run out. Raise it only on a paid plan.
+- `look()` in the worker and `cafeLook()` in the game both list what a visitor sees. Keep them the same.
+
 Mochi's seasons: `EVENTS` in mochis-cozy-cafe/index.html switches by date every year (month*100+day): Christmas to Dec 26, New Year Dec 27 to Jan 7, snow festival to Jan 31, and so on. The treat is free and is not in saves. Its drawing is in `drawItem`, its decorations in `eventDecor`.
+
+Mochi's rooms and extras: rooms are 0 café, 1 terrace, 2 Seaside Café (`S.sea` tables, from level 18). Seaside treats (`SEA`) and decor (`SEA_DECOR`) share `S.items` and `S.decor`. Styles are in `STY` (`S.looks` owned, `S.sty` in use), the recipe book in `S.made`, regulars in `REGS` (`S.hearts`, `S.read`, `S.regD`). Goals after the first list go in `G2`, at the end only.
+- Cat Lounge is room 3 (`S.lounge`, no customers). `CATS` and `S.cats` (hearts), `S.gw` wins, `S.gb` records. The owner's device moves the cats and gives the hearts; friends send `{a:'cat'}`.
+- Activities (`GAMES`): messages go through the owner's device with `gmSend`, and everything random comes from the shared seed. Pong sends only hits and misses, the stack only drops, latte art the finished drawing. In hide and seek the owner's device decides who found a cat first, even when the owner isn't playing. Ads and café messages wait until a game ends (`gaming()`).
+- Styles tab: the café behind the small panel is the preview. `tryS` is the style being tried on and is never saved. Its pictures are canvases, and the page asks for light colours only, because forced dark modes recolour images.
+- A new treat also needs `drawItem`, `BLURB` and `PRICE` in the worker.
+- Café sign: `closed` (tap the door, or the Café tab) stops new customers in every room. It is not in saves on purpose, so each visit starts open and nobody loses money by forgetting it. The owner's device sends it to friends in live play (`q`).
+- Group tables: `S.big` of the café's six tables (`BIG_COST`, from level 12) are square and seat four, one per side. Far and near seats are numbered from `GROUP`. The first friend (`party`) orders and pays for all, the others (`lead`) follow. `groupT` paces groups: all six should add about 30% idle and 50% tapping, so measure income again after changing it.
+- Door sound: `sfx('door')`, a soft two-note chime in the key of the music. The owner turned down a creak and a brass bell.
 
 Testing before going live: push to a branch other than `main`. With Preview Builds on in Cloudflare (Settings > Build), it gets a test copy at https://BRANCH-glowmite-games.glowmite.workers.dev with its own empty saves and no ads. Merge to `main` only when the owner says to go live.
 
