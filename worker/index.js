@@ -44,6 +44,8 @@ const PACK = {
 };
 const realSite = url => /(^|\.)glowmitegames\.com$/.test(url.hostname) || url.hostname === 'glowmite-games.glowmite.workers.dev';
 const shopKey = (env, url) => { const k = String(env.STRIPE_KEY || '').trim(); return realSite(url) ? (SHOP_LIVE && /^[rs]k_live_/.test(k) ? k : '') : /^[rs]k_test_/.test(k) ? k : ''; };
+// Test copies only: says why the store is closed. Names and the kind of key, never any part of the key.
+const keyState = env => { const k = String(env.STRIPE_KEY || '').trim(), names = Object.keys(env).filter(n => typeof env[n] === 'string').slice(0, 20); return { key: !k ? 'missing' : /^[rs]k_test_/.test(k) ? 'test' : /^[rs]k_live_/.test(k) ? 'live, not allowed here' : /^pk_/.test(k) ? 'publishable, needs the secret one' : 'not a Stripe key', names }; };
 // Shops in Canada and the US show prices before tax. Everywhere else the shown price must already include it.
 const taxAdded = (req, url) => ['CA', 'US'].includes(String((!realSite(url) && url.searchParams.get('country')) || req.cf?.country || '').toUpperCase());
 async function stripe(env, key, path, form) {
@@ -76,7 +78,7 @@ async function shopOrders(env, key, code, every = DAY) {
 }
 async function shop(req, env, url, code) {
   const key = shopKey(env, url), add = taxAdded(req, url), mine = l => Object.entries(l).filter(([, o]) => o.st === 'paid' || o.st === 'back' || o.st === 'wait').map(([id, o]) => ({ id, p: o.p, st: o.st }));
-  if (req.method === 'GET') return json({ open: !!key, tax: add ? 'add' : 'in', orders: CODE.test(code) ? mine(await shopOrders(env, key, code, realSite(url) ? DAY : 6e3)) : [] });
+  if (req.method === 'GET') return json({ open: !!key, tax: add ? 'add' : 'in', ...(realSite(url) ? {} : { setup: keyState(env) }), orders: CODE.test(code) ? mine(await shopOrders(env, key, code, realSite(url) ? DAY : 6e3)) : [] });
   if (!CODE.test(code)) return json({ error: 'code' }, 400);
   if (req.method === 'DELETE' && !realSite(url)) return json(await orders(env, code, { op: 'clear' })); // "Reset test purchases"
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
