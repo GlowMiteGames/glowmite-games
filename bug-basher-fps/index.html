@@ -804,11 +804,12 @@ if(!ownCh(S.ch))S.ch='sarge';
 const myLook=()=>[S.nick,CK.indexOf(S.ch),S.sty[S.ch]|0,Object.keys(WSKIN).indexOf(S.ws),Object.keys(CHARM).indexOf(S.wc),S.nm||'',S.lv];
 /* ================= ranks =================
  S.xp only goes up, and is kept however a run ends. S.lv = the last level whose reward was given, so no reward comes twice.
+ lvAt = XP needed for a level: quick at first, then a long climb (the owner's choice). Level 30 is about 528,000 XP: roughly 100 runs to wave 15, or 40 to wave 28.
  A rank never gives damage or health, and pack items are never a rank reward. */
 const LV_MAX=30,RKS=[[1,'Rookie','#9aa7ad'],[4,'Scout','#8fc46a'],[7,'Bug Hunter','#3fbf9b'],[10,'Exterminator','#3aa6e0'],[13,'Swarm Breaker','#6f7ff0'],[16,'Shellcracker','#b06af0'],[19,'Night Warden','#e05aa8'],[22,'Hive Raider','#f0703a'],[26,'Queen Slayer','#e83a4a'],[30,'GlowMite Legend','#ffd23f']];
 /* what a level gives besides coins: [what is unlocked, how it reads] */
 const LVR={15:['hand','the Zombie Hand charm'],26:['medal',"the Slayer's Medal charm"],30:['maya3','the Zombie Shift outfit for Maya']};
-const lvAt=n=>{let x=0;for(let i=1;i<n;i++)x+=400+350*i;return x},lvOf=x=>{let n=1;while(n<LV_MAX&&x>=lvAt(n+1))n++;return n},rkI=l=>{let i=0;while(i<RKS.length-1&&l>=RKS[i+1][0])i++;return i},rkNm=l=>RKS[rkI(l)][1],lvC=l=>50+5*l;
+const lvAt=n=>{let x=0;for(let i=1;i<n;i++)x+=500+60*i*i;return x},lvOf=x=>{let n=1;while(n<LV_MAX&&x>=lvAt(n+1))n++;return n},rkI=l=>{let i=0;while(i<RKS.length-1&&l>=RKS[i+1][0])i++;return i},rkNm=l=>RKS[rkI(l)][1],lvC=l=>50+10*l;
 /* players from before ranks start with what they already earned, up to level 10 */
 if(!(S.xp>=0)){S.xp=Math.min(lvAt(10),(S.kills|0)*5+(S.best|0)*100);S.lv=lvOf(S.xp)}if(!(S.lv>=1&&S.lv<=LV_MAX))S.lv=lvOf(S.xp);
 let runXp=0,lvUps=[];
