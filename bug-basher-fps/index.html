@@ -2959,7 +2959,7 @@ const asU=r=>typeof r=='string'&&/^(data:|blob:|\/|https?:|[\w./-]+\.(png|jpg|we
 const own1=f=>{try{return asU(f())}catch(e){return''}};
 function stPic(t,a,b){let u='';
  if(t=='c'||t=='f')u=typeof charPic=='function'&&own1(()=>charPic(a,b,320,t=='f'?1:0))||stBust(a,b);
- else if(t=='w')u=WSKIN[a]&&wPic.length>1&&own1(()=>wPic('ar',a))||stGun(a);
+ else if(t=='w')u=WSKIN[a]&&wPic.length>1&&own1(()=>wPic(a=='scrap'?'bat':'ar',a))||stGun(a);
  else if(t=='h')u=CHARM[a]&&wPic.length>1&&own1(()=>wPic('~'+a))||stCharm(a);
  else u=stCoin;return u}
 /* pictures are drawn one at a time after the screen shows, so it opens quickly */
@@ -3002,7 +3002,7 @@ function stBust(c,s){const P0={sarge:[['#5c7a3a','#3c5426','#a9b86a'],['#c9a56a'
  return svU(200,240,bk+o+face+f+hd)}
 /* ---- screens ---- */
 const stUp=()=>!!$('ui').querySelector('.card.sto'),stCol=id=>'--a:'+PACKS[id].col[0]+';--b:'+PACKS[id].col[1]+';--c:'+PACKS[id].col[2],stImg=(i,x)=>{const k=i.t+'|'+(i.a||'')+'|'+(i.b||0);return'<img alt="" data-k="'+k+'" '+(x||'')+' src="'+(stP[k]||'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==')+'">'};
-function stArt(id){const p=PACKS[id],C=id=='all'?[['maya',2,17],['ivy',0,39],['gus',0,61],['sarge',1,83]]:p.ch.length==3?[[...p.ch[1],24,1],[...p.ch[2],76,1],[...p.ch[0],50]]:p.ch.length==2?[[...p.ch[1],62],[...p.ch[0],29]]:[],g=k=>({t:'w',a:k}),h=stImg({t:'h',a:p.h[0]},'class="hm"');
+function stArt(id){const p=PACKS[id],C=id=='all'?[['sarge',1,14],['maya',2,32],['ivy',0,50],['gus',0,68],['rae',0,86]]:p.ch.length==3?[[...p.ch[1],24,1],[...p.ch[2],76,1],[...p.ch[0],50]]:p.ch.length==2?[[...p.ch[1],62],[...p.ch[0],29]]:[],g=k=>({t:'w',a:k}),h=stImg({t:'h',a:p.h[0]},'class="hm"');
  return'<span class="sa">'+C.map(c=>stImg({t:'c',a:c[0],b:c[1]},'class="ch'+(c[3]?' bk':'')+(id=='all'?' al':'')+'" style="left:'+c[2]+'%'+(id=='all'?';height:78%':'')+'"')).join('')+(C.length?stImg(g(p.w[0]),'class="gn" style="right:-2%;bottom:2%;width:'+(id=='all'?46:50)+'%;transform:rotate(-9deg)"'):stImg(g(p.w[0]),'class="gn" style="left:3%;top:18%;width:84%;height:66%;transform:rotate(-10deg)"'))+(id=='all'?'':h)+'<span class="cn"><img alt="" src="'+stCoin+'">+'+fmt(p.coins)+'</span></span>'}
 const stHead=(t,b)=>'<div class="hd'+(t=='STORE'?'':' stH2')+'">'+(b?'<button class="xb" aria-label="Back to all packs" onclick="G.stL()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto" aria-hidden="true"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button>':'')+'<h2>'+t+'</h2>'+(TESTST?'<span class="stT">Test store</span>':'')+'<span class="coin">🪙 '+fmt(S.coins)+'</span><button class="xb" aria-label="Close the store" onclick="G.stX()">✕</button></div>';
 const stFair='<b>Looks and coins only.</b> You can enjoy the whole game without buying anything. <b>Kids: ask a parent first.</b><span class="stX"></span> <a href="/store-rules.html" target="_blank" rel="noopener">Store rules and refunds</a>';
