@@ -580,7 +580,7 @@ if(typeof S.shd!='number')S.shd=0;if(typeof S.drn!='number')S.drn=0;
 /* upgrades are now perks picked after each wave; they last until the run ends. Coins spent on the old shop upgrades come back once */
 if(!(S.upv>=3)){const sp=(a,b)=>{let c=0;for(let i=a;i<b;i++)c+=upCost(i);return c};let r=0;for(const k of['dmg','hnd','spd','hp'])r+=sp(0,S.up[k]||0);if(r>0){S.coins+=r;S.refund=(S.refund||0)+r}S.up={dmg:0,hnd:0,hp:0,spd:0};S.upv=3;save()}
 const PK={dmg:['Damage','⚔️','+10% damage',5],hnd:['Handling','🔄','+8% attack speed and +10% reload speed',5],spd:['Speed','👟','+5% move speed',5],hp:['Max Health','❤️','+15 max health and heal 15',6]};
-let RP={dmg:0,hnd:0,spd:0,hp:0},PKC=[];
+const noPerks=()=>{const o={};for(const k in PK)o[k]=0;return o};let RP=noPerks(),PKC=[];
 const dmgMul=()=>1+.10*RP.dmg,rateMul=()=>1+.08*RP.hnd,hpMax=()=>100+15*RP.hp,spdMul=()=>1+.05*RP.spd,rldMul=()=>1+.10*RP.hnd,coinMul=()=>1;
 const BT={
  roach:{n:'Roach',hp:14,sp:4.4,dm:4,sz:.27,col:0x5a3418,hc:0x2e1a0a,coin:2,legs:6,roach:1},
@@ -1137,6 +1137,20 @@ setInterval(musTick,100);
 let state='menu',tab='g',shopFrom='menu',wave=0,quota=0,spawned=0,spT=0,kills=0,runCoins=0,runStomps=0,now=0,firing=false,hurtFx=0,bossB=null,bannerT=0;
 const P={x:0,z:8,yaw:0,pitch:0,hp:100,cd:0,rl:0,rlT:1,am:{},bob:0,inv:0,rec:0,flash:0,cur:'pistol',slot:'g',kp:0,pOff:0,yOff:0,sw:0,swHit:0,swT:0,swTo:null,stomp:null,stCD:0,swx:0,swy:0,lavaT:0,lastStep:0,pumpT:0,boltT:0,slideT:0,spr:0};
 const bugs=[],proj=[],picks=[],parts=[],tracers=[],flashes=[],corpses=[],decals=[];
+/* ================= co-op base =================
+ Solo and co-op run the same code. One device (the host, or the only player) runs the bugs: moveBug, AI, spawning, waves and killing.
+ Every device draws them (animBug, POSE) and checks damage to its own player only.
+ - ev(name,...numbers or short text) runs EV[name] here and on every friend's device. Use it for anything others must see or be hurt by.
+   An EV handler may hurt only the local player (hurtP). Never change bugs in one, except under isHost().
+ - near(b) is the player a bug should chase, bite(q,n,x,z) hurts that player wherever they are.
+ - setSt(b,n) changes a bug's state (a small number). It is copied to friends; b.tA counts seconds since it changed on each device. */
+const NET={on:0,host:1,id:0,n:1,mates:[]};
+const isHost=()=>!NET.on||!!NET.host;
+const EV={};function ev(k,...a){EV[k](...a);if(NET.on&&NET.host)netEv(k,a)}
+let bugId=0,hitBy=0;
+function near(b){let q=null,m=1e9;if(!P.dn&&P.hp>0){q=P;m=hyp(P.x-b.x,P.z-b.z)}if(NET.on)for(const p of NET.mates){if(!p.in||p.dn)continue;const d=hyp(p.x-b.x,p.z-b.z);if(d<m){m=d;q=p}}return q||P}
+function bite(q,n,x,z){if(q===P)hurtP(n,x,z);else netHurt(q,n,x,z)}
+function setSt(b,n){b.st=n;b.tA=0}
 /* ================= bugs ================= */
 const blobG=new T.CircleGeometry(1,20),blobM=new T.MeshBasicMaterial({color:0,transparent:true,opacity:.38,depthWrite:false});
 function darker(c,f){return new T.Color(c).multiplyScalar(f||.6).getHex()}
@@ -1226,8 +1240,8 @@ function mkModel(t){if(t.boss)return queenModel();const g=new T.Group(),s=t.sz,l
  if(!S.set.hq){const b=mesh(blobG,blobM,0,.03,0,s*(t.spider?1.2:1.0),s*(t.spider?1.2:1.15),1);b.rotation.x=-PI/2;g.add(b)}else g.traverse(o=>{if(o.isMesh)o.castShadow=true});
  g.traverse(o=>{if(o!==g&&!legs.includes(o)){o.updateMatrix();o.matrixAutoUpdate=false}});g.userData.legs=legs;return g}
 const hpS=()=>1+.07*(wave-1),spS=()=>Math.min(1.5,1+.02*(wave-1)),dmS=()=>1+.03*(wave-1);
-function spawn(type,x,z){const t=BT[type],g=mkModel(t),b={t,type,x,z,hp:0,mx:0,sp:t.sp*spS(),g,legs:g.userData.legs,hr:t.sz*(t.boss?1.05:t.roach?1.2:.95),hy:t.sz*(t.roach?.45:.75),atk:rnd()*.5,ph:rnd()*6,fl:0,dead:0,bar:null,tm:1.5+rnd()*1.5,tm2:6,st:0,tm3:0,kx:0,kz:0,held:0};
- b.mx=b.hp=(t.boss?t.hp+110*wave:t.hp*hpS());if(type=='bug'&&wave>=2&&rnd()<.2){b.vol=1;const s=t.sz;b.sac=new T.Group();b.sac.position.set(0,s*1.02,s*.32);b.sac.add(mesh(sacG(),slimeM(),0,0,0,s*.46,s*.4,s*.54));g.add(b.sac)}g.position.set(x,0,z);scene.add(g);bugs.push(b);return b}
+function spawn(type,x,z){const t=BT[type],g=mkModel(t),b={id:++bugId,t,type,x,z,yw:0,tA:0,mv:0,hp:0,mx:0,sp:t.sp*spS(),g,legs:g.userData.legs,hr:t.sz*(t.boss?1.05:t.roach?1.2:.95),hy:t.sz*(t.roach?.45:.75),atk:rnd()*.5,ph:rnd()*6,fl:0,dead:0,bar:null,tm:1.5+rnd()*1.5,tm2:6,st:0,tm3:0,kx:0,kz:0,held:0};
+ b.mx=b.hp=(t.boss?(t.hp+110*wave)*(1+.7*(NET.n-1)):t.hp*hpS());if(type=='bug'&&wave>=2&&rnd()<.2){b.vol=1;const s=t.sz;b.sac=new T.Group();b.sac.position.set(0,s*1.02,s*.32);b.sac.add(mesh(sacG(),slimeM(),0,0,0,s*.46,s*.4,s*.54));g.add(b.sac)}g.position.set(x,0,z);scene.add(g);bugs.push(b);return b}
 function spawnPos(near){for(let i=0;i<8;i++){const a=rnd()*PI*2,r=near?near:25+rnd()*2,x=cos(a)*r,z=sin(a)*r;if(hyp(x-P.x,z-P.z)>14||i==7)return[x,z]}return[26,0]}
 function pickType(){const w=wave,L=[['bug',9],['roach',6]];if(w>=2)L.push(['spider',6]);if(w>=3)L.push(['swarm',5]);if(w>=4)L.push(['bloater',3]);if(w>=5)L.push(['spitter',3]);if(w>=6)L.push(['tank',2+Math.min(4,w*.2)]);
  let s=0;for(const q of L)s+=q[1];let r=rnd()*s;for(const q of L){r-=q[1];if(r<=0)return q[0]}return'bug'}
@@ -1274,7 +1288,7 @@ function shoot(){const w=W[P.cur],B=basis(),ox=P.x,oy=EYE,oz=P.z,mx=ox+B.f[0]*.6
  if(VS.slide)P.slideT=.08;if(VS.pump)P.pumpT=.55;if(VS.bolt)P.boltT=.7;if(P.cur=='shotgun')setTimeout(()=>{if(VS.k=='shotgun'){ejectShell();sfx('shellT')}},300);else if(P.cur=='rifle')setTimeout(()=>{if(VS.k=='rifle'){ejectShell();sfx('shellT')}},420);else{ejectShell();if(rnd()<.35)sfx('shellT')}
  if(rnd()<.5||w.pel>1||P.cur=='rifle')smoke();if(any)hitMark(killed)}
 function hitMark(k){const h=$('hm');h.className='on'+(k?' kill':'');clearTimeout(hitMark.t);hitMark.t=setTimeout(()=>{h.className=''},90)}
-function hitBug(b,dm,x,y,z,mel){if(b.dead)return;b.hp-=dm;b.fl=.08;burst(x,y,z,mel?7:3,b.t.roach?'b':'g',mel?3.5:2.5);pop(fmt(dm),x,y+.3,z,mel?'#ffd35a':'#fff');sfx('hit');if(b.t.boss)bossBar();else setBar(b);if(b.hp<=0)killBug(b)}
+function hitBug(b,dm,x,y,z,mel){if(b.dead)return;b.hp-=dm;if(!hitBy)b.my=1;b.fl=.08;burst(x,y,z,mel?7:3,b.t.roach?'b':'g',mel?3.5:2.5);pop(fmt(dm),x,y+.3,z,mel?'#ffd35a':'#fff');sfx('hit');if(b.t.boss)bossBar();else setBar(b);if(!isHost()){b.hp=Math.max(1,b.hp);netHit(b,dm);return}b.by=hitBy||NET.id;if(b.hp<=0)killBug(b)}
 function tryFire(){if(state!='play'||P.cd>0||P.swT>0||P.stomp||P.inj>0)return;endInspect();const w=W[P.cur];
  if(w.t=='m'){P.cd=w.r/rateMul();P.sw=.0001;P.swHit=0;sfx('swish');return}
  if(P.rl>0)return;if(P.am[P.cur]<=0){sfx('empty');startReload();return}P.cd=w.r/rateMul();P.am[P.cur]--;shoot();if(P.am[P.cur]<=0)startReload();hudAmmo()}
@@ -1305,28 +1319,34 @@ function stompImpact(s){sfx('crunch');if(navigator.vibrate)try{navigator.vibrate
  for(const b of bugs){if(b.dead||b.t.roach||b.t.boss)continue;const d=hyp(b.x-s.bx,b.z-s.bz);if(d<1.8)hitBug(b,12*dmgMul(),b.x,b.hy,b.z)}
  runStomps++;S.stomps++}
 /* ================= kills / player ================= */
-function killBug(b,how){if(b.dead)return;b.dead=1;kills++;S.kills++;const st=how=='stomp',c=Math.max(1,Math.round((b.t.coin+(b.vol?1:0))*coinMul()*(st?2:1)*(.8+rnd()*.4)));runCoins+=c;S.coins+=c;pop(st?'STOMP +'+c:'+'+c,b.x,b.hy*2+.4,b.z,'#ffd35a');sfx('coin');
+/* only the host decides that a bug dies; EV.kill then shows it everywhere. Every player gets the coins */
+function killBug(b,how){if(b.dead)return;if(!isHost()){netKill(b,how);return}if(how=='stomp')b.by=hitBy||NET.id;ev('kill',b.id,how||'',b.by==null?-1:b.by)}
+EV.kill=(id,how,by)=>{const b=bugs.find(q=>q.id==id);if(!b||b.dead)return;b.dead=1;const me=by==NET.id;if(me){kills++;S.kills++}const st=how=='stomp',c=Math.max(1,Math.round((b.t.coin+(b.vol?1:0))*coinMul()*(st&&me?2:1)*(.8+rnd()*.4)/coopQ()));runCoins+=c;S.coins+=c;pop(st?'STOMP +'+c:'+'+c,b.x,b.hy*2+.4,b.z,'#ffd35a');sfx('coin');
  if(b.bar){scene.remove(b.bar);b.bar=null}
  if(st){b.g.scale.set(1.25,.14,1.25);corpses.push({g:b.g,t:0,flat:1,s:b.t.sz})}
  else if(b.t.boss){burst(b.x,b.hy,b.z,30,'g',5);flash(b.x,b.hy,b.z,3.4,0x9aff4a);sfx('kill');sfx('boom');decal(b.x,b.z,b.t.sz*2,0x4a7a1a);b.g.scale.setScalar(1);corpses.push({g:b.g,t:-.7,s:b.t.sz,legs:b.legs,big:1})}
  else{burst(b.x,b.hy,b.z,b.t.roach?8:12,b.t.roach?'b':'g',4);sfx('kill');decal(b.x,b.z,b.t.sz*(1.2+rnd()*.4),b.t.roach?0x4a3410:b.t.spider?0x3a5a10:0x5a8a1a);b.g.scale.setScalar(1);corpses.push({g:b.g,t:0,s:b.t.sz,legs:b.legs})}
  if(b.t.blast)explode(b.x,b.z);
  if(b.vol)gooPop(b.x,b.z,how);
- if(b.t.boss){bossB=null;ringM.visible=false;$('boss').style.display='none';ban('BROOD QUEEN DOWN','+'+c+' coins');medkit(b.x+1.5,b.z)}}
+ if(b.t.boss){bossB=null;ringM.visible=false;$('boss').style.display='none';ban(b.t.n.toUpperCase()+' DOWN','+'+c+' coins');medkit(b.x+1.5,b.z)}}
 function updCorpses(dt){for(let i=corpses.length-1;i>=0;i--){const c=corpses[i];c.t+=dt;const s=c.s,g=c.g;
  if(c.big&&c.t<0){g.position.y=0;g.rotation.z=sin(now*34)*.05;for(const lg of c.legs)lg.rotation.z=(lg.position.x>0?1:-1)*(.12+.1*sin(now*38+lg.userData.o));if(rnd()<dt*14)burst(g.position.x+(rnd()-.5)*2,s*(.4+rnd()*.7),g.position.z+(rnd()-.5)*2,4,'g',3)}
  else if(!c.flat){const f=Math.min(1,c.t/.28);g.rotation.z=f*PI*.92;g.position.y=s*1.15*sin(f*PI/2);if(c.legs)for(const lg of c.legs)lg.rotation.z=sin(now*30+lg.userData.o)*.3*Math.max(0,1-c.t*1.5);
   if(c.t>.45){const k=ease(Math.min(1,(c.t-.45)/.5));g.scale.setScalar(Math.max(.001,1-k));if(!c.p&&c.t>.6){c.p=1;burst(g.position.x,s*.6,g.position.z,6,'g',1.8)}}}
  else if(c.t>1.1){const k=ease(Math.min(1,(c.t-1.1)/.5));g.scale.set(1.25*(1-k)+.001,.14,1.25*(1-k)+.001)}
  if(c.t>(c.flat?1.6:.95)){scene.remove(g);corpses.splice(i,1)}}}
-function gooPop(x,z,how){sfx('boom');flash(x,.6,z,2.4,0xa8ff3a);burst(x,.6,z,20,'g',6);decal(x,z,2.4,0x6a9a1a);const d=hyp(P.x-x,P.z-z);if(d<2.8&&how!='stomp')hurtP(Math.round((4+6*(1-d/2.8))*dmS()),x,z);for(const o of bugs){if(o.dead||o.t.boss)continue;const q=hyp(o.x-x,o.z-z);if(q<2.4)hitBug(o,14*(1-q/3),o.x,o.hy,o.z)}}
+function gooPop(x,z,how){sfx('boom');flash(x,.6,z,2.4,0xa8ff3a);burst(x,.6,z,20,'g',6);decal(x,z,2.4,0x6a9a1a);const d=hyp(P.x-x,P.z-z);if(d<2.8&&how!='stomp')hurtP(Math.round((4+6*(1-d/2.8))*dmS()),x,z);if(isHost())for(const o of bugs){if(o.dead||o.t.boss)continue;const q=hyp(o.x-x,o.z-z);if(q<2.4)hitBug(o,14*(1-q/3),o.x,o.hy,o.z)}}
 function explode(x,z){sfx('boom');flash(x,.9,z,3.4,0x9aff4a);burst(x,.8,z,18,'g',6);decal(x,z,3,0x6a9a1a);const d=hyp(P.x-x,P.z-z);if(d<3.6)hurtP(Math.round(30*(1-d/4.2)*dmS()),x,z)}
 function medkit(x,z){const g=new T.Group();g.add(mesh(BOX,M(0xffffff,0x555555),0,0,0,.5,.4,.5));g.add(mesh(BOX,M(0xe03a3a,0x802020),0,0,0,.52,.12,.16));g.add(mesh(BOX,M(0xe03a3a,0x802020),0,0,0,.16,.12,.52));g.position.set(x,.6,z);scene.add(g);picks.push({g,x,z,l:22})}
 function hurtP(n,sx,sz){if(state!='play'||P.inv>0||P.hp<=0)return;if(P.shield>0){shieldPing();return}if(sx!=null){const h=$('hitdir'),dx=sx-P.x,dz=sz-P.z,yw=P.yaw+P.yOff,a=Math.atan2(dx*cos(yw)-dz*sin(yw),-dx*sin(yw)-dz*cos(yw));h.style.transition='none';h.style.opacity=1;h.style.transform='translate(-50%,-50%) rotate('+(a*180/PI)+'deg)';void h.offsetWidth;h.style.transition='opacity .9s';h.style.opacity=0}P.hp=Math.max(0,P.hp-n);P.inv=.12;hurtFx=1;sfx('hurt');if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}hudHp();if(P.hp<=0)down()}
-function web(b){const m=new T.Mesh(SPH,MB(0xeef4ff,.92));m.scale.set(.3,.3,.3);const y0=b.hy+.6;m.position.set(b.x,y0,b.z);scene.add(m);const tx=P.x-b.x,ty=EYE-.3-y0,tz=P.z-b.z,L=hyp(tx,ty,tz)||1;proj.push({m,x:b.x,y:y0,z:b.z,vx:tx/L*11,vy:ty/L*11,vz:tz/L*11,l:3.5,dm:0,web:1})}
+EV.shot=(kind,x,y,z,vx,vy,vz,l,dm)=>{const w=kind=='web',m=new T.Mesh(SPH,w?MB(0xeef4ff,.92):MB(0xb0ff4a));m.scale.setScalar(w?.3:.22);m.position.set(x,y,z);scene.add(m);proj.push({m,x,y,z,vx,vy,vz,l,dm,web:w?1:0})};
+function throwAt(b,q,kind,y,sp,l,dm){const tx=q.x-b.x,ty=EYE-.3-y,tz=q.z-b.z,L=hyp(tx,ty,tz)||1;ev('shot',kind,b.x,y,b.z,tx/L*sp,ty/L*sp,tz/L*sp,l,dm)}
+const web=(b,q)=>throwAt(b,q,'web',b.hy+.6,11,3.5,0),spit=(b,q)=>throwAt(b,q,'spit',b.hy+.3,10,4,10*dmS());
+/* a ground slam: visuals, and damage to whoever stands inside */
+EV.slam=(x,z,r,dm)=>{burst(x,.5,z,26,'o',6);sfx('boom');flash(x,.5,z,r*.93,0xff8a3a);if(hyp(P.x-x,P.z-z)<r)hurtP(dm,x,z)};
+EV.snd=k=>sfx(k);
 function webP(){if(P.shield>0){shieldPing();return}P.web=2.5;$('webfx').style.opacity=1;tone(500,180,.25,'triangle',.12);noise(.25,.1,'bandpass',1800);ban('WEBBED','Slowed for a moment');if(navigator.vibrate)try{navigator.vibrate([20,30,20])}catch(e){}}
-function spit(b){const m=new T.Mesh(SPH,MB(0xb0ff4a));m.scale.setScalar(.22);m.position.set(b.x,b.hy+.3,b.z);scene.add(m);const tx=P.x-b.x,ty=EYE-.3-(b.hy+.3),tz=P.z-b.z,L=hyp(tx,ty,tz)||1;proj.push({m,x:b.x,y:b.hy+.3,z:b.z,vx:tx/L*10,vy:ty/L*10,vz:tz/L*10,l:4,dm:10*dmS()})}
-function bossBar(){if(!bossB)return;$('boss').style.display='block';$('boss').querySelector('i').style.width=clamp(bossB.hp/bossB.mx*100,0,100)+'%'}
+function bossBar(){if(!bossB)return;$('boss').firstElementChild.textContent=bossB.t.n.toUpperCase();$('boss').style.display='block';$('boss').querySelector('i').style.width=clamp(bossB.hp/bossB.mx*100,0,100)+'%'}
 /* ================= wave flow ================= */
 /* attack drone: unlocks after wave 5, bought in the shop, flies with the player for 30s and shoots the nearest bug */
 var DRN={max:1,p:200,t:30,d:9,r:.32,rng:24,boss:.35,u:5},D={on:0,t:0,cd:0,lv:0,g:null,ring:null,bl:[],x:0,y:0,z:0,vx:0,vz:0,sec:-1},drBeam=null;
@@ -1371,13 +1391,17 @@ const shdRow=()=>{const full=S.shd>=SHD.max;return row('🛡️','Bubble Shield'
 const syrRow=()=>{const full=S.syr>=SYR.max;return row('💉','Health Syringe',(full?'<b>Full</b> · ':'')+'Carrying '+S.syr+'/'+SYR.max+' · <b>heals 45% + 4s speed boost</b>','',full?'FULL':'🪙 '+SYR.p,full?'on':S.coins>=SYR.p?'':'no',"G.buy('s')")};
 function ban(t,s){const e=$('ban');e.innerHTML=t+(s?'<small>'+s+'</small>':'');e.style.opacity=1;bannerT=2.4}
 const mapFor=w=>Math.floor(Math.max(0,w-1)/5)%MAPS.length;
-function startWave(){wave++;quota=8+wave*3;spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
+const coopQ=()=>1+.55*(NET.n-1); /* more players, more bugs; coins per bug shrink by the same amount */
+const bossFor=w=>'queen';
+function startWave(){ev('wave',wave+1,NET.n)}
+EV.wave=(n,pn)=>{wave=n;NET.n=pn;quota=Math.round((8+wave*3)*coopQ());spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
  if(mi_!=mapI){buildMap(mi_);P.x=0;P.z=8;P.yaw=0;P.pitch=0;sfx('map');ban(MAPS[mi_].n.toUpperCase(),'Wave '+wave+(wave%5==0?' · Boss wave!':' · New map')) }else{ban('WAVE '+wave,wave%5==0?'Boss wave!':'Survive!');sfx('wave')}
- if(wave%5==0){const[x,z]=spawnPos(24);bossB=spawn('queen',x,z);bossB.tm=5;sfx('boss');bossBar()}hudAll()}
-function waveClear(){state='between';firing=false;resetInj();const bonus=25+wave*12;S.coins+=bonus;runCoins+=bonus;S.best=Math.max(S.best,wave);P.hp=Math.min(hpMax(),P.hp+hpMax()*.4);for(const k of GO)P.am[k]=W[k].mag;P.rl=0;save();sfx('buy');shopFrom='wave';tab='u';exitLock();showPerks()}
+ if(wave%5==0){sfx('boss');if(isHost()){const[x,z]=spawnPos(24);bossB=spawn(bossFor(wave),x,z);bossB.tm=5;bossBar()}}hudAll()};
+function waveClear(){ev('clear')}
+EV.clear=()=>{state='between';firing=false;resetInj();const bonus=25+wave*12;S.coins+=bonus;runCoins+=bonus;S.best=Math.max(S.best,wave);P.hp=Math.min(hpMax(),P.hp+hpMax()*.4);for(const k of GO)P.am[k]=W[k].mag;P.rl=0;save();sfx('buy');shopFrom='wave';tab='u';exitLock();showPerks()};
 function over(){state='over';firing=false;endDrone(1);S.best=Math.max(S.best,wave);S.runs++;save();exitLock();$('hud').style.display='none';P.stomp=null;boot.visible=false;legG.visible=false;P.pOff=P.yOff=0;showOver()}
 function clearField(){for(const b of bugs){scene.remove(b.g);if(b.bar)scene.remove(b.bar)}bugs.length=0;for(const p of proj)scene.remove(p.m);proj.length=0;for(const p of picks)scene.remove(p.g);picks.length=0;ringM.visible=false;bossB=null;$('boss').style.display='none';clearDecals()}
-function startRun(){adRvd=0;resetInj();endDrone(1);RP={dmg:0,hnd:0,spd:0,hp:0};PKC=[];const ps=adP;if(ps){adP=0;RP.dmg=RP.hnd=RP.hp=1}clearField();if(S.refund){S.refund=0;save()}if(mapI!=0)buildMap(0);
+function startRun(){adRvd=0;resetInj();endDrone(1);RP=noPerks();PKC=[];const ps=adP;if(ps){adP=0;RP.dmg=RP.hnd=RP.hp=1}clearField();if(S.refund){S.refund=0;save()}if(mapI!=0)buildMap(0);
  wave=0;kills=0;runCoins=0;runStomps=0;bossB=null;Object.assign(P,{x:0,z:8,yaw:0,pitch:0,hp:hpMax(),cd:0,rl:0,inv:0,kp:0,pOff:0,yOff:0,sw:0,swT:0,stomp:null,stCD:0,lavaT:0});boot.visible=false;legG.visible=false;for(const k of GO)P.am[k]=W[k].mag;
  setWeapon(S.cur);clearThreat();state='play';ui('');$('hud').style.display='block';hudAll();startWave();reqLock();chkRot();
  if(ps){P.shield=SHD.t;$('shdfx').style.opacity=1;hudAll();setTimeout(()=>{if(state=='play')ban('POWER START','3 free perks: damage, handling and health')},2600)}
@@ -1393,21 +1417,32 @@ function updThreats(){const yw=P.yaw+P.yOff,hf=Math.atan(Math.tan(cam.fov*PI/360
  for(let i=0;i<thrEls.length;i++){const e=thrEls[i],q=L[i];if(!q){if(e._o){e._o=0;e.style.opacity=0}continue}const k=clamp(1-q.d/q.R_,0,1),sc=.75+k*.45;e._o=1;e.style.opacity=(.35+k*.65).toFixed(2);e.className=(q.b.t.boss?'boss':'')+(q.d<4.5?' close':'');e.style.transform='translate('+(sin(q.a)*rx).toFixed(1)+'px,'+(-cos(q.a)*ry).toFixed(1)+'px) rotate('+(q.a*180/PI).toFixed(1)+'deg) scale('+sc.toFixed(2)+')'}
  if(closeBehind&&!closeBehind.b.warned){closeBehind.b.warned=1;bugSnd(closeBehind.b,'warn',1);if(navigator.vibrate)try{navigator.vibrate([15,40,15])}catch(e){}}
  behindT=closeBehind?.5:Math.max(0,behindT-1/60);const on=behindT>0;if(updThreats._on!==on){updThreats._on=on;$('behind').style.opacity=on?1:0;$('edge').style.opacity=on?1:0}}
-function moveBug(b,dt){const dx=P.x-b.x,dz=P.z-b.z,d=hyp(dx,dz)||.001,nx=dx/d,nz=dz/d,t=b.t,reach=t.sz*.95+.75;let mx=0,mz=0,sp=b.sp;b.atk-=dt;
- if(b.held){b.g.position.set(b.x,0,b.z);return}
+/* AI[type](b,dt,c) for bosses, host only. c: q target player, d distance, nx nz direction to it, reach. Returns [mx,mz,speed multiplier] */
+const AI={queen(b,dt,c){const{q,d,nx,nz}=c;if(b.st==1){b.tm3-=dt;if(b.tm3<=0){setSt(b,0);b.tm2=7.5;ev('slam',b.x,b.z,5.4,Math.round(26*dmS()))}return[0,0,0]}
+ b.tm2-=dt;if(b.tm2<=0){setSt(b,1);b.tm3=1.1}b.wt=(b.wt==null?3+rnd()*3:b.wt)-dt;if(b.wt<=0){b.wt=6+rnd()*4;if(d>3.5&&d<26&&!(q.web>0)&&b.tm2>.8){web(b,q);bugSnd(b,'spit',1)}}
+ b.tm-=dt;if(b.tm<=0){b.tm=6.5;for(let i=0;i<3;i++)spawn('swarm',b.x+(rnd()-.5)*4,b.z+(rnd()-.5)*4);ev('snd','boss')}
+ return bossWalk(b,c)}};
+function bossWalk(b,c){if(c.d>c.reach)return[c.nx,c.nz,1];if(b.atk<=0){b.atk=1.0;bugSnd(b,'bite',1);bite(c.q,Math.round(b.t.dm*dmS()),b.x,b.z)}return[0,0,1]}
+/* POSE[type](b,dt) runs on every device each frame, after the legs. Draw warnings and poses here from b.st and b.tA only */
+const warnRing=(b,r)=>{ringM.visible=true;ringM.position.x=b.x;ringM.position.z=b.z;ringM.scale.setScalar(r);ringM.material.opacity=.3+.35*Math.abs(sin(now*14))};
+const POSE={queen(b){if(b.st==1)warnRing(b,5.2);else ringM.visible=false}};
+function moveBug(b,dt){const q=near(b),dx=q.x-b.x,dz=q.z-b.z,d=hyp(dx,dz)||.001,nx=dx/d,nz=dz/d,t=b.t,reach=t.sz*.95+.75;let mx=0,mz=0,sp=b.sp;b.atk-=dt;
+ if(b.held){if(b.heldT>0&&(b.heldT-=dt)<=0)b.held=0;b.g.position.set(b.x,0,b.z);return}
+ if(t.ranged){if(d>12){mx=nx;mz=nz}else if(d<8){mx=-nx;mz=-nz}else{const s=b.ph>3?1:-1;mx=-nz*s;mz=nx*s;sp*=.6}b.tm-=dt;if(b.tm<=0&&d<24){b.tm=2.2+rnd();spit(b,q);bugSnd(b,'spit',1)}}
+ else if(t.boss){const m=AI[b.type](b,dt,{q,d,nx,nz,reach});mx=m[0];mz=m[1];sp*=m[2]}
+ else{if(d>reach){mx=nx;mz=nz;if(t.roach){const w=sin(now*6+b.ph)*.6;mx=nx-nz*w;mz=nz+nx*w}}else if(t.blast){killBug(b);return}else if(b.atk<=0){b.atk=t.roach?.7:.9;bugSnd(b,'bite',1);bite(q,Math.round(t.dm*dmS()),b.x,b.z)}
+  if(t.blast&&d<1.9){killBug(b);return}}
+ if(b.vol){if(b.st!=1&&d<2.3){setSt(b,1);b.fz=.6;bugSnd(b,'gurgle',1)}if(b.st==1){b.fz-=dt;sp*=.35;if(b.fz<=0){killBug(b,'pop');return}}}
+ b.x+=mx*sp*dt+b.kx*dt;b.z+=mz*sp*dt+b.kz*dt;{const rr=hyp(b.x,b.z),lim=ARENA-.5-b.hr*.6;if(rr>lim){b.x*=lim/rr;b.z*=lim/rr;b.kx*=.2;b.kz*=.2}}const kd=Math.exp(-dt*6);b.kx*=kd;b.kz*=kd;if(!b.lockYaw)b.yw=Math.atan2(-nx,-nz);b.mv=(mx||mz)?sp:0;animBug(b,dt)}
+/* legs, sounds, hit flash and health bar: every device */
+function animBug(b,dt){const t=b.t,d=hyp(P.x-b.x,P.z-b.z);b.tA+=dt;if(b.held){b.g.position.set(b.x,0,b.z);return}
  b.sndT=(b.sndT==null?rnd()*3:b.sndT)-dt;if(b.sndT<=0){b.sndT=(t.boss?5:t.roach?1.2:2)+rnd()*3;if(d<28)bugSnd(b,idleSnd(b),t.boss)}
  if(d<2.6+t.sz&&!b.hissed&&!t.roach){b.hissed=1;bugSnd(b,'hiss')}else if(d>5)b.hissed=0;
- if(t.ranged){if(d>12){mx=nx;mz=nz}else if(d<8){mx=-nx;mz=-nz}else{const s=b.ph>3?1:-1;mx=-nz*s;mz=nx*s;sp*=.6}b.tm-=dt;if(b.tm<=0&&d<24){b.tm=2.2+rnd();spit(b);bugSnd(b,'spit',1)}}
- else if(t.boss){if(b.st==1){sp=0;b.tm3-=dt;ringM.visible=true;ringM.position.x=b.x;ringM.position.z=b.z;ringM.scale.setScalar(5.2);ringM.material.opacity=.3+.35*Math.abs(sin(now*14));
-   if(b.tm3<=0){b.st=0;b.tm2=7.5;ringM.visible=false;burst(b.x,.5,b.z,26,'o',6);sfx('boom');flash(b.x,.5,b.z,5,0xff8a3a);if(hyp(P.x-b.x,P.z-b.z)<5.4)hurtP(Math.round(26*dmS()),b.x,b.z)}}
-  else{b.tm2-=dt;if(b.tm2<=0){b.st=1;b.tm3=1.1}b.wt=(b.wt==null?3+rnd()*3:b.wt)-dt;if(b.wt<=0){b.wt=6+rnd()*4;if(d>3.5&&d<26&&!(P.web>0)&&b.tm2>.8){web(b);bugSnd(b,'spit',1)}}b.tm-=dt;if(b.tm<=0){b.tm=6.5;for(let i=0;i<3;i++)spawn('swarm',b.x+(rnd()-.5)*4,b.z+(rnd()-.5)*4);sfx('boss')}
-   if(d>reach){mx=nx;mz=nz}else if(b.atk<=0){b.atk=1.0;bugSnd(b,'bite',1);hurtP(Math.round(t.dm*dmS()),b.x,b.z)}}}
- else{if(d>reach){mx=nx;mz=nz;if(t.roach){const w=sin(now*6+b.ph)*.6;mx=nx-nz*w;mz=nz+nx*w}}else if(t.blast){killBug(b);return}else if(b.atk<=0){b.atk=t.roach?.7:.9;bugSnd(b,'bite',1);hurtP(Math.round(t.dm*dmS()),b.x,b.z)}
-  if(t.blast&&d<1.9){killBug(b);return}}
- if(b.vol){if(b.fz==null&&d<2.3){b.fz=.6;bugSnd(b,'gurgle',1)}if(b.fz!=null){b.fz-=dt;sp*=.35;b.sac.scale.setScalar(1+(.6-b.fz)*.9+.12*sin(now*40));if(b.fz<=0){killBug(b,'pop');return}}else b.sac.scale.setScalar(1+.06*sin(now*5+b.ph))}
- b.x+=mx*sp*dt+b.kx*dt;b.z+=mz*sp*dt+b.kz*dt;{const rr=hyp(b.x,b.z),lim=ARENA-.5-b.hr*.6;if(rr>lim){b.x*=lim/rr;b.z*=lim/rr;b.kx*=.2;b.kz*=.2}}const kd=Math.exp(-dt*6);b.kx*=kd;b.kz*=kd;b.g.rotation.y=Math.atan2(-nx,-nz);if(mx||mz)b.ph+=dt*sp*(t.roach?4:2.4);
- for(const lg of b.legs){lg.rotation.y=lg.userData.b+((mx||mz)?sin(b.ph+lg.userData.o)*(t.boss?.2:.4):0);lg.rotation.z=(mx||mz)?Math.max(0,cos(b.ph+lg.userData.o))*(t.boss?.13:.25)*(lg.position.x>0?1:-1):0}
+ if(b.vol&&b.sac)b.sac.scale.setScalar(b.st==1?1+Math.min(.6,b.tA)*.9+.12*sin(now*40):1+.06*sin(now*5+b.ph));
+ b.g.rotation.y=b.yw;if(b.mv)b.ph+=dt*b.mv*(t.roach?4:2.4);
+ for(const lg of b.legs){lg.rotation.y=lg.userData.b+(b.mv?sin(b.ph+lg.userData.o)*(t.boss?.2:.4):0);lg.rotation.z=b.mv?Math.max(0,cos(b.ph+lg.userData.o))*(t.boss?.13:.25)*(lg.position.x>0?1:-1):0}
  b.g.position.set(b.x,t.roach?0:Math.abs(sin(b.ph*2))*.03,b.z);if(b.fl>0){b.fl-=dt;b.g.scale.setScalar(1+b.fl*1.6)}else b.g.scale.setScalar(1);
+ if(POSE[b.type])POSE[b.type](b,dt);
  if(b.bar){b.bar.position.set(b.x,b.t.sz*1.55+.45,b.z);b.bar.rotation.y=P.yaw}}
 function update(dt){now+=dt;sndBud=Math.min(4,sndBud+dt*3);updAmb(dt);updCorpses(dt);
  if(state=='menu'||state=='over'||state=='between'||state=='pause'){const a=now*.08;if(state=='menu'||state=='over'){P.x=cos(a)*3;P.z=sin(a)*3+3;P.yaw=-a-PI/2+PI;P.pitch=-.06;rig.position.set(P.x,0,P.z);rig.rotation.y=P.yaw;cam.rotation.x=P.pitch}vmRoot.visible=false;return}
