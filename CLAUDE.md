@@ -51,6 +51,14 @@ Installable app and offline play (app.js, sw.js, manifest.webmanifest; section `
 - Install messages show in the `#sheet` pop-up. If a browser can't show it, `onPage` moves them into `#appin` on the page. `#testinfo` says what happened, on test copies only.
 - Two saves that both changed: cloud.js `COVERS` picks the one that holds everything in the other, and only asks when neither does. If a game's save gains a new field that isn't progress (a setting, a timestamp), add it to that game's skip list. A field where lower is better needs its own check. For bug-basher and fresh-out the list is `IDLE`: only add a field there if losing it costs the player nothing. Those two also keep a mark of the last matching progress (`base`), so a side that was only opened never wins over one that was played. `TELL` writes the line shown for each save.
 
+Co-op (Bug Basher FPS; "co-op base" and "co-op" blocks in its index.html, `/api/room/CODE` in worker/index.js):
+- One device (the host) runs bugs, waves and bosses (`moveBug`, `AI`). Every device draws them (`animBug`, `POSE`) and checks damage only to its own player. Anything a friend must see or be hurt by goes through `ev(name, numbers)` and an `EV.name` handler.
+- `P`, `RP` and perks are always the local player. While `hitBy` is set, a hit came from a friend, so no local perk may apply.
+- Two players for now (`CO_MAX` in the game, `ROOM_MATES` in the worker). The code and tests cover four; raise both together.
+- Players connect straight to each other (WebRTC). Through the server only when that fails, at most `ROOM_MIN` minutes a day, so saves never run out of the free allowance.
+- Names come from `NICKS`, characters, outfits, weapon skins and charms from `CHARS`, `WSKIN` and `CHARM`: friends get their position in the list, so only add at the end. No free text.
+- Old and new versions can't play together. After a change to the messages, both players need to reload.
+
 Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/cafe` and `/api/cafes` in worker/index.js):
 - A friend code is made from the save code one way. Never show or send the save code to visitors.
 - Visits are off until the player opens their café. Visitors read the owner's latest online save through `look()`, which lists everything they can see. Add nothing private to it.
