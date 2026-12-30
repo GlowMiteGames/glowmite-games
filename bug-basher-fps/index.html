@@ -2957,11 +2957,11 @@ const G=window.G={
  reset(){const hq=S.set.hq;S.set=Object.assign({},DEF.set,{gv:1});save();applyBS();if(S.set.hq!=hq)applyHQ();showSettings()},
  resume(){au();resumeRun()},quit(){save();if(NET.on)return leave();endDrone(1);clearField();state='menu';boot.visible=false;legG.visible=false;P.stomp=null;showMenu()}};
 /* ================= store: packs of looks and coins =================
- It only shows on test copies; on the live site, itch.io and game portals STORE is false,
+ It shows on glowmitegames.com and on test copies; on itch.io and game portals STORE is false,
  every button that calls G.store(...) is removed, and nothing can be bought or unlocked.
  Payments: /api/shop in worker/index.js makes an order and answers with Stripe's own payment page. shopSync() asks the server which orders are paid,
  and only then unlocks. A test copy without a Stripe test key keeps the pretend step in pay(). Never ask for card or personal details inside the game. */
-const STORE=(h=>/\.workers\.dev$|^(localhost|127\.0\.0\.1)$/.test(h)&&h!='glowmite-games.glowmite.workers.dev')(location.hostname);
+const STORE=(h=>/(^|\.)glowmitegames\.com$|\.workers\.dev$|^(localhost|127\.0\.0\.1)$/.test(h)&&h!='glowmite-games.glowmite.workers.dev')(location.hostname);
 /* test copies only, also after the real store opens: lets the owner empty the test purchases and see the prices again */
 const TESTST=/-glowmite-games\.glowmite\.workers\.dev$|^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 /* ch: outfits as [character, style]. cos: what goes in S.cos. eq: the look "Equip now" puts on */

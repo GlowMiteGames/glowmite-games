@@ -32,7 +32,7 @@ async function money(req, url) {
 // Orders live in the player's own SaveBox. Nothing is unlocked until Stripe itself says the order is paid, so the page address players return to proves nothing.
 // The key is a Cloudflare secret named STRIPE_KEY, never in this repository. Test copies take only test keys and the live site only live ones.
 // SHOP_LIVE opens the store on the real site. The owner decides that; STORE in the game must be opened with it.
-const SHOP_LIVE = false, SHOP_VERSION = '2026-12-16.endive', SHOP_TAX = 'txcd_10201000', SHOP_DAY = 2000;
+const SHOP_LIVE = true, SHOP_VERSION = '2026-12-16.endive', SHOP_TAX = 'txcd_10201000', SHOP_DAY = 2000;
 // Prices in Canadian cents. They must match PACKS in the game: this list is what is charged.
 const PACK = {
   starter: ['Starter Pack', 299, 'GlowMite weapon skin, a charm and 1,500 coins for Bug Basher FPS'],
