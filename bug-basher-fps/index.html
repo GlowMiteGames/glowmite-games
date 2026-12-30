@@ -683,13 +683,13 @@ let touchCap=!!(('ontouchstart' in window)||(navigator.maxTouchPoints>0)),touch=
 /* ================= data ================= */
 const W={
  pistol:{n:'Pistol',ic:'🔫',t:'g',p:0,d:24,r:.24,mag:12,rl:1.1,sp:.7,pel:1,pen:1,rng:90,kick:.014,fl:1},
- smg:{n:'SMG',ic:'⚡',t:'g',p:700,d:12,r:.075,mag:30,rl:1.5,sp:2.4,pel:1,pen:1,rng:80,kick:.006,fl:1},
- shotgun:{n:'Pump Shotgun',ic:'💥',t:'g',p:1100,d:10,r:.8,mag:6,rl:2,sp:6.5,pel:9,pen:1,rng:34,kick:.04,fl:1.6},
+ smg:{n:'SMG',ic:'⚡',t:'g',p:700,d:13,r:.075,mag:36,rl:1.5,sp:2,pel:1,pen:1,rng:80,kick:.006,fl:1},
+ shotgun:{n:'Pump Shotgun',ic:'💥',t:'g',p:1100,d:13,r:.8,mag:6,rl:1.8,sp:6.5,pel:9,pen:2,rng:34,kick:.04,fl:1.6},
  ar:{n:'Assault Rifle',ic:'🎖️',t:'g',p:1500,d:20,r:.105,mag:30,rl:1.7,sp:1.1,pel:1,pen:2,rng:110,kick:.009,fl:1.2},
- rifle:{n:'Sniper Rifle',ic:'🎯',t:'g',p:2200,d:120,r:1.05,mag:5,rl:2.2,sp:.05,pel:1,pen:5,rng:160,kick:.06,fl:1.8},
+ rifle:{n:'Sniper Rifle',ic:'🎯',t:'g',p:2200,d:200,r:1.05,mag:5,rl:2,sp:.05,pel:1,pen:5,rng:160,kick:.06,fl:1.8},
  knife:{n:'Combat Knife',ic:'🔪',t:'m',p:0,d:28,r:.36,reach:2.7,arc:80,max:1,kb:1.5,blade:1},
- bat:{n:'Baseball Bat',ic:'🏏',t:'m',p:500,d:48,r:.62,reach:3.2,arc:120,max:3,kb:7},
- axe:{n:'Fire Axe',ic:'🪓',t:'m',p:1200,d:85,r:.85,reach:3.1,arc:80,max:2,kb:3.5,blade:1},
+ bat:{n:'Baseball Bat',ic:'🏏',t:'m',p:500,d:55,r:.62,reach:3.2,arc:120,max:3,kb:7},
+ axe:{n:'Fire Axe',ic:'🪓',t:'m',p:1200,d:130,r:.85,reach:3.3,arc:90,max:3,kb:3.5,blade:1},
  katana:{n:'Katana',ic:'🗡️',t:'m',p:1900,d:60,r:.44,reach:3.6,arc:130,max:4,kb:2.5,blade:1}};
 const GO=['pistol','smg','shotgun','ar','rifle'],MO=['knife','bat','axe','katana'];
 const U={dmg:['Damage','⚔️','+10% damage',5],hnd:['Handling','🔄','+8% attack speed, +10% reload speed',5],hp:['Max Health','❤️','+12 max health',8],spd:['Speed','👟','+4% move speed',5]};
@@ -722,7 +722,7 @@ const PK={dmg:['Damage','⚔️','+10% damage',5],hnd:['Handling','🔄','+8% at
  wind:['Second Wind','🕊️','Once per run: survive a deadly hit with 1 health and a 3 second shield',1,2]};
 const RAR=['Common','Rare','Epic'],pkT=(k,l)=>typeof PK[k][2]=='function'?PK[k][2](l):PK[k][2],pkW=k=>PK[k][4]==null?3:[2.5,1.5,.7][PK[k][4]];
 const noPerks=()=>{const o={};for(const k in PK)o[k]=0;return o};let RP=noPerks(),PKC=[];
-const dmgMul=()=>1+.10*RP.dmg,rateMul=()=>(1+.08*RP.hnd)*rushK(),hpMax=()=>100+15*RP.hp,spdMul=()=>(1+.05*RP.spd)*rushK(),rldMul=()=>1+.10*RP.hnd,coinMul=()=>1,rushK=()=>RP.rush&&P.rush>0?1.04+.05*RP.rush:1,magOf=w=>Math.round(w.mag*(1+.25*RP.mag));
+const dmgMul=()=>1+.10*RP.dmg,rateMul=()=>(1+.08*RP.hnd)*rushK(),hpMax=()=>100+15*RP.hp,spdMul=()=>(1+.05*RP.spd)*rushK(),rldMul=()=>1+.10*RP.hnd,coinMul=()=>.7,rushK=()=>RP.rush&&P.rush>0?1.04+.05*RP.rush:1,magOf=w=>Math.round(w.mag*(1+.25*RP.mag));
 const BT={
  roach:{n:'Roach',hp:14,sp:4.4,dm:4,sz:.27,col:0x5a3418,hc:0x2e1a0a,coin:2,legs:6,roach:1,mdl:'b_roach'},
  bug:{n:'Crawler',hp:22,sp:3.1,dm:6,sz:.5,col:0x6fc23a,hc:0x3f7a22,coin:2,legs:6,mdl:'b_bug'},
@@ -1532,7 +1532,7 @@ function mkModel(t,vol){if(t.boss)return t.rg?bossModel(t):queenModel();const rk
  if(t.boss){for(let i=-2;i<=2;i++)g.add(mesh(CONE,PM(0xffd23a,80,0x8a6a00),i*s*.18,s*1.12,-s*.72,s*.06,s*.42,s*.06));g.add(mesh(SPH,PM(0x8a1840,60,0x300818),0,s*.95,s*.75,s*.85,s*.7,s*.95))}
  if(!S.set.hq){const b=mesh(blobG,blobM,0,.03,0,s*(t.spider?1.2:1.0),s*(t.spider?1.2:1.15),1);b.rotation.x=-PI/2;g.add(b)}else g.traverse(o=>{if(o.isMesh)o.castShadow=true});
  g.traverse(o=>{if(o!==g&&!legs.includes(o)){o.updateMatrix();o.matrixAutoUpdate=false}});g.userData.legs=legs;return g}
-const hpS=()=>1+.07*(wave-1),spS=()=>Math.min(1.5,1+.02*(wave-1)),dmS=()=>1+.03*(wave-1);
+const hpS=()=>1+.08*(wave-1)+.005*Math.max(0,wave-10)**2,spS=()=>Math.min(1.5,1+.02*(wave-1)),dmS=()=>1+.03*(wave-1)+.025*Math.max(0,wave-8);
 function mkVol(b){b.vol=1;const s=b.t.sz;if(RIGS[b.t.mdl+'V']){const o=b.g,g=mkModel(b.t,1);g.position.copy(o.position);if(o.parent){o.parent.remove(o);scene.add(g)}b.g=g;b.legs=g.userData.legs;b.sac=g.userData.j.sac;return}b.sac=new T.Group();b.sac.position.set(0,s*1.02,s*.32);b.sac.add(mesh(sacG(),slimeM(),0,0,0,s*.46,s*.4,s*.54));b.g.add(b.sac)}
 function spawn(type,x,z){const t=BT[type],g=mkModel(t),b={id:++bugId,t,type,x,z,yw:0,tA:0,mv:0,hp:0,mx:0,sp:t.sp*spS(),g,legs:g.userData.legs,hr:t.sz*(t.boss?1.05:t.roach?1.2:.95),hy:t.sz*(t.roach?.45:.75),atk:rnd()*.5,ph:rnd()*6,fl:0,dead:0,bar:null,tm:1.5+rnd()*1.5,tm2:6,st:0,tm3:0,kx:0,kz:0,held:0};
  b.mx=b.hp=(t.boss?bossHp(t):t.hp*hpS());if(isHost()&&type=='bug'&&wave>=2&&rnd()<.2){mkVol(b)}b.g.position.set(x,0,z);scene.add(b.g);bugs.push(b);return b}
@@ -1607,7 +1607,7 @@ function hitMark(k){const h=$('hm');h.className='on'+(k?' kill':'');clearTimeout
 function hitBug(b,dm,x,y,z,mel){if(b.dead)return;if(!hitBy&&b.t.dz&&b.st==b.t.dz)dm*=1.75;b.hp-=dm;if(!hitBy){b.my=1;b.pk=pkx;b.ml=mel?1:0}const cr=crt;crt=0;b.fl=.08;burst(x,y,z,mel?7:3,b.t.roach?'b':b.t.gb||'g',mel?3.5:2.5);if(!hitBy){pop(fmt(dm)+(cr?'!':''),x,y+.3,z,cr?'#ff9a3a':mel?'#ffd35a':'#fff');sfx('hit')}if(b.t.boss)bossBar();else setBar(b);if(!isHost()){b.hp=Math.max(1,b.hp);netHit(b,dm);return}b.by=hitBy||NET.id;if(NET.on&&b.by>=0)(b.hb||(b.hb={}))[b.by]=now;if(b.hp<=0)killBug(b)}
 function tryFire(){if(state!='play'||P.dn||P.cd>0||P.swT>0||P.stomp||P.inj>0)return;endInspect();const w=W[P.cur];
  if(w.t=='m'){P.cd=w.r/rateMul();P.sw=.0001;P.swHit=0;sfx('swish');NET.sh=((NET.sh||0)+1)%1000;return}
- if(P.rl>0)return;if(P.am[P.cur]<=0){sfx('empty');startReload();return}P.cd=w.r/rateMul();P.am[P.cur]--;NET.sh=((NET.sh||0)+1)%1000;shoot();if(P.am[P.cur]<=0)startReload();hudAmmo()}
+ if(P.rl>0)return;if(P.am[P.cur]<=0){sfx('empty');startReload();return}P.cd=w.r/rateMul()+Math.max(P.cd,-.034);P.am[P.cur]--;NET.sh=((NET.sh||0)+1)%1000;shoot();if(P.am[P.cur]<=0)startReload();hudAmmo()}
 function meleeHit(){const w=W[P.cur],yw=P.yaw+P.yOff,fx=-sin(yw),fz=-cos(yw),half=w.arc/2*PI/180,list=[];
  for(const b of bugs){if(b.dead)continue;const dx=b.x-P.x,dz=b.z-P.z,d=hyp(dx,dz)||.001;if(d-b.hr>w.reach*(1+.1*RP.melee))continue;const ang=Math.acos(clamp((dx*fx+dz*fz)/d,-1,1));if(ang>half&&d>b.hr+.5)continue;list.push({b,d,dx,dz})}
  list.sort((a,c)=>a.d-c.d);const n=Math.min(w.max,list.length);let killed=false;
@@ -1711,12 +1711,14 @@ function ban(t,s){const e=$('ban');e.innerHTML=t+(s?'<small>'+s+'</small>':'');e
 const mapFor=w=>Math.floor(Math.max(0,w-1)/5)%MAPS.length;
 const coopQ=()=>1+.55*(NET.n-1); /* more players, more bugs; coins per bug shrink by the same amount */
 const BOSSES={forest:'queen',desert:'scorp',snow:'mantis',swamp:'hopper',city:'roller',lava:'beetle'},bossFor=w=>BOSSES[MAPS[mapFor(w)].k];
+/* bugs in a wave. Boss waves have about a third fewer, so the boss is the fight and not a wall */
+const quotaOf=w=>(24+w*2.5)*(w%5?1:.65);
 function startWave(){ev('wave',wave+1,NET.n)}
-EV.wave=(n,pn)=>{if(NET.on){if(!NET.in)lateIn(n);NET.rdy={};NET.scr=0;NET.menu=0;state='play';ui('');$('hud').style.display='block';if(P.dn)upNow(.5)}wave=n;NET.n=pn;hzEnd();quota=Math.round((8+wave*3)*coopQ());spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
+EV.wave=(n,pn)=>{if(NET.on){if(!NET.in)lateIn(n);NET.rdy={};NET.scr=0;NET.menu=0;state='play';ui('');$('hud').style.display='block';if(P.dn)upNow(.5)}wave=n;NET.n=pn;hzEnd();quota=Math.round(quotaOf(wave)*coopQ());spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
  if(mi_!=mapI){buildMap(mi_);P.x=NET.on?(NET.id-NET.mates.length/2)*1.7:0;P.z=8;P.yaw=0;P.pitch=0;sfx('map');ban(MAPS[mi_].n.toUpperCase(),'Wave '+wave+(wave%5==0?' · Boss wave!':' · New map')) }else{ban('WAVE '+wave,wave%5==0?'Boss: '+BT[bossFor(wave)].n:'Survive!');sfx('wave')}
  if(wave%5==0){sfx('boss');if(isHost()){const[x,z]=spawnPos(24);bossB=spawn(bossFor(wave),x,z);bossB.tm=5;ev('bmx',bossB.id,Math.round(bossB.mx));bossBar()}}hudAll();if(NET.on){if(!document.pointerLockElement)reqLock();P.x+=(NET.id-NET.mates.length/2)*.01}};
 function waveClear(){ev('clear')}
-EV.clear=()=>{if(P.dn)upNow(.5);if(NET.on){NET.menu=0;NET.rdy={};NET.rn=[];NET.cd=45;NET.rt_=1+active().length;for(const b of bugs){scene.remove(b.g);if(b.bar)scene.remove(b.bar)}bugs.length=0}state='between';firing=false;hzEnd();resetInj();const bonus=25+wave*12;S.coins+=bonus;runCoins+=bonus;S.best=Math.max(S.best,wave);P.hp=Math.min(hpMax(),P.hp+hpMax()*.4);for(const k of GO)P.am[k]=magOf(W[k]);P.rl=0;save();sfx('buy');shopFrom='wave';tab='u';exitLock();showPerks()};
+EV.clear=()=>{if(P.dn)upNow(.5);if(NET.on){NET.menu=0;NET.rdy={};NET.rn=[];NET.cd=45;NET.rt_=1+active().length;for(const b of bugs){scene.remove(b.g);if(b.bar)scene.remove(b.bar)}bugs.length=0}state='between';firing=false;hzEnd();resetInj();const bonus=25+wave*8;S.coins+=bonus;runCoins+=bonus;S.best=Math.max(S.best,wave);P.hp=Math.min(hpMax(),P.hp+hpMax()*.4);for(const k of GO)P.am[k]=magOf(W[k]);P.rl=0;save();sfx('buy');shopFrom='wave';tab='u';exitLock();showPerks()};
 function over(B){state='over';NET.bd=null;if(NET.on||NET.last){NET.bd=B&&B.length?B:NET.last||board()}NET.last=null;if(NET.on){showBoard(0);NET.kn={};for(const q of NET.mates)NET.kn[q.id]={nm:q.nm,nick:q.nick};NET.in=0;NET.run=0;NET.menu=0;NET.scr=1;P.dn=0;$('dnB').style.display='none';for(const q of NET.mates){q.in=0;if(q.g)q.g.visible=false}if(NET.host)roster();teamUI()}firing=false;endDrone(1);S.best=Math.max(S.best,wave);S.runs++;save();exitLock();$('hud').style.display='none';P.stomp=null;boot.visible=false;legG.visible=false;P.pOff=P.yOff=0;showOver()}
 function clearField(){for(const b of bugs){scene.remove(b.g);if(b.bar)scene.remove(b.bar)}bugs.length=0;for(const p of proj)scene.remove(p.m);proj.length=0;for(const p of picks)scene.remove(p.g);picks.length=0;ringM.visible=false;hzEnd();bossB=null;$('boss').style.display='none';clearDecals()}
 function startRun(){prepRun();startWave()}
@@ -1744,7 +1746,7 @@ const AI={queen(b,dt,c){const{q,d,nx,nz}=c;if(b.st==1){b.tm3-=dt;if(b.tm3<=0){se
 /* Bosses grow with the players. pwr is how much this player's perks add against a boss (1 to about 4.8), teamP the average of everyone playing.
  Only part of it goes into the boss (the powers below), so good perks still make the fight shorter. */
 const pwr=()=>(1+.1*RP.dmg)*(1+.08*RP.hnd)*(1+.25*RP.boss)*(1+.1*RP.crit),teamP=()=>{let s=pwr(),n=1;for(const q of NET.mates)if(q.in&&!q.away){s+=q.pw||1;n++}return s/n};
-const bossHp=t=>(t.hp+110*wave+3*wave*wave)*(1+.7*(NET.n-1))*Math.pow(teamP(),.65),bdS=()=>dmS()*Math.pow(teamP(),.25),bwK=()=>Math.pow(teamP(),-.15);
+const bossHp=t=>(t.hp*.6+105*wave+2.8*wave*wave)*(1+.7*(NET.n-1))*Math.pow(teamP(),.65),bdS=()=>dmS()*Math.pow(teamP(),.25),bwK=()=>Math.pow(teamP(),-.15);
 /* the host tells friends the boss's full health, and when it gets angry */
 const BMX={};EV.bmx=(id,m)=>{BMX[id]=m;const b=bugs.find(q=>q.id==id);if(b&&b.mx!=m){b.hp*=m/b.mx;b.mx=m;bossBar()}};
 EV.rage=id=>{const b=bugs.find(q=>q.id==id);if(!b)return;b.rage=1;sfx('boss');flash(b.x,b.hy,b.z,3,0xff3a1a);burst(b.x,b.hy,b.z,14,'o',5);ban(b.t.n.toUpperCase()+' IS ANGRY','It attacks faster now');bossBar()};
@@ -2116,7 +2118,7 @@ function update(dt){now+=dt;sndBud=Math.min(4,sndBud+dt*3);updAmb(dt);updCorpses
  if(!P.dn&&!NET.menu)if(firing||(touch&&S.set.auto&&uc&&!(P.insp>0)))tryFire();
  updVM(dt,mvg,sprint);
  /* waves */
- if(isHost()&&spawned<quota){spT-=dt;if(spT<=0&&bugs.length<(1+.25*(NET.n-1))*(touch?16+Math.min(12,wave*1.5):22+Math.min(18,wave*2))){spawnNext();spT=Math.max(.3,1.35-wave*.06)/coopQ()}}
+ if(isHost()&&spawned<quota){spT-=dt;if(spT<=0&&bugs.length<(1+.25*(NET.n-1))*(touch?16+Math.min(12,wave*1.5):22+Math.min(18,wave*2))){spawnNext();spT=Math.max(.6,1.5-wave*.045)/coopQ()}}
  for(const b of bugs)if(!b.dead){if(isHost())moveBug(b,dt);else guestBug(b,dt)}
  if(isHost())for(let i=0;i<bugs.length;i++){const a=bugs[i];if(a.dead)continue;for(let j=i+1;j<bugs.length;j++){const c=bugs[j];if(c.dead)continue;const dx=c.x-a.x,dz=c.z-a.z,m=(a.hr+c.hr)*.7,d2=dx*dx+dz*dz;if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2),p=(m-d)*.5;if(!a.held){a.x-=dx/d*p;a.z-=dz/d*p}if(!c.held){c.x+=dx/d*p;c.z+=dz/d*p}}}
   for(const c of cols){const dx=a.x-c.x,dz=a.z-c.z,d=hyp(dx,dz),m=c.r+a.hr*.6;if(d<m&&d>.001){a.x=c.x+dx/d*m;a.z=c.z+dz/d*m}}const rr2=hyp(a.x,a.z);if(rr2>ARENA+3){a.x*=(ARENA+3)/rr2;a.z*=(ARENA+3)/rr2}}
