@@ -66,6 +66,7 @@ Co-op (Bug Basher FPS; "co-op base" and "co-op" blocks in its index.html, `/api/
 
 Looks and packs (Bug Basher FPS; "cosmetics" and "store" blocks):
 - `S.cos` lists what is unlocked, `S.ch`, `S.sty`, `S.ws`, `S.wc` what is worn. Never any stats.
+- Pack prices are Canadian dollars (the owner's choice). `/api/money` gives the player's currency and the Bank of Canada's daily rate, shown as "About …". Checkout must charge from the CAD price. On test copies add `?country=US` (or any country) to see another currency.
 - The money store (`PACKS`, `STORE`) shows only on test copies and never charges. On the live site its buttons vanish and locked things say "Coming soon". Before real payments: a payment company's own page, the purchase confirmed by the server, refunds, and the privacy page. Keep it off on itch.io and game portals.
 
 Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/cafe` and `/api/cafes` in worker/index.js):

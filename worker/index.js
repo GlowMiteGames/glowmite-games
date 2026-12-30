@@ -6,6 +6,27 @@ const MAX = 512 * 1024, DAY = 864e5, BACKUPS = 5;
 // ads.js asks before loading any ad code in these places: the EEA, the UK and Switzerland, and Quebec below. XX and T1 mean unknown.
 const ASK_FIRST = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH XX T1'.split(' '));
 
+// Store prices are in Canadian dollars. /api/money tells the game which money the player uses (from their country, nothing is stored)
+// and how much of it one Canadian dollar buys, from the Bank of Canada's free daily rates. Only a guide: checkout sets the exact amount.
+const MONEY = { USD: 'US PR GU VI AS MP EC SV PA', EUR: 'AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES MC SM VA AD ME XK', GBP: 'GB IM JE GG', AUD: 'AU', NZD: 'NZ', BRL: 'BR', CNY: 'CN', HKD: 'HK', INR: 'IN', IDR: 'ID', JPY: 'JP', MYR: 'MY', MXN: 'MX', NOK: 'NO', PEN: 'PE', PLN: 'PL', SGD: 'SG', ZAR: 'ZA', KRW: 'KR', SEK: 'SE', CHF: 'CH LI', TWD: 'TW', THB: 'TH', TRY: 'TR' };
+const moneyOf = c => Object.keys(MONEY).find(k => MONEY[k].split(' ').includes(c)) || 'CAD';
+const newestRate = (data, cur, now) => {
+  const k = 'FX' + cur + 'CAD'; let d = '', v = 0;
+  for (const o of data?.observations || []) if (o[k] && +o[k].v > 0 && o.d > d) { d = o.d; v = +o[k].v; }
+  return v && now - Date.parse(d) < 14 * 864e5 ? v : 0; // the list also holds old, discontinued currencies
+};
+async function money(req, url) {
+  const test = !/(^|\.)glowmitegames\.com$/.test(url.hostname) && url.searchParams.get('country'); // test copies can pretend to be elsewhere
+  const c = moneyOf(String(test || req.cf?.country || '').toUpperCase());
+  if (c === 'CAD') return json({ c, r: 1 });
+  try {
+    const f = await fetch('https://www.bankofcanada.ca/valet/observations/group/FX_RATES_DAILY/json?recent=5', { cf: { cacheTtl: 21600, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
+    const v = f.ok ? newestRate(await f.json(), c, Date.now()) : 0;
+    if (v) return json({ c, r: +(1 / v).toPrecision(6) });
+  } catch (e) {}
+  return json({ c: 'CAD', r: 1 });
+}
+
 // Café visits (Mochi's Cozy Café). A friend code is made from the save code but can't be turned back into it, and it only lets others look.
 // A SaveBox named "cafe:FRIEND-CODE" holds who owns it and the café's name while visits are on. It uses SaveBox so no new storage class is needed.
 // The owner's save code must never be sent to a visitor.
@@ -99,6 +120,7 @@ const site = {
         return json({ code: m && CODE.test(m[1]) ? m[1] : null });
       }
       if (url.pathname === '/api/ads' && req.method === 'GET') return json({ ask: !req.cf?.country || ASK_FIRST.has(req.cf.country) || (req.cf.country === 'CA' && req.cf.regionCode === 'QC') });
+      if (url.pathname === '/api/money' && req.method === 'GET') return money(req, url);
       const v = /^\/api\/cafe\/([^/]+)$/.exec(url.pathname);
       if (v && req.method === 'GET') return FRIEND.test(v[1]) ? (async () => {
         const mine = req.headers.get('x-save-code') || '', cafe = await visit(env, v[1]);
