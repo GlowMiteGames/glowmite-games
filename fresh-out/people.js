@@ -31,6 +31,9 @@ function makePeople(){
     for(let j=0;j<R;j++)for(let i=0;i<S;i++){const a=j*(S+1)+i,b=a+S+1;idx.push(a,b,a+1,a+1,b,b+1);}orient(v,idx,(n)=>[v[n*8],v[n*8+1],v[n*8+2]]);prim(name,0,v,idx);};
   const TAU=Math.PI*2, ring=u=>u*TAU-Math.PI;
   carPrims(grid);
+  /* a banana: curved, thick in the middle, five soft edges. The stem and the dark tip are pieces of the same curve */
+  {const RB=.112,seg=(n,S,R,t0,t1,r)=>grid(n,S,R,(u,w)=>{const t=t0+(t1-t0)*w,a=u*2*Math.PI,q=r(w)*(1+.055*Math.cos(5*a)),k=RB+q*Math.cos(a);return[Math.sin(t)*k,RB-Math.cos(t)*k,q*Math.sin(a)*.94];},(u,w)=>{const t=t0+(t1-t0)*w;return[Math.sin(t)*RB,RB-Math.cos(t)*RB,0];});
+    seg('ban',20,14,-.98,1.0,w=>.0205*Math.pow(Math.sin(Math.PI*(.13+.79*w)),.62));seg('banst',10,4,-1.42,-.95,w=>.0066+.0056*w*w);seg('bantp',10,3,.985,1.075,w=>w>=1?0:.0098*(1-.45*w));}
   grid('hed',26,18,(u,w)=>headP(ring(u),w*Math.PI));
   /* hair that follows the head: K is the hairline, degrees round from the nose to degrees down from the top */
   const line=(K,a)=>{a=Math.abs(a)/D2R;for(let i=1;i<K.length;i++)if(a<=K[i][0]){let k=(a-K[i-1][0])/(K[i][0]-K[i-1][0]);k=k*k*(3-2*k);return lerp(K[i-1][1],K[i][1],k)*D2R;}return K[K.length-1][1]*D2R;};
