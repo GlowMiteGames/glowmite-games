@@ -210,6 +210,7 @@ const site = {
         const m = /(?:^|;\s*)glow_code=([^;]+)/.exec(req.headers.get('cookie') || '');
         return json({ code: m && CODE.test(m[1]) ? m[1] : null });
       }
+      if (url.pathname === '/api/mine-check' && !realSite(url)) { const r = await fetch('https://glowmitegames.com/api/save/fresh-out', { headers: { 'x-save-code': 'GLOW-2222-2222-2222' } }); return json({ status: r.status, body: (await r.text()).slice(0, 200) }); }
       if (url.pathname === '/api/ads' && req.method === 'GET') return json({ ask: !req.cf?.country || ASK_FIRST.has(req.cf.country) || (req.cf.country === 'CA' && req.cf.regionCode === 'QC') });
       if (url.pathname === '/api/money' && req.method === 'GET') return money(req, url);
       if (url.pathname === '/api/shop') return await shop(req, env, url, req.headers.get('x-save-code') || '');
