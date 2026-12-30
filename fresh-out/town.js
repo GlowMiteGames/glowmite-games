@@ -68,7 +68,7 @@ function buildTown(){ const b=R.b.town.clear(),gb=R.b.tglass.clear(),A=Atlas.r,s
   for(const x of[0,4])b.add('cyl',BOARD[0]+x,1.6,BOARD[1],.18,3.2,.18,0x2a3134);bill(BOARD[0]+2,4.5,BOARD[1],5.4,2.7,PI,S.ad>=S.day?'bbFresh':'bbFree');b.add('box',BOARD[0],1.25,BOARD[1]-.14,.5,.62,.05,0xfff6e3,{b:.01});b.add('box',BOARD[0],1.3,BOARD[1]-.17,.36,.14,.01,0xd6382c);
   /* street furniture */
   LAMPS.forEach(l=>lamp(b,l[0],l[1]));TREES.forEach((t,i)=>{if(t[1]>22&&i%3===1)fir(b,t[0],t[1],.95+(i%4)*.1,sn);else tree(b,t[0],t[1],t[1]>22?1.02+(i%3)*.1:.78,sn);});BENCH.forEach(q=>bench(b,...q));
-  PARKED.forEach(([x,z,d,ty],i)=>{if(x===-13.4&&S.up.van2)return;T.at(x,-.12,z,d>0?0:PI);drawCar(b,CARC[(i*3+1)%8],ty,0,false,R.q>0&&Math.abs(x)<24);if(sn)b.add('box',-.4,1.49,0,1.7,.1,1.25,white,{b:.04});});T.at(0,0,0,0);
+  PARKED.forEach(([x,z,d,ty],i)=>{if(x===-13.4&&S.up.van2)return;T.at(x,-.12,z,d>0?0:PI);drawCar(b,CARC[(i*3+1)%8],ty,0,false,Math.abs(x)<(R.q>0?31:21),gb,false);if(sn){const C=CARS[ty];b.add('box',(C.gl[1]+C.gl[2])/2,C.r+.06,0,C.gl[2]-C.gl[1],.09,1.2,white,{b:.04});}});T.at(0,0,0,0);
   for(const x of[-22.6,12.3,28])hydrant(b,x,7.9);
   for(const [x,z]of[[-11.4,7.9],[10.8,7.9],[-1.8,20.2]])mailbox(b,x,z,z>15?0:PI);
   for(const [x,z]of[[-16.6,7.8],[19,7.9],[-7,23.500],[6.6,31.200],[-5.4,20.3]])streetBin(b,x,z);
@@ -114,7 +114,7 @@ const ROUTES=[()=>[[-44,7.1],[46,7.1]],()=>[[46,6.5],[-44,6.5]],()=>[[-44,20.9],
   ()=>{const c=pickR(CROSS);return[[-40,7],[c,7],[c,21],[c*.6,25.500],[c<0?-3.6:3.6,29.400],[c<0?-4:4,34.6],[0,36.4],[c<0?4:-4,34.6],[c<0?3.6:-3.6,29.4],[-c*.6,25.5],[-c,21],[-c,7],[40,7]];},
   ()=>{const a=rnd(0,6),o=[];for(let i=0;i<30;i++){const q=a+i*.45;o.push([FOUNT[0]+Math.cos(q)*3.5,FOUNT[1]+Math.sin(q)*3.5]);}return o;}];
 function newPed(any){ const mo=playing&&rival()&&Math.random()<(100-rival().share)/170,i=mo?2:Math.random()<.25?5:rint(0,4),pts=mo?[[Math.random()<.5?-44:12,20.9],[MOE[0]+rnd(-.4,.4),20.9],[MOE[0],21.95]]:ROUTES[i](),c={look:randLook(),v:rnd(1.1,1.55),pts,i:1,x:pts[0][0],z:pts[0][1],yaw:0,ph:rnd(0,6),sp:1,dog:Math.random()<.22?pickR([0xc98a45,0xf3efe6,0x3a2c22]):0};if(snowy()){c.look.tuque=pickR(TOPS);c.look.coat=true;}if(SE().hat&&Math.random()<.4){c.look.sh=SE().hat;c.look.tuque=0;c.look.st=c.look.st==='cap'?'short':c.look.st;}if(any&&i<4){c.x=rnd(-34,36);}return c; }
-function newCar(lane,x,bus){return {lane,x:x===undefined?-LANES[lane][1]*62:x,v:7,top:bus?6.5:rnd(6.5,9),ty:bus?9:pickR([0,0,1,2,2,3,4]),c:pickR(CARC),ph:0,len:bus?9.4:4.4,bus,stop:bus?3.500:0};}
+function newCar(lane,x,bus){const ty=bus?9:pickR([0,0,1,2,2,3,4]);return {lane,x:x===undefined?-LANES[lane][1]*62:x,v:7,top:bus?6.5:rnd(6.5,9),ty,c:pickR(CARC),ph:0,len:bus?9.4:CARS[ty].L,bus,stop:bus?3.500:0};}
 function resetTown(){peds=[];cars=[];const n=playing?[4,7,9][R.q]:3;for(let i=0;i<n;i++)peds.push(newPed(true));if(playing)for(const l of[0,1])for(let i=0;i<3;i++)cars.push(newCar(l,-36+i*26+rnd(0,8)));birds=[...Array(11)].map(()=>({x:FOUNT[0]+rnd(-3.4,3.4),z:26.4+rnd(-1,2.6),y:0,yaw:rnd(0,6),t:rnd(0,3),f:0}));townDirty=true;}
 function stepTown(dt){
   for(const c of peds){ const [tx,tz]=c.pts[c.i],dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz),pd=Math.hypot(c.x-P.x,c.z-P.z); let go=1; if(c.say){c.sayT-=dt;if(c.sayT<=0)c.say=null;}
@@ -124,7 +124,7 @@ function stepTown(dt){
   if(!playing)return; moeStep(dt);
   busT-=dt;if(busT<0){busT=rnd(45,70);if(!cars.some(c=>c.lane===0&&c.x>46)&&!dvRoad().some(v=>v.x>46))cars.push(newCar(0,62,true));}
   for(const c of cars){ const [z,dir]=LANES[c.lane]; let gap=99; const f=q=>{const g=(q-c.x)*dir;if(g>0)gap=Math.min(gap,g);};
-    for(const o of cars)if(o!==c&&o.lane===c.lane){const g=(o.x-c.x)*dir;if(g>0)gap=Math.min(gap,g-(o.len+c.len)/2+2.2);}
+    for(const o of cars)if(o!==c&&o.lane===c.lane){const g=(o.x-c.x)*dir;if(g>0)gap=Math.min(gap,g-(o.len+c.len)/2+.7);}
     if(Math.abs(P.z-z)<1.9&&(P.x-c.x)*dir>-c.len/2){f(P.x-dir*(c.len/2));if(Math.abs(P.x-c.x)<c.len/2+1.4)gap=0;if(gap<4&&c.v<1){c.hk=(c.hk||0)+dt;if(c.hk>2.5){c.hk=-5;Snd.honk();}}}
     for(const p of peds)if(p.z>10&&p.z<17.6&&Math.abs(p.z-z)<2.4)f(p.x-dir*(c.len/2+.5)); if(truck&&c.lane===0&&truck.z>10.7)f(truck.x-dir*4.5); if(c.lane===0)for(const v of dvRoad())if(v.k!=='bike'&&v.z>10.2)f(v.x-dir*4.6);
     if(c.bus)c.op=clamp((c.op||0)+(c.stop>.75&&c.stop<3.3?1:-1)*dt*1.7,0,1);
@@ -141,7 +141,7 @@ function stepTown(dt){
 function drawTown(b){ R.b.vglass.clear(); const nt=R.env.night>.35,cx=R.cam.x,cz=R.cam.z,L=S.gm||[],inside=playing&&cz<4.9;
   for(const c of peds){const d=Math.hypot(c.x-cx,c.z-cz);if(d>38||d<.42||(inside&&d>22))continue;T.at(c.x,c.z>8.4&&c.z<19.200?-.12:0,c.z,c.yaw);drawPerson(b,c.look,{ph:c.ph,sp:c.sp,t:clock,wave:c.wv>clock,far:d>11});
     if(c.dog&&d<26){T.tr(.55,0,.5);const w=Math.sin(c.ph*1.6)*.45*c.sp,D=c.dog;b.add('cap',0,.34,0,.17,.2,.46,D);b.add('sph',0,.47,.27,.17,.16,.2,D);b.add('box',0,.44,.38,.08,.07,.12,D,{b:.02});b.add('sph',0,.46,.44,.035,.03,.03,0x17181a);for(const s of[-1,1]){b.add('box',s*.07,.55,.24,.045,.1,.05,D);for(const q of[-1,1]){T.push().tr(s*.055,.26,q*.15).rx(w*s*q);b.add('cap',0,-.12,0,.05,.26,.05,D);T.pop();}}T.push().tr(0,.44,-.22).rx(-.8+Math.sin(clock*9)*.12);b.add('cap',0,.09,0,.035,.2,.035,D);T.pop();}}
-  for(const c of cars){if(inside&&Math.abs(c.x-cx)>26)continue;const [z,dir]=LANES[c.lane];T.at(c.x,-.12,z,dir>0?0:PI);const nr=vNear(c.x,z,inside?16:26);c.bus?drawBus(b,c.ph,nt,vNear(c.x,z,inside?11:21),sm(c.op||0)):drawCar(b,c.c,c.ty,c.ph,nt,nr);}
+  for(const c of cars){if(inside&&Math.abs(c.x-cx)>26)continue;const [z,dir]=LANES[c.lane];T.at(c.x,-.12,z,dir>0?0:PI);const nr=vNear(c.x,z,inside?16:34);c.bus?drawBus(b,c.ph,nt,vNear(c.x,z,inside?11:21),sm(c.op||0)):drawCar(b,c.c,c.ty,c.ph,nt,nr);}
   dvDraw(b,inside); if(!inside)moeDraw(b);
   if(!inside){ for(const q of birds){const fl=q.f?Math.sin(q.f*26)*.9:0;T.at(q.x,q.y+(q.hop>0?.03:0),q.z,q.yaw);b.add('sph',0,.11,0,.1,.1,.2,0x8d97a3);b.add('sph',0,.19,.09,.07,.08,.075,0x59667a);b.add('box',0,.18,.14,.02,.018,.04,0xe0a63a);if(q.f)for(const s of[-1,1]){T.push().tr(s*.04,.14,0).rz(s*fl);b.add('box',s*.12,0,0,.22,.012,.12,0x9aa5b0);T.pop();}}
     if(cz>18){const n=R.q>1?18:R.q?12:7,W=(x,y,z,vx,vy,vz,w,l)=>{const v=Math.hypot(vx,vy,vz)||1;T.at(x,y,z,Math.atan2(vx,vz)).rx(Math.acos(clamp(vy/v,-1,1)));b.add('lsp',0,0,0,w,l,w,0xe4f5fb,{e:.12,g:1});};

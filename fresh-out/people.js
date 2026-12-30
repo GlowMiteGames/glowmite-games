@@ -30,6 +30,7 @@ function makePeople(){
   const grid=(name,S,R,f,mid)=>{const v=[],idx=[],e=1e-3;for(let j=0;j<=R;j++)for(let i=0;i<=S;i++){const u=i/S,w=j/R,p=f(u,w),A=f(Math.min(1,u+e),w),B=f(Math.max(0,u-e),w),C=f(u,Math.min(1,w+e)),D=f(u,Math.max(0,w-e)),a=[0,1,2].map(q=>A[q]-B[q]),c=[0,1,2].map(q=>C[q]-D[q]);let n=[a[1]*c[2]-a[2]*c[1],a[2]*c[0]-a[0]*c[2],a[0]*c[1]-a[1]*c[0]],l=Math.hypot(...n);const m=mid?mid(u,w):[0,0,0],o=[p[0]-m[0],p[1]-m[1],p[2]-m[2]];if(l<1e-9){n=o;l=Math.hypot(...n)||1;}if(n[0]*o[0]+n[1]*o[1]+n[2]*o[2]<0)l=-l;v.push(...p,n[0]/l,n[1]/l,n[2]/l,u,w);}
     for(let j=0;j<R;j++)for(let i=0;i<S;i++){const a=j*(S+1)+i,b=a+S+1;idx.push(a,b,a+1,a+1,b,b+1);}orient(v,idx,(n)=>[v[n*8],v[n*8+1],v[n*8+2]]);prim(name,0,v,idx);};
   const TAU=Math.PI*2, ring=u=>u*TAU-Math.PI;
+  carPrims(grid);
   grid('hed',26,18,(u,w)=>headP(ring(u),w*Math.PI));
   /* hair that follows the head: K is the hairline, degrees round from the nose to degrees down from the top */
   const line=(K,a)=>{a=Math.abs(a)/D2R;for(let i=1;i<K.length;i++)if(a<=K[i][0]){let k=(a-K[i-1][0])/(K[i][0]-K[i-1][0]);k=k*k*(3-2*k);return lerp(K[i-1][1],K[i][1],k)*D2R;}return K[K.length-1][1]*D2R;};
