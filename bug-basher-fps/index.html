@@ -278,6 +278,7 @@ h2{font:22px Bungee,Impact,sans-serif;color:#39e6c8;margin:0 0 8px;text-shadow:0
 .sh .ft .big svg{width:16px;height:16px;fill:currentColor}
 .sh .ft .big.alt{flex:1}
 @media (max-height:460px){.sh .meta{padding-top:6px}.sh .seg{margin-top:6px}.sh .seg button{padding:7px 4px}.sh .box .ur{padding:6px 10px}.sh .ur .ui{width:34px;height:34px;line-height:34px;font-size:19px}.go .goh{padding:12px 16px 0}.go .gok{display:none}.go h1{font-size:30px;margin-top:0}.nb{margin-top:6px;padding:3px 10px}.pz .bd,.go .bd{padding-top:10px}.stats div{padding:6px 4px}.stats b{font-size:17px}.where{margin-top:6px}.acts{margin:10px 0 6px;gap:8px}.card.st .play{padding:10px;font-size:17px}.row2b .tile{min-height:42px;padding:6px}}
+@media (max-height:480px){#ban{top:33%;font-size:25px}#ban small{font-size:13px}}
 /* co-op */
 .big.cob{margin-top:8px;padding:12px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:9px}.cob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .card.co{width:min(640px,100%)}.cow{margin:12px 0 0;padding:11px 14px;border-radius:12px;background:#ff6a5a1f;border:1px solid #ff6a5a55;color:#ffd9d3;font:600 14px/1.4 system-ui,sans-serif;text-align:center}.cow.ok{background:#39e6c814;border-color:#39e6c840;color:#d8f7f0;margin:16px 0}
@@ -1437,7 +1438,7 @@ const mapFor=w=>Math.floor(Math.max(0,w-1)/5)%MAPS.length;
 const coopQ=()=>1+.55*(NET.n-1); /* more players, more bugs; coins per bug shrink by the same amount */
 const BOSSES={forest:'queen',desert:'scorp',snow:'mantis',swamp:'hopper',city:'roller',lava:'beetle'},bossFor=w=>BOSSES[MAPS[mapFor(w)].k];
 function startWave(){ev('wave',wave+1,NET.n)}
-EV.wave=(n,pn)=>{if(NET.on){if(!NET.in)lateIn(n);NET.rdy={};NET.scr=0;NET.menu=0;state='play';ui('');$('hud').style.display='block';if(P.dn)upNow(.5)}wave=n;NET.n=pn;quota=Math.round((8+wave*3)*coopQ());spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
+EV.wave=(n,pn)=>{if(NET.on){if(!NET.in)lateIn(n);NET.rdy={};NET.scr=0;NET.menu=0;state='play';ui('');$('hud').style.display='block';if(P.dn)upNow(.5)}wave=n;NET.n=pn;hzEnd();quota=Math.round((8+wave*3)*coopQ());spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
  if(mi_!=mapI){buildMap(mi_);P.x=NET.on?(NET.id-NET.mates.length/2)*1.7:0;P.z=8;P.yaw=0;P.pitch=0;sfx('map');ban(MAPS[mi_].n.toUpperCase(),'Wave '+wave+(wave%5==0?' · Boss wave!':' · New map')) }else{ban('WAVE '+wave,wave%5==0?'Boss: '+BT[bossFor(wave)].n:'Survive!');sfx('wave')}
  if(wave%5==0){sfx('boss');if(isHost()){const[x,z]=spawnPos(24);bossB=spawn(bossFor(wave),x,z);bossB.tm=5;bossBar()}}hudAll();if(NET.on){if(!document.pointerLockElement)reqLock();P.x+=(NET.id-NET.mates.length/2)*.01}};
 function waveClear(){ev('clear')}
