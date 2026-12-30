@@ -92,3 +92,4 @@ Site layout: every page shares the same header (4 links; on phones they sit in a
 - Homepage game cards: app.js finds the Play button as `.g .go2` and changes it to "Needs internet" when offline.
 - "Latest news" on the homepage shows the three newest worth showing. Update it with each news.html post.
 - Bug Basher (top-down) is hidden, not removed (the owner's choice, Dec 29, 2026; it was the first test game): no links to it on the site, but /bug-basher/, its info page (noindex), its saves, files.json entry and ads all still work. Never delete them.
+- bug-basher-fps perks: add one to `PK` (name, icon, text for level l, levels, rarity) and put what it does in the "perk effects" block. Perks only change the local player and that player's own hits (`wHit`; extra damage through `pkHit`). When `hitBy` is set the hit came from a friend, so no perk may act. On-kill effects go in `pkKill`. Slow bugs only through `slowBug`.
