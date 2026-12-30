@@ -5,7 +5,9 @@ const FOUNT=[0,32], STALL=[7.2,27.4], BOARD=[21,20.9], CAFE=[-9.6,5.55], BUSX=17
 const LAMPS=[[-25,8],[-15,8],[9.8,8],[20,8],[29,8],[-14.6,19.8],[-5,19.8],[5,19.8],[17,19.8],[28,19.8],[-5.5,28],[5.500,36.5],[-5.5,36.5],[5.500,28]];
 const NOTICE=[[-12.2,7.5],[13.4,7.5],[-6.6,21.2],[6.6,38.5],[25,7.5]]; // flyer boards
 const MITES=[[-19.6,.5,5.5],[15.2,2.62,7.5],[-9.2,1.05,38.7],[0,2.3,32],[11.9,.35,39.6],[-26.3,.4,20.7],[26.2,.4,6],[-12.8,.5,24],[7.200,2.75,27.4],[-3.2,.35,20.5]]; // glowmites: x,y,z
-const PARKED=[[-24.5,9.45,-1,0],[-19.5,9.45,-1,2],[-13.4,9.45,-1,1],[24.2,9.45,-1,3],[29,9.45,-1,0],[-26,18.1,1,1],[-14,18.1,1,0],[-3,18.1,1,2],[2.6,18.1,1,1],[14,18.1,1,4],[19.4,18.1,1,2],[26,18.1,1,0]];
+/* parking spaces, BAY long: the middle of each one on the shop side and on the park side. Every parked car, and both vans (home in van.js), stand in the middle of one */
+const BAY=6.2, BAYS=[[-25.8,-19.6,-13.4,12.7,24.2,30.4],[-25.8,-19.6,-13.4,-3.1,3.1,13.4,19.6,25.8]];
+const PARKED=[[-25.8,9.45,-1,0,1],[-19.6,9.45,-1,2,4],[-13.4,9.45,-1,1,7],[24.2,9.45,-1,3,0],[30.4,9.45,-1,0,0],[-25.8,18.1,1,1,0],[-13.4,18.1,1,0,3],[-3.1,18.1,1,2,6],[3.1,18.1,1,1,1],[13.4,18.1,1,4,4],[19.6,18.1,1,2,7],[25.8,18.1,1,0,2]]; // x, z, direction, type, colour
 const CARC=[0xb3262a,0x2c4f7c,0xe6e3da,0x3a3f44,0x4f7f6a,0xd9a23a,0x8f98a0,0x6d2f4a], PDOOR=[-9.6,-15.6,13.6,21.6]; // doors shoppers come out of
 const TREES=[[-27.5,7.85],[-21.4,7.85],[27.6,7.85],[-11.3,20.3],[11.5,20.3],[29.6,20.9],[-12.4,26],[-10.6,30.6],[-6.8,24.6],[-12.6,34.2],[-3.6,40.5],[3.400,41],[9.8,40.6],[12.6,36],[11.2,31.6],[12.9,27.500],[2.6,24.6],[-7.600,41.400]];
 const BENCH=[[0,26.7,PI*0],[-4.9,32,PI/2],[4.9,32,-PI/2],[0,37.2,PI],[-13,7.75,PI],[-9.5,34.2,.5]];
@@ -15,7 +17,7 @@ const rect=(x,z,w,d)=>[x-w/2,x+w/2,z-d/2,z+d/2];
 
 function townCols(){ const o=[...(hasWC()?[]:[[-60,X0-.1,Z0-2,5.3]]),[10.15,60,Z0-2,5.3]];
   if(!S.up.expand)o.push([5.2,10.2,Z0-1,5.15]);
-  TREES.forEach((t,i)=>{const w=t[1]>22&&i%3===1?1.3:.34;o.push(rect(t[0],t[1],w,w));});LAMPS.forEach(t=>o.push(rect(t[0],t[1],.2,.2)));PARKED.forEach(c=>{if(!(c[0]===-13.4&&S.up.van2))o.push(rect(c[0],c[1],4.3,1.8));});o.push(...dvColl());NOTICE.forEach(n=>o.push(rect(n[0],n[1],1.16,.2)));
+  TREES.forEach((t,i)=>{const w=t[1]>22&&i%3===1?1.3:.34;o.push(rect(t[0],t[1],w,w));});LAMPS.forEach(t=>o.push(rect(t[0],t[1],.2,.2)));PARKED.forEach(c=>{if(!(c[0]===-13.4&&c[1]<12&&S.up.van2))o.push(rect(c[0],c[1],CARS[c[3]].L-.1,1.8));});o.push(...dvColl());NOTICE.forEach(n=>o.push(rect(n[0],n[1],1.16,.2)));
   BENCH.forEach(b=>{const s=Math.abs(Math.sin(b[2]))>.7;o.push(rect(b[0],b[1],s?.6:1.7,s?1.7:.6));});
   o.push(rect(0,20.45,1.5,1.1),...[[2.7,5.55],[4.3,5.55]].filter(q=>!frontTaken(...q)).map(q=>rect(...q,.5,.4)),...outList().map(f=>fxRect(f)),rect(FOUNT[0],FOUNT[1],4.2,4.200),rect(STALL[0],STALL[1],2.7,1.3),rect(BOARD[0],BOARD[1],.5,.5),rect(BOARD[0]+4,BOARD[1],.5,.5),rect(BUSX,7.72,3.2,.2),rect(BUSX+1.68,7.3,.2,1.1),rect(BUSX-2.1,7.98,.15,.15),rect(-5.35,5.6,1,.4),rect(10.5,5.6,1,.4),rect(-9.2,38.7,1,3.4),rect(-12,38.8,.8,3),rect(RIDER[0],RIDER[1]+.1,.4,.7),rect(PICNIC[0],PICNIC[1],1.7,1.5));
   for(const [a,b] of [[-14.2,-10.1],[-6.9,6.9],[10.1,14.2]])o.push([a,b,22.1,22.7]); o.push([-14.8,-14.2,22,44],[14.2,14.8,22,44],[-60,-14.8,22.2,44],[14.8,60,22.2,44],[-14,14,41.6,45]); return o; }
@@ -46,7 +48,7 @@ function buildTown(){ const b=R.b.town.clear(),gb=R.b.tglass.clear(),A=Atlas.r,s
   g(0,-.05,33.2,29,.1,22,sn?white:0x7ea652,sn?22:26);g(0,-.055,53,150,.1,18,sn?white:0x7ea652,sn?22:26);g(-46,-.06,33,62,.1,22,walk,6);g(46,-.06,33,62,.1,22,walk,6);
   for(let x=-60;x<60;x+=3)if(CROSS.every(c=>Math.abs(x-c)>2.4))g(x,-.118,13.8,1.5,.006,.13,0xf1cf56);
   for(const c of CROSS)for(let z=8.9;z<19;z+=.95)g(c,-.117,z,2.8,.006,.5,0xf4f1e6);
-  for(const z of[10.55,17.05])for(let x=-58;x<60;x+=5.4)if(CROSS.every(c=>Math.abs(x-c)>2.2)&&!(z<11&&x>-7&&x<7))g(x,-.118,z+(z<12?-1:1),.09,.006,2,0xe9e6dc);
+  BAYS.forEach((l,k)=>{const z=k?18.05:9.55,o=k?16.98:10.62;for(const x of l){g(x,-.118,o,BAY,.006,.09,0xe9e6dc);for(const q of[-1,1])if(q<0||!l.includes(+(x+BAY).toFixed(1)))g(x+q*BAY/2,-.1178,z,.09,.006,2.2,0xe9e6dc);}});
   g(0,-.117,10.5,11,.006,.1,0xf1cf56);for(let x=-5;x<6;x+=2)g(x,-.117,9.5,.1,.006,1.9,0xf1cf56);b.add('box',0,-.115,9.5,3.6,.006,1,0x47494d,{t:A.loading,f:3,b:0});
   for(const [x,z]of[[-11,12.2],[4,15.6],[22,12]])b.add('cyl',x,-.118,z,.7,.01,.7,0x35373a,{g:.4}); for(const x of[-28,-12,4,15,27])b.add('box',x,-.11,8.5,.7,.02,.28,0x222426);
   if(sn)for(const z of[8.75,18.9])for(let x=-34;x<36;x+=2.3)if(!(S.up.bike&&z<9&&Math.abs(x+Math.sin(x)*.4-6.35)<2))drift(b,x+Math.sin(x)*.4,z);
@@ -68,7 +70,7 @@ function buildTown(){ const b=R.b.town.clear(),gb=R.b.tglass.clear(),A=Atlas.r,s
   for(const x of[0,4])b.add('cyl',BOARD[0]+x,1.6,BOARD[1],.18,3.2,.18,0x2a3134);bill(BOARD[0]+2,4.5,BOARD[1],5.4,2.7,PI,S.ad>=S.day?'bbFresh':'bbFree');b.add('box',BOARD[0],1.25,BOARD[1]-.14,.5,.62,.05,0xfff6e3,{b:.01});b.add('box',BOARD[0],1.3,BOARD[1]-.17,.36,.14,.01,0xd6382c);
   /* street furniture */
   LAMPS.forEach(l=>lamp(b,l[0],l[1]));TREES.forEach((t,i)=>{if(t[1]>22&&i%3===1)fir(b,t[0],t[1],.95+(i%4)*.1,sn);else tree(b,t[0],t[1],t[1]>22?1.02+(i%3)*.1:.78,sn);});BENCH.forEach(q=>bench(b,...q));
-  PARKED.forEach(([x,z,d,ty],i)=>{if(x===-13.4&&S.up.van2)return;T.at(x,-.12,z,d>0?0:PI);drawCar(b,CARC[(i*3+1)%8],ty,0,false,Math.abs(x)<(R.q>0?31:21),gb,false);if(sn){const C=CARS[ty];b.add('box',(C.gl[1]+C.gl[2])/2,C.r+.06,0,C.gl[2]-C.gl[1],.09,1.2,white,{b:.04});}});T.at(0,0,0,0);
+  PARKED.forEach(([x,z,d,ty,cl])=>{if(x===-13.4&&z<12&&S.up.van2)return;T.at(x,-.12,z,d>0?0:PI);drawCar(b,CARC[cl],ty,0,false,Math.abs(x)<(R.q>0?31:21),gb,false);if(sn){const C=CARS[ty];b.add('box',(C.gl[1]+C.gl[2])/2,C.r+.06,0,C.gl[2]-C.gl[1],.09,1.2,white,{b:.04});}});T.at(0,0,0,0);
   for(const x of[-22.6,12.3,28])hydrant(b,x,7.9);
   for(const [x,z]of[[-11.4,7.9],[10.8,7.9],[-1.8,20.2]])mailbox(b,x,z,z>15?0:PI);
   for(const [x,z]of[[-16.6,7.8],[19,7.9],[-7,23.500],[6.6,31.200],[-5.4,20.3]])streetBin(b,x,z);
