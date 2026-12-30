@@ -60,7 +60,7 @@ Co-op (Bug Basher FPS; "co-op base" and "co-op" blocks in its index.html, `/api/
 - `P`, `RP` and perks are always the local player. While `hitBy` is set, a hit came from a friend, so no local perk may apply.
 - Two players for now (`CO_MAX` in the game, `ROOM_MATES` in the worker). The code and tests cover four; raise both together.
 - Players connect straight to each other (WebRTC). Through the server only when that fails, at most `ROOM_MIN` minutes a day, so saves never run out of the free allowance.
-- Names come from `NICKS`, characters, outfits, weapon skins and charms from `CHARS`, `WSKIN` and `CHARM`: friends get their position in the list, so only add at the end. No free text.
+- Players may type a name (`S.nm`, 12 characters), or keep a random one from `NICKS`. `cleanNm` filters it when typed and again when received: never show a friend's name any other way. Characters, outfits, weapon skins and charms from `CHARS`, `WSKIN` and `CHARM`: friends get their position in the list, so only add at the end. No other free text.
 - Old and new versions can't play together. After a change to the messages, both players need to reload.
 
 Looks and packs (Bug Basher FPS; "cosmetics" and "store" blocks):
