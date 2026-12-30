@@ -9,7 +9,7 @@ let people=[],truck=null,orders=[],staff={},clock=0,playing=false,paused=true,sp
 
 function newDayStats(){return {rev:0,orders:0,waste:0,wasteN:0,tips:0,served:0,lost:0,sold:0,other:0,miss:{},dear:{},stars:[]};}
 function newGame(){
-  const s={v:1,day:1,cash:25000,lv:1,xp:0,rating:3.6,phase:'prep',t:480,fx:{shelf:2,fridge:1,produce:1,freezer:0,till:1},sl:{},boxes:[],price:{},cm:{},up:{},paint:0,reg:{},name:'Fresh Out',style:{door:0,sign:0,floor:0,trim:0,ad:0,slog:0},own:{door:[0],sign:[0],floor:[0],wall:[0],trim:[0],ad:[0]},pos:{},bk:0,sea:{},book:{},tr:{},aw:{},lu:{},card:{n:0,d:''},dy:null,wk:null,rv:null,goal:0,gv:GV,bf:0,deal:{},pip:0,late:[],dz:{},store:[],ph:null,sp:null,fd:0,spills:[],broken:null,
+  const s={v:1,day:1,cash:25000,lv:1,xp:0,rating:3.6,phase:'prep',t:480,fx:{shelf:2,fridge:1,produce:1,freezer:0,till:1},sl:{},boxes:[],price:{},cm:{},up:{},paint:0,reg:{},name:'Fresh Out',style:{vcol:0,vdes:0,vlet:0,door:0,sign:0,floor:0,trim:0,ad:0,slog:0},own:{vcol:[0],vdes:[0],vlet:[0],door:[0],sign:[0],floor:[0],wall:[0],trim:[0],ad:[0]},pos:{},bk:0,sea:{},book:{},tr:{},aw:{},lu:{},card:{n:0,d:''},dy:null,wk:null,rv:null,goal:0,gv:GV,bf:0,deal:{},pip:0,late:[],dz:{},store:[],dv:null,ph:null,sp:null,fd:0,spills:[],broken:null,
     st:{sold:0,served:0,change:0,best4:0,bestDay:0,kinds:0},ev:'calm',evp:null,next:'payday',nextp:null,regs:[{id:'rosa',at:570}],d:newDayStats(),tut:0};
   for(const p of PID){s.price[p]=PR[p].mkt;s.cm[p]=1;}
   ['bread','cereal','milk','apple','soup'].forEach((p,i)=>s.boxes.push({p,n:PR[p].box,exp:1+PR[p].life,x:-1.7+(i%3)*.62,y:i>2?.345:0,z:6.05,r:rnd(-.08,.08),warm:0}));
@@ -20,8 +20,8 @@ function save(){ if(!playing) return; const o={...S,boxes:S.boxes.slice()}; if(P
   // food customers were carrying and orders on the road are kept
   o.pend=orders.map(q=>({p:q.p,n:q.n})); store.set(SAVE,o); }
 function loadSave(){ const s=store.get(SAVE); if(!s||s.v!==1) return null; const n=newGame();
-  if(!s.own){n.own.wall=[...new Set([0,s.paint||0])];n.tr={sold:s.st.sold,served:s.st.served,change:s.st.change,days:s.day-1,five:0,earnc:s.st.sold*350};} /* shops from before this update */ for(const k in n) {if(k==='gv')continue;if(s[k]===undefined)s[k]=n[k];} if(!s.gv){s.gv=2;if(s.goal>=5)s.goal+=2;} if(s.gv<3){s.gv=3;const q=s.goal;s.goal+=(q>=10?1:0)+(q>=11?1:0)+(q>=12?1:0);} goalUp(s); if(!s.own.door)s.own.door=[0]; if(s.style.door===undefined)s.style.door=0; if(!s.fx.till)s.fx.till=1; for(const p of PID){if(!s.price[p])s.price[p]=PR[p].mkt;if(!s.cm[p])s.cm[p]=1;} return s; }
-function resetWorld(){ sortStore(); people=[];clearTills();truck=null;orders=[];staff={};spawnAcc=.6;P.hold=null;P.reg=false;if(S.pend){S.pend.forEach(q=>orders.push({...q,t:5}));delete S.pend;}buildColliders();for(const k of CREW)if(S.up[k])staff[k]=mkStaff(k);if(S.hp>0)staff.temp=mkStaff('temp');dirty=true;resetTown();planDay(); }
+  if(!s.own){n.own.wall=[...new Set([0,s.paint||0])];n.tr={sold:s.st.sold,served:s.st.served,change:s.st.change,days:s.day-1,five:0,earnc:s.st.sold*350};} /* shops from before this update */ for(const k in n) {if(k==='gv')continue;if(s[k]===undefined)s[k]=n[k];} if(!s.gv){s.gv=2;if(s.goal>=5)s.goal+=2;} if(s.gv<3){s.gv=3;const q=s.goal;s.goal+=(q>=10?1:0)+(q>=11?1:0)+(q>=12?1:0);} goalUp(s); for(const k of['door','vcol','vdes','vlet']){if(!s.own[k])s.own[k]=[0];if(s.style[k]===undefined)s.style[k]=0;}  if(!s.fx.till)s.fx.till=1; for(const p of PID){if(!s.price[p])s.price[p]=PR[p].mkt;if(!s.cm[p])s.cm[p]=1;} return s; }
+function resetWorld(){ sortStore(); people=[];clearTills();truck=null;orders=[];staff={};spawnAcc=.6;P.hold=null;P.reg=false;if(S.pend){S.pend.forEach(q=>orders.push({...q,t:5}));delete S.pend;}dvReset();buildColliders();dvCols();for(const k of CREW)if(S.up[k])staff[k]=mkStaff(k);if(S.hp>0)staff.temp=mkStaff('temp');dirty=true;resetTown();planDay(); }
 
 /* ---------- the tills ----------
    Every spot around a till is written as if it stood in its first place, at 3, 2.4. tw() turns that into where the till really is. */
@@ -50,7 +50,7 @@ function swapTill(c,to){ const t=TL[c.tl||0],i=t.q.indexOf(c);if(i>=0)t.q.splice
 /* the player opens a till: half of a long line comes over, and the cashier moves to the other one if it was hers */
 function tillShare(i){ if(i===3){const q=TL[2].q;if(q.length>1)q.slice(Math.ceil(q.length/2)).forEach(c=>swapTill(c,3));return;} if(tillN()<2)return; const k=staff.cashier,o=1-i; if(k&&k.tl===i){k.tl=o;go(k,...tw(tillF(o),4.15,2.4));} const q=TL[o].q; if(q.length>1&&TL[i].q.length<q.length-1)q.slice(Math.ceil(q.length/2)).forEach(c=>swapTill(c,i)); }
 let tillT=0;
-function tillStep(dt){ const k=staff.cashier; if(k){const f=tillF(k.tl),[x,z]=tw(f,4.15,2.4);if(k.path&&k.path.length)walk(k,dt);else{k.sp=0;if(Math.hypot(k.x-x,k.z-z)>.35)go(k,x,z);else k.yaw=angTo(k.yaw,-PI/2+tA(f),dt*8);}}
+function tillStep(dt){ const k=staff.cashier; if(k){/* she takes a seat on her stool while the shop is closed */ k.rs=clamp((k.rs||0)+((S.phase==='prep'||S.phase==='night')&&!P.reg&&!(k.path&&k.path.length)?1:-1)*dt*2.2,0,1);const f=tillF(k.tl),[x,z]=tw(f,4.15,2.4);if(k.path&&k.path.length)walk(k,dt);else{k.sp=0;if(Math.hypot(k.x-x,k.z-z)>.35)go(k,x,z);else k.yaw=angTo(k.yaw,-PI/2+tA(f),dt*8);}}
   /* nobody at your upstairs register for a few seconds: its line goes to the helper, or down to the shop */
   if(TL[3].q.length&&!tillOpen(3)){TL[3].w=(TL[3].w||0)+dt;if(TL[3].w>7)TL[3].q.slice().forEach(c=>swapTill(c,staff.helper?2:downTill()));}else TL[3].w=0;
   tillT-=dt;if(tillT>0||tillN()<2)return;tillT=.6; for(const i of[0,1])if(TL[i].q.length&&!tillOpen(i)&&tillOpen(1-i))TL[i].q.slice().forEach(c=>swapTill(c,1-i)); }
@@ -60,7 +60,7 @@ const unlocked=()=>PID.filter(p=>PR[p].lv<=S.lv&&(!DEALK[p]||dealOn(DEALK[p])));
 function slotsOf(p){const o=[];fxList().forEach(f=>f.F.s.forEach((s,j)=>{const sl=S.sl[slotKey(f,j)];if(sl&&sl.p===p)o.push({f,j,sl});}));return o;}
 const onShelf=p=>slotsOf(p).reduce((a,q)=>a+q.sl.e.length,0);
 const inBoxes=p=>S.boxes.concat(P.hold||[],stockers().flatMap(holds)).filter(b=>b.p===p).reduce((a,b)=>a+b.n,0);
-const onWay=p=>orders.filter(o=>o.p===p).reduce((a,o)=>a+o.n*PR[p].box,0);
+const onWay=p=>orders.filter(o=>o.p===p).reduce((a,o)=>a+o.n*PR[p].box,0)+Object.values(S.dv?S.dv.t:{}).reduce((a,j)=>a+(j.run||[]).reduce((q,r)=>q+(r.p===p?r.n*PR[p].box:0),0),0);
 const cap=(f,j,p)=>cells(f.k,j,p).length;
 function costOf(p){return Math.round(PR[p].cost*(S.cm[p]||1)*(S.ev==='sale'?EVENTS.sale.cost:1)*(planIs('bulk')?.92:1)/5)*5;}
 function addTo(f,j,box){if(VK(f.k))return vendFill(f,box);const k=slotKey(f,j);let sl=S.sl[k];if(!sl)sl=S.sl[k]={p:null,e:[]};if(sl.p!==box.p){if(sl.e.length)return 'mix';sl.p=box.p;}if(sl.e.length>=cap(f,j,box.p))return 'full';
@@ -76,6 +76,7 @@ let signOp=null,signT=0;const FLIP=.7;
 function openShop(){ if(S.phase!=='prep')return; S.phase='open';S.t=480;dirty=true;Snd.bell();UI.banner('Open for business','Day '+S.day+' · '+EVENTS[S.ev].n);if(S.tut===2)S.tut=3;save(); }
 function closeEarly(){ if(S.phase==='open'){S.phase='closing';dirty=true;UI.toast('Closed. Serve whoever is still inside.');} }
 function endDay(){
+  dvNight();
   const d=S.d; // food past its date is thrown out
   d.spoil={}; d.sv=[]; /* d.sv: what went past its date tonight, so one ad can keep it a day longer */ const lose=(p,n)=>{d.waste+=n*PR[p].cost;d.wasteN+=n;d.spoil[p]=(d.spoil[p]||0)+n;};
   for(const k in S.sl){const s=S.sl[k];const keep=s.e.filter(e=>e>S.day);if(keep.length<s.e.length){lose(s.p,s.e.length-keep.length);const n=s.e.filter(e=>e<=S.day&&e%1===0).length;if(n)d.sv.push({k,p:s.p,n});}s.e=keep;}
@@ -83,7 +84,7 @@ function endDay(){
   S.boxes=S.boxes.filter(b=>{const cold=PR[b.p].k==='fridge'||PR[b.p].k==='freezer';if(b.exp<=S.day||(cold&&!inCooler(b))){lose(b.p,b.n);if(!b.bad&&b.exp%1===0&&(!cold||inCooler(b)))d.sv.push({p:b.p,n:b.n,b:{...b}});return false;}return true;}); S.store=S.store.filter(b=>{if(b.exp<=S.day){lose(b.p,b.n);if(b.exp%1===0)d.sv.push({p:b.p,n:b.n,s:{...b}});return false;}return true;});
   S.boxes.sort((a,b)=>a.y-b.y).forEach(b=>{if(b.y>0&&!S.boxes.some(o=>o!==b&&Math.abs(o.x-b.x)<.4&&Math.abs(o.z-b.z)<.3&&Math.abs(o.y-(b.y-.345))<.05))b.y=0;});
   d.rent=rentToday();d.power=powerToday();d.wages=wagesToday();
-  d.bills=d.rent+d.power+d.wages; S.cash-=d.bills; d.net=d.rev+d.tips+d.other+(d.vend||0)-d.orders-d.bills; d.avg=d.stars.length?d.stars.reduce((a,b)=>a+b,0)/d.stars.length:0;
+  d.bills=d.rent+d.power+d.wages; S.cash-=d.bills; d.net=d.rev+d.tips+d.other+(d.vend||0)+(d.dv||0)-d.orders-d.bills; d.avg=d.stars.length?d.stars.reduce((a,b)=>a+b,0)/d.stars.length:0;
   if(d.avg>=4&&d.served>=5)S.st.best4=1; const best=S.st.bestDay; S.st.bestDay=Math.max(best,d.rev); d.record=d.rev>best&&S.day>1; S.st.most=Math.max(S.st.most||0,d.served);
   d.loan=0; if(S.cash<0){d.loan=12000-S.cash;S.cash+=d.loan;S.rating=Math.max(1.5,S.rating-.2);} // a neighbour helps out rather than game over
   S.tr.days=(S.tr.days||0)+1;if(d.served>=8&&!Object.keys(d.miss).length)track('nomiss',1); d.rival=rivalNight(d);
@@ -97,7 +98,7 @@ function nextDay(){ pickStar(); S.hist=[...(S.hist||[]),S.d.rev].slice(-7); S.da
 const xpNeed=l=>Math.round(45+36*Math.pow(l,1.55));
 function addXP(n){S.xp+=n;while(S.xp>=xpNeed(S.lv)){S.xp-=xpNeed(S.lv);S.lv++;S.cash+=2000+S.lv*1000;const nw=PID.filter(p=>PR[p].lv===S.lv&&!DEALK[p]),up=UPS.concat(Object.values(DEALS).map(d=>({n:'Team up with '+d.n+' (Town tab)',lv:d.lv})),[{n:'Snack machine',lv:FX.snack.lv}]).filter(u=>u.lv===S.lv);UI.levelUp(S.lv,2000+S.lv*1000,nw,up);}}
 /* Every update adds goals. Give new ones v: the next number and raise GV by one. Players who are already past them get them at the end. */
-const GV=12;
+const GV=13;
 function goalUp(s){ const at=v=>GOALS.filter(g=>(g.v||3)<=v); while(s.gv<GV){const v=s.gv+1,A=at(v-1),N=at(v),w=s.goal;s.goal=w<A.length?N.indexOf(A[w]):N.length;s.late=(s.late||[]).map(i=>N.indexOf(A[i])).filter(i=>i>=0).concat(N.map((g,i)=>i).filter(i=>N[i].v===v&&i<s.goal));s.gv=v;} }
 function goalNow(){return GOALS[S.goal]||GOALS[(S.late||[])[0]]||null;}
 function claimGoal(){const g=goalNow();if(!g||g.f(S)<g.n)return;S.cash+=g.r;if(S.goal<GOALS.length)S.goal++;else S.late.shift();Snd.goal();UI.toast('Goal done: '+$m(g.r),'good');save();}
@@ -176,14 +177,14 @@ const shipFee=()=>S.fd?0:500;
 function placeOrder(cart){ let c=shipFee(),n=0; for(const p in cart){if(cart[p]>0){c+=cart[p]*costOf(p)*PR[p].box;n+=cart[p];}} if(!n||c>S.cash)return false; S.fd=0; S.cash-=c;S.d.orders+=c; const w=7*(EVENTS[S.ev].ship||1); for(const p in cart)for(let i=0;i<cart[p];i++)orders.push({p,n:1,t:w}); Snd.order(); UI.toast('Order in. The truck is on its way','good'); if(S.tut===4)S.tut=5; save(); return true; }
 function dropSpot(){ for(let l=0;l<4;l++)for(let r=0;r<2;r++)for(let i=0;i<5;i++){const x=-1.75+i*.62,z=6.05+r*.6,y=l*.345;if(outList().some(f=>over(fxRect(f),[x-.26,x+.26,z-.22,z+.22])))continue;if(!S.boxes.some(b=>Math.abs(b.x-x)<.42&&Math.abs(b.z-z)<.32&&Math.abs(b.y-y)<.2))return[x,y,z];} return [rnd(0,3),0,rnd(6,7.2)]; }
 function upTruck(dt){ if(!truck){ if(orders.length){orders.forEach(o=>o.t-=dt);if(orders.some(o=>o.t<=0))truck={x:40,z:12.1,st:0,t:0};} return; }
-  if(truck.st===0){const d=truck.x-.2;truck.x-=Math.min(11,1+d*1.3)*dt;truck.z=lerp(9.55,12.1,clamp((d-2)/9,0,1));if(d<.15){truck.st=1;truck.t=.7;Snd.brake();}} else if(truck.st===1){truck.t-=dt;if(truck.t<0){const o=orders.shift();if(o){const [x,y,z]=dropSpot();S.boxes.push({p:o.p,n:PR[o.p].box,exp:S.day+PR[o.p].life,x,y,z,r:rnd(-.06,.06),warm:0});Snd.thud();dirty=true;truck.t=.22;}else{truck.st=2;truck.v=0;UI.toast('Delivery is outside your door','good');save();}}} else {truck.v=Math.min(10,truck.v+dt*5);truck.x-=truck.v*dt;truck.z=lerp(9.55,12.1,clamp((-truck.x-1)/7,0,1));if(truck.x<-60)truck=null;} }
+  if(truck.st===0){const d=truck.x-.2;truck.x-=Math.min(11,1+d*1.3)*dt;truck.z=lerp(9.55,12.1,clamp((d-2)/9,0,1));if(d<.15){truck.st=1;truck.t=1;Snd.brake();}} else if(truck.st===1){truck.t-=dt;if(truck.t<0){const o=orders.shift();if(o){const [x,y,z]=dropSpot();S.boxes.push({p:o.p,n:PR[o.p].box,exp:S.day+PR[o.p].life,x,y,z,r:rnd(-.06,.06),warm:0});Snd.thud();dirty=true;truck.t=.22;truck.cl=0;}else if(!truck.cl){/* all out: shut the doors, then drive off */truck.cl=1;truck.t=1;UI.toast('Delivery is outside your door','good');save();}else{truck.st=2;truck.v=0;}}} else {truck.v=Math.min(10,truck.v+dt*5);truck.x-=truck.v*dt;truck.z=lerp(9.55,12.1,clamp((-truck.x-1)/7,0,1));if(truck.x<-60)truck=null;} }
 
 /* ---------- helpers on staff ---------- */
 /* the stocker lives in back.js */
 
 /* ---------- main step ---------- */
 const TRAF=h=>h<9?.65:h<11?.85:h<14?1.3:h<16?.85:h<19?1.45:.9;
-function step(dt){ {const z=inZone();if(z){zoneStep(z,dt);return;}} clock+=dt; upTruck(dt); stepTown(dt);
+function step(dt){ {const z=inZone();if(z){zoneStep(z,dt);return;}} clock+=dt; upTruck(dt); dvStep(dt); stepTown(dt);
   if(S.phase==='open'){ S.t+=dt*60/HOUR; const E=EVENTS[S.ev],h=S.t/60,story=Object.values(S.reg).reduce((a,b)=>a+(b>=6?1:0),0); const rate=(2.0+S.lv*.42)*(.45+S.rating/5*.75)*TRAF(h)*(E.mul||1)*(S.up.neon?1.15:1)*buzz()*spMul()*(happy()?1.9:1)*(planIs('fly')?1.1:1)*(1+story*.04)*(S.day===1?.8:1); const max=6+S.lv+(S.up.expand?4:0)+(S.up.loft?3:0)+(happy()?4:0); if(S.t<1185)spawnAcc+=rate*dt/HOUR*rnd(.7,1.3); if(spawnAcc>=1&&people.filter(c=>c.st!=='out').length<max){spawnAcc-=1;spawn();} spawnAcc=Math.min(spawnAcc,1.5);
     S.regs.forEach(r=>{if(!r.done&&S.t>=r.at){r.done=true;spawn(FOLK.find(q=>q.id===r.id));}});
     if(thiefAt&&S.t>thiefAt){thiefAt=0;thiefN++;mkPerson({thief:true,basket:false,v:1.4,look:{s:pickR(SKIN),h:0x1a1a1e,t:0x32383f,l:0x1f2430,st:'short',hood:true,k:1}});}
@@ -220,10 +221,10 @@ function drawDyn(dt){ const b=R.b.dyn.clear(),A=Atlas.r; T.at(0,0,0,0); {const z
   const cu=isUp(R.cam.x); for(const c of people){ if(isUp(c.x)!==cu||(playing&&Math.hypot(c.x-R.cam.x,c.z-R.cam.z)<.42))continue; T.at(c.x,0,c.z,c.yaw); drawPerson(b,c.look,{ph:c.ph,sp:c.sp,t:clock+c.v*9,wave:c.wv>clock,reach:c.reach,basket:c.basket&&c.cart.length>0&&!c.thief,sad:c.bad&&c.say,nod:c.st==='pick'?.12:0,far:Math.hypot(c.x-R.cam.x,c.z-R.cam.z)>13});
     if(c.bag){T.at(c.x,0,c.z,c.yaw);b.add('box',-.27,.62+Math.abs(Math.cos(c.ph))*.02,.04,.2,.3,.16,0xcfa670,{t:A.bag,f:0,b:.006});}
     if(c.reg&&c.st!=='out'){T.at(c.x,1.98+Math.sin(clock*3)*.025,c.z,clock*1.5);b.add('sph',-.022,.02,0,.055,.055,.035,0xe5402f,{e:.35});b.add('sph',.022,.02,0,.055,.055,.035,0xe5402f,{e:.35});T.rz(PI/4);b.add('box',-.002,-.002,0,.05,.05,.034,0xe5402f,{e:.35,b:.01});} }
-  for(const k in staff){const c=staff[k];if(isUp(c.x)!==cu)continue;if(k==='cashier'&&P.reg&&P.till===c.tl)continue;T.at(c.x,0,c.z,c.yaw);drawPerson(b,c.look,{ph:c.ph,sp:c.sp,t:clock,reach:c.reach,wave:c.wv>clock,carry:!!c.hold,sit:c.sk>.45,...(c.mop?{reach:.62}:{})});if(CREW.indexOf(k)>1&&!(c.br&&k==='cleaner'&&c.sk>.1)){T.at(c.x,0,c.z,c.yaw);crewExtras(b,c);}if(c.hold){if(k==='clerk2')drawTruck(b,c);else holds(c).forEach((h,i)=>{T.at(c.x,.92+i*.345,c.z,c.yaw).tr(0,0,.38);drawBox(b,h.p);});}}
+  if(staff.cashier&&!cu)for(let i=0;i<tillN();i++){if(MV.f&&MV.f.k==='till'&&MV.f.i===i)continue;const f=tillF(i),[x,z]=tw(f,4.51,2.4);T.at(x,0,z,tA(f));drawStool(b);}
+  for(const k in staff){const c=staff[k];if(isUp(c.x)!==cu)continue;if(k==='cashier'&&P.reg&&P.till===c.tl)continue;T.at(c.x,0,c.z,c.yaw);const rs=k==='cashier'&&!c.br?c.rs||0:0;if(rs)T.tr(0,rs>.5?.21:0,-.36*sm(rs));drawPerson(b,c.look,{ph:c.ph,sp:c.sp,t:clock,reach:c.reach,wave:c.wv>clock,carry:!!c.hold,sit:c.sk>.45||rs>.5,...(c.mop?{reach:.62}:{})});if(CREW.indexOf(k)>1&&!(c.br&&k==='cleaner'&&c.sk>.1)){T.at(c.x,0,c.z,c.yaw);crewExtras(b,c);}if(c.hold){if(k==='clerk2')drawTruck(b,c);else holds(c).forEach((h,i)=>{T.at(c.x,.92+i*.345,c.z,c.yaw).tr(0,0,.38);drawBox(b,h.p);});}}
   for(const n of tillIds())if(TL[n].co&&(n>1)===cu)for(const i of TL[n].co.items){ if(i.in<0||i.a>=1)continue; const tf=tillF(n); const e=1-Math.pow(1-i.in,3),k=i.a*i.a*(3-2*i.a),x=lerp(lerp(2.2,i.x,e),3,k),z=lerp(i.z,3.45,k),y=.96+Math.sin(e*PI)*.12+Math.sin(k*PI)*.28+k*.1; {const [wx,wz]=tw(tf,x,z);T.at(wx,y,wz,PI/2+tA(tf));}if(k>.8)T.sc(1-(k-.8)*3);drawProduct(b,i.p); }
-  if(truck){ T.at(truck.x,-.12,truck.z,PI); const w=0xfaf6ea,g=0x2f8f58; b.add('box',-.6,1.75,0,4.6,2.4,2.1,w,{b:.05,g:.4});b.add('box',-.6,.85,1.06,4.6,.3,.02,g);b.add('box',-.6,.85,-1.06,4.6,.3,.02,g);for(const s of[-1,1])b.add('box',-.6,1.9,s*1.065,3.4,1.2,.012,w,{t:A.truck,f:1,b:0});b.add('box',2.55,1.2,0,1.6,1.7,2,g,{b:.18,g:.7});b.add('box',2.95,1.62,0,.85,.62,2.02,0x24333a,{b:.06,g:1});b.add('box',.3,.5,0,6.2,.25,1.9,0x24282a);
-    for(const x of[-2,2.4])for(const z of[-.95,.95]){T.push().tr(x,.43,z).rx(PI/2);b.add('cyl',0,0,0,.86,.28,.86,0x1b1b1d,{g:.3});b.add('cyl',0,0,0,.42,.3,.42,0xb9bfc0,{g:.9});T.pop();}for(const z of[-.7,.7])b.add('sph',3.35,.85,z,.1,.2,.25,0xfff3c8,{e:.8}); }
+  if(truck){ T.at(truck.x,-.12,truck.z,PI);truck.op=clamp((truck.op||0)+(truck.st===1&&!truck.cl?dt*1.5:-dt*1.5),0,1);drawSupply(b,-truck.x/.43,R.env.night>.35,sm(truck.op),orders.length); }
   T.at(0,0,0,0); drawRain(b,dt); skyShow(b,dt); nyDraw(b); drawOut(b); if(MV.on&&MV.f){const f={...MV.f,x:MV.x,z:MV.z,r:MV.r,F:FX[MV.f.k]||decF(MV.f.k,MV.f.i)};T.at(f.x,.01,f.z,f.r);b.add('box',0,0,0,f.F.w+.1,.02,f.F.d+.1,MV.ok?0x4ad06a:0xe23b3b,{e:.6,b:0});T.at(f.x,0,f.z+0,f.r);b.add('trap',0,.014,f.F.d/2+.3,.4,.02,.3,MV.ok?0x4ad06a:0xe23b3b,{e:.6});drawFixture(b,b,f,false);f.F.s.forEach((_,j)=>drawSlot(b,f,j));T.at(0,0,0,0);}
   drawSnow(b,dt);
   myMop(b,dt); fiveDraw(b,dt); const h=R.b.held.clear(); drawBagHeld(h,dt); if(P.hold&&!P.reg){ const c=R.cam,f=R.fwd(c.yaw,c.pitch); const po=1-clamp((VW/VH-.6)/.7,0,1),dst=lerp(.8,1.12,po); T.at(c.x,c.y,c.z,c.yaw).rx(-c.pitch).tr(0,lerp(-.5,-.74,po),dst).rx(.12); T.tr(0,Math.sin(P.bob*2)*.008-(P.place||0)*.03,(P.place||0)*.05); T.push().ry(PI);drawBox(h,P.hold.p);T.pop(); const n=Math.min(6,P.hold.n);T.push();const w=PR[P.hold.p].d;for(let i=0;i<Math.min(3,n);i++){T.push().tr((i-1)*Math.min(.16,w[0]*1.1),.345-w[1]*.45,0).ry(PI);drawProduct(h,P.hold.p);T.pop();}T.pop(); }

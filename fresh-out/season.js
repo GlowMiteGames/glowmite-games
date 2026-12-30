@@ -96,15 +96,27 @@ const DP={
 };
 const deco=(b,k,x,z,s,r)=>{T.at(x,0,z,r||0).sc(s||1);DP[k](b,SE().c);T.at(0,0,0,0);};
 const DSPOT=[[2.7,5.55],[4.3,5.55],[-12.9,7.75],[-20,20.45],[10.4,23.4],[-6.2,24.2],[-3.9,28.6],[3.9,35.4],[-24.6,20.5],[14.2,7.7]];
-function seasonTown(b){ nyTown(b); const s=SE(),c=s.c,L=(x,y,z,i,k)=>b.add('lsp',x,y,z,k||.075,k||.075,k||.075,c[i%3]===0x20242a?0xffd21f:c[i%3],{e:.45,mode:11,g:.8});
+/* something hung on a real cord. a, c: the two ends. sag: how far the middle hangs down. kind: 'lights' (bulbs in sockets),
+   'flags' (cloth pennants) or 'pine' (evergreen garland with baubles) */
+function strand(b,a,c,sag,n,kind,cols,k=1){ const yaw=Math.atan2(c[0]-a[0],c[2]-a[2]),at=t=>[lerp(a[0],c[0],t),lerp(a[1],c[1],t)-4*sag*t*(1-t),lerp(a[2],c[2],t)],w=k*.013; T.push();
+  const m=Math.max(1,sag>.02?Math.min(n,12):1),pine=kind==='pine',cl=i=>cols[i%cols.length]===0x20242a?0xffd21f:cols[i%cols.length]; for(let i=0;i<m;i++)twig(b,at(i/m),at((i+1)/m),pine?w*1.6:w,pine?0x2a4a30:0x2b2a2c,{g:0});
+  for(let i=0;i<n;i++){ const p=at((i+.5)/n),q=k*(1+((i*7)%3-1)*.04);
+    if(kind==='flags'){ const f=at((i+.05)/n),e=at((i+.95)/n),l=Math.hypot(e[0]-f[0],e[1]-f[1],e[2]-f[2]);T.push().tr(p[0],p[1]-.17*q,p[2]).ry(yaw).rx(PI-Math.atan2(e[1]-f[1],Math.hypot(e[0]-f[0],e[2]-f[2]))).rz(((i*5)%3-1)*.12);b.add('pri',0,0,0,.014,.33*q,l,cl(i),{g:.05});b.add('box',0,-.15*q,0,.02,.035*q,l,0xfffaf0,{b:.004});T.pop(); }
+    else { if(pine){T.push().tr(...p).ry(i*2.1).rx(i);b.add('puff',0,0,0,.4*k,.34*k,.4*k,[0x2f6b40,0x3a7a4a][i%2],{g:0,mode:21});T.pop();if(i%4!==1)continue;}
+      const y=p[1]-(pine?.1:.035)*k; b.add('cyl',p[0],y,p[2],.034*k,.05*k,.034*k,pine?0xd9b45a:0x2b2a2c,{g:.5}); b.add('lsp',p[0],y-.066*k,p[2],(pine?.1:.074)*k,(pine?.1:.1)*k,(pine?.1:.074)*k,cl(i),pine?{g:.9,e:.05}:{e:.5,mode:11,g:.8}); } } T.pop(); }
+/* a tied ribbon bow, facing local +z */
+function bow(b,x,y,z,r,k,col){ T.push().tr(x,y,z).ry(r).sc(k);for(const s of[-1,1]){T.push().tr(s*.09,.025,0).rz(s*.3);b.add('sph',0,0,0,.19,.12,.07,col,{g:.3});b.add('sph',s*.01,0,.012,.11,.05,.05,dim(col,.6),{g:.1});T.pop();T.push().tr(s*.05,-.13,0).rz(s*.22);b.add('box',0,0,0,.065,.26,.014,col,{g:.3,b:.004});T.pop();}b.add('sph',0,.015,.015,.075,.08,.075,col,{g:.4});T.pop(); }
+function seasonTown(b){ nyTown(b); const s=SE(),c=s.c;
   if(!nyDay())deco(b,s.big,0,20.45,2.0,PI);DSPOT.forEach(([x,z],i)=>(i<2&&frontTaken(x,z))||deco(b,i%3===2&&s.big!=='xmas'&&s.big!=='lanterns'&&s.big!=='sun'?s.big:s.small,x,z,.95+(i%2)*.15,z<9?0:PI));
-  const x1=roomX1();for(let x=X0+.15,i=0;x<x1;x+=.32,i++)L(x,2.06+Math.sin(i*1.05)*.03,6.33,i);
-  const Q=[[-5.500,28],[5.5,28],[5.5,36.5],[-5.5,36.5]];for(let k=0;k<4;k++){const a=Q[k],q=Q[(k+1)%4];for(let i=1;i<20;i++){const t=i/20;L(a[0]+(q[0]-a[0])*t,3.4-Math.sin(t*PI)*.7,a[1]+(q[1]-a[1])*t,i,.1);}}
-  for(const g of CROSS)for(let i=0;i<=10;i++)L(g-1.75+i*.35,3.55+Math.sin(i/10*PI)*.18,22.4,i,.1);
-  LAMPS.forEach(([x,z],i)=>{b.add('box',x+.3,2.75,z,.44,.9,.02,c[i%2],{b:.004});b.add('box',x+.3,2.6,z,.3,.26,.03,c[2]);b.add('box',x+.28,3.22,z,.56,.03,.03,0x24302c);b.add('lsp',x,2.2,z,.24,.24,.24,c[(i+1)%2]);}); }
-function seasonShop(st,rm){ const s=SE(),c=s.c,x1=roomX1(),A=Atlas.r;
-  for(const z of[1,4])for(let x=X0+.2,i=0;x<x1;x+=.36,i++){const y=2.93-Math.abs(Math.sin((x+.4)*1.35))*.16;rm.add('lsp',x,y,z,.13,.13,.13,s.cold&&s.snow?0x2f7a45:c[1]);if(i%2)rm.add('lsp',x,y-.09,z+.03,.1,.1,.1,c[i%4===1?0:2],{e:.25,g:.8});}
-  tills().forEach((f,n)=>{if(!(MV.f&&MV.f.k==='till'&&MV.f.i===n))for(let i=0;i<9;i++){const [x,z]=tw(f,2.52,1.3+i*.28);st.add('lsp',x,.8-Math.sin(i/8*PI)*.13,z,.09,.09,.09,c[i%2],{g:.5});}});
+  /* over the shop front, across the park between the lamps, and along the park signs */
+  const x1=roomX1(),n=Math.max(2,Math.round((x1-X0)/2));for(let i=0;i<n;i++)strand(b,[lerp(X0+.05,x1-.05,i/n),2.13,6.33],[lerp(X0+.05,x1-.05,(i+1)/n),2.13,6.33],.07,6,'lights',c,1.05);
+  const Q=[[-5.500,28],[5.5,28],[5.5,36.5],[-5.5,36.5]];for(let k=0;k<4;k++){const a=Q[k],q=Q[(k+1)%4],d=[Math.sign(q[0]-a[0])*.27,Math.sign(q[1]-a[1])*.27];strand(b,[a[0]+(k%2?0:d[0]),3.1,a[1]],[q[0]-(k%2?0:d[0]),3.1,q[1]],.42,k%2?18:24,k%2?'lights':'flags',c,k%2?1.5:1.15);}
+  for(const g of CROSS)strand(b,[g-1.8,3.42,22.3],[g+1.8,3.42,22.3],-.12,12,'lights',c,1.15);
+  LAMPS.forEach(([x,z],i)=>{T.at(0,0,0,0);{const k=[c[i%2],c[(i+1)%2],c[2]].find(v=>dark(v))||0x1f6b45;for(const f of[0,PI]){T.push().tr(x+.33,2.77,z).ry(f);b.add('box',0,0,.006,.44,.88,.01,k,{t:Atlas.r.bann,f:2,b:0});T.pop();}T.push().tr(x+.33,2.33,z).rx(PI);b.add('pri',0,.03,0,.44,.1,.014,k);T.pop();}for(const y of[3.22])b.add('box',x+.3,y,z,.56,.03,.03,0x24302c);bow(b,x,2.12,z+(z<9||z>30?.075:-.075),z<9||z>30?0:PI,.95,cb(c,i));}); T.at(0,0,0,0); }
+const cb=(c,i)=>c[(i+1)%2]===0xffffff?c[0]:c[(i+1)%2];
+function seasonShop(st,rm){ const s=SE(),c=s.c,x1=roomX1(),n=Math.max(2,Math.round((x1-X0)/2.4));
+  for(const z of[1,4])for(let i=0;i<n;i++){const a=[lerp(X0+.1,x1-.1,i/n),2.95,z],q=[lerp(X0+.1,x1-.1,(i+1)/n),2.95,z];s.cold&&s.snow?strand(rm,a,q,.15,14,'pine',[c[0],c[2],c[1]],.9):strand(rm,a,q,.13,8,'flags',c,.72);}
+  T.at(0,0,0,0);tills().forEach((f,k)=>{if(!(MV.f&&MV.f.k==='till'&&MV.f.i===k)){const [xa,za]=tw(f,2.52,1.25),[xb,zb]=tw(f,2.52,3.6),[xm,zm]=[(xa+xb)/2,(za+zb)/2];strand(st,[xa,.82,za],[xm,.82,zm],.1,5,'lights',c,.62);strand(st,[xm,.82,zm],[xb,.82,zb],.1,5,'lights',c,.62);}});T.at(0,0,0,0);
   decoList().forEach(f=>{if(!(MV.f&&MV.f.k===f.k&&MV.f.i===f.i))drawDeco(st,f,rm);}); T.at(0,0,0,0); }
 /* party hats: cone, ribbon and trim colours, and how high the hat sits on each hair style */
 const PARTYC=[[0x3b5bd9,0xffcf4a,0xffcf4a],[0xffcf4a,0xd6382c,0xfff6e3],[0xd6382c,0xfff6e3,0xffcf4a],[0x7a4bc4,0xffcf4a,0xfff6e3],[0x1f8a7a,0xfff6e3,0xffcf4a]], PARTYY={bald:.090,afro:.150,curly:.132,long:.114,wavy:.114,braids:.114,bob:.114,fade:.118,side:.112};

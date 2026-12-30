@@ -7,8 +7,10 @@ function drawTill(b,f){ const A=Atlas.r,a=tA(f),num=TNUM[f.i||0],first=num===2?0
   T.push().tr(3.32,1.17,3.0).ry(PI/2-.25);box(0,0,0,.36,.25,.03,0x1a1f20,{g:.7,b:.012});box(0,0,.017,.32,.21,.002,0xffffff,{t:A.screen,f:2,b:0,e:.18});T.pop();
   T.push().tr(2.63,.97,2.95).ry(-PI/2).rx(-.5);box(0,.03,0,.09,.04,.15,0x2a2f31,{g:.6});box(0,.052,-.02,.07,.004,.05,0x9fe0b8,{e:.3,b:0});T.pop();T.push().tr(3.0,.94,3.45).ry(PI/2);box(0,.17,0,.3,.34,.2,0xcfa670,{t:A.bag,f:0,b:.006});T.pop();
   if(tillN()>1||num>2){T.push().tr(3.34,1.5,1.2).ry(-PI/2);b.add('cyl',0,-.28,0,.03,.62,.03,0x8d989a,{g:.7});box(0,.12,0,.3,.3,.06,first?0xf0b51e:0xd6382c,{b:.03});box(0,.12,.032,.2,.24,.002,0xffffff,{t:A['c'+num],f:0,b:0});T.pop();}
-  if(num===1&&!(S.pos&&S.pos.till_0)&&!MV.f){box(4.72,.4,3.4,.4,.8,.6,0x9b6b3d,{mode:2});b.add('cyl',4.72,.9,3.4,.16,.2,.16,0xd6d6d0,{g:.7});}
   T.at(0,0,0,0); }
+
+/* the cashier's stool behind each till */
+function drawStool(b){ b.add('cyl',0,.6,0,.34,.07,.34,0xc93a2c,{g:.4});b.add('cyl',0,.555,0,.3,.03,.3,0x8d989a,{g:.8});for(let i=0;i<4;i++){T.push().ry(PI/4+i*PI/2).tr(.13,.28,0).rz(.1);b.add('box',0,0,0,.035,.56,.035,0x6b4a2c,{b:.008});T.pop();}b.add('cyl',0,.24,0,.33,.025,.33,0x8d989a,{g:.7}); }
 
 /* ---------- decorations the player can move: pots, pictures, bins, the gift table and the season's piece ---------- */
 const DEC={plant:{n:'Flower pot',w:.46,d:.46,h:1.05,s:[]},pic:{n:'Picture',w:.78,d:.06,h:2.5,s:[]},bin:{n:'Bin',w:.56,d:.5,h:.95,s:[]},table:{n:'Gift basket table',w:TW,d:TD,h:1.3,s:[]},dec:{n:'Event decoration',w:.5,d:.5,h:.8,s:[]}};

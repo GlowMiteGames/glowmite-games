@@ -39,7 +39,7 @@ function nyDraw(b){ if(!playing||R.cam.z<4.8||(!nyOn()&&!nyEve()))return; const 
   NYAT.forEach(([a,e],n)=>{const t=ny.t-a;if(t<0||ny.t>e+1.6)return;const go=1-Math.pow(1-Math.min(1,t/1.1),3),out=Math.max(0,(ny.t-e)/1.6),col=n?[0xc6ff3d,0xffffff]:[0xffcf4a,0xff6f91];for(const [x,y,l,r,u]of nyDots()[n]){const tw=.86+.14*Math.sin(t*7+r*40),g=out?Math.max(0,1-out*(1+r*.6)):1;if(g<=0)continue;const z=u*1.02*s*tw*g*(.4+.6*go);b.add('lsp',-x*s*go*(1+out*.15*r),Y+(y*go)*s-out*out*(2+r*4),Z-.5,z,z,z,r>.86?0xffffff:col[l],{e:1.9*g});}}); }
 /* the park on January 1: the year in gold on the hedge, confetti on the ground, more balloons */
 function nyTown(b){ if(!nyDay())return; T.at(0,0,0,0); const y=String(today().getFullYear()),o={e:.35,g:.8,b:.02}; segs(b,y,0,1.75,22.56,.92,-1,0xffc72e,o,.2);segs(b,y,0,1.75,22.88,.92,1,0xffc72e,o,.2);b.add('box',0,2.67,22.72,6.5,2.3,.24,0x1c2a5c,{b:.05,g:.2});b.add('box',0,2.67,22.72,6.75,2.55,.14,0xf6f1e2,{b:.04});for(const x of[-2.6,2.6])b.add('box',x,.8,22.72,.16,1.6,.16,0x33413a);
-  for(let i=0;i<26;i++)b.add('lsp',-3.1+i*.248,1.6,22.6,.09,.09,.09,[0xffffff,0xff6f91,0x6fc3ff][i%3],{e:.9});
+  strand(b,[-3.3,1.56,22.56],[3.3,1.56,22.56],0,24,'lights',[0xffffff,0xff6f91,0x6fc3ff],1.1);
   for(let i=0;i<170;i++){const a=i*2.4,r=2.9+Math.sqrt(i)*.62;T.at(Math.cos(a)*r,.022,32+Math.sin(a)*r*.9,a*3);b.add('box',0,0,0,.13,.008,.07,[0xffcf4a,0xe5436b,0x3b5bd9,0x5aa336,0xffffff][i%5],{b:0,g:.2});}
   T.at(0,0,0,0); for(const [x,z]of[[-8.5,23.6],[8.5,23.6],[-4.2,27.4],[4.3,36.2]])deco(b,'balloons',x,z,1.15,0); }
 /* the town map marks the park while something is on there */

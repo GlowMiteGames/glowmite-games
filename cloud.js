@@ -80,7 +80,7 @@
     for (const x of Object.values(s.sl || {})) { add(x.p, (x.e || []).length); if (x.p) shelf[x.p] = (shelf[x.p] || 0) + (x.e || []).length; }
     return { all: n, shelf };
   }
-  const plain = (g, s) => { const o = Object.assign({}, s); for (const k of IDLE[g]) delete o[k]; if (g === 'fresh-out') { o.stock = stock(s); if (o.tr) { o.tr = Object.assign({}, o.tr); delete o.tr.visits; } if (o.off) o.off = { own: o.off.own }; } return o; };
+  const plain = (g, s) => { const o = Object.assign({}, s); for (const k of IDLE[g]) delete o[k]; if (g === 'fresh-out') { o.stock = stock(s); if (o.tr) { o.tr = Object.assign({}, o.tr); delete o.tr.visits; } if (o.off) o.off = { own: o.off.own }; if (o.dv) { const t = o.dv.t || {}; o.dv = Object.fromEntries(Object.keys(t).map(k => [k, t[k] && t[k].o ? t[k].o.pay || 0 : 1])); } } return o; };
   COVERS['bug-basher'] = (a, b) => (!b.rs || JSON.stringify(a.rs) === JSON.stringify(b.rs)) && holds(plain('bug-basher', a), plain('bug-basher', b), ['rs']);
   COVERS['fresh-out'] = (a, b) => {
     const x = plain('fresh-out', a), y = plain('fresh-out', b), same = k => JSON.stringify(x[k]) === JSON.stringify(y[k]);

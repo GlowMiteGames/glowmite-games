@@ -79,7 +79,7 @@ h1,h2,h3,.num{font-family:"Lilita One","Baloo 2",Poppins,sans-serif;font-weight:
     <button class="ib" id="bMenu" aria-label="Pause menu"><svg viewBox="0 0 24 24" fill="#20281f"><rect x="6" y="5" width="4" height="14" rx="1.500"/><rect x="14" y="5" width="4" height="14" rx="1.500"/></svg></button>
   </div>
   <button id="obj" hidden><span></span></button>
-  <div id="bbh" hidden><span></span><span></span></div><i id="bbx"></i><button id="hlp" hidden></button>
+  <div id="bbh" hidden><span></span><span></span></div><i id="bbx"></i><button id="hlp" hidden></button><button id="dvb" hidden></button>
   <div id="plist" hidden></div>
   <div id="dot"></div><div id="hint" hidden></div>
   <svg id="ring" viewBox="0 0 64 64" hidden><circle cx="32" cy="32" r="27" fill="none" stroke="#0006" stroke-width="7"/><circle id="ringp" cx="32" cy="32" r="27" fill="none" stroke="#ffcf4a" stroke-width="7" stroke-dasharray="170" stroke-dashoffset="170"/></svg>
@@ -346,6 +346,13 @@ button:focus-visible{outline-color:#1b6fc4}
 @media(max-height:460px){.bkw{padding:calc(var(--u)*7);gap:calc(var(--u)*6)}.bkw .ib{width:calc(var(--u)*38);height:calc(var(--u)*38)}.bkw header b{font-size:calc(var(--u)*18)}.bkw footer .btn{min-height:calc(var(--u)*38);font-size:calc(var(--u)*16)}.bkp{padding:calc(var(--u)*9) calc(var(--u)*14)}.two .bkp{min-height:0}.bkp h3{font-size:calc(var(--u)*19);margin-bottom:calc(var(--u)*5)}.bkp p{font-size:calc(var(--u)*14);line-height:1.38;margin-bottom:calc(var(--u)*6)}.bkp img{max-height:calc(var(--u)*112);margin-bottom:calc(var(--u)*6)}.bkp ul{gap:calc(var(--u)*5);margin-bottom:calc(var(--u)*5)}.bkp li{font-size:calc(var(--u)*13.5);line-height:1.3}.bkp li b{font-size:calc(var(--u)*14.5)}.bkp li.n b{font-size:calc(var(--u)*12.5)}.grb{display:flex;gap:calc(var(--u)*10)}.gri{width:calc(var(--u)*176);flex:none;gap:calc(var(--u)*3);margin-bottom:calc(var(--u)*5)}.gri button{font-size:calc(var(--u)*15)}.grw{flex-direction:column;flex-wrap:wrap;align-content:flex-start;margin:0;max-height:calc(var(--u)*178)}.grw span{font-size:calc(var(--u)*12);padding:calc(var(--u)*1) calc(var(--u)*7)}}
 a.btn{text-decoration:none;display:grid;place-content:center}@media(max-height:460px){.bbe img{display:none!important}}
 @media(max-height:460px){.bbe{padding-block:calc(var(--u)*10)}.bbe .btn{min-height:calc(var(--u)*42);margin-top:calc(var(--u)*6)}}
+#dvb{position:absolute;right:calc(calc(var(--u)*14) + var(--sr));top:calc(calc(var(--u)*68) + var(--st));background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*7);padding:calc(var(--u)*6) calc(var(--u)*12);text-align:center;line-height:1.15;min-height:calc(var(--u)*44);min-width:calc(var(--u)*44)}#dvb[hidden]{display:none}#dvb b{display:block;font-size:calc(var(--u)*15)}#dvb small{display:block;font-size:calc(var(--u)*13);font-weight:600;color:var(--sub)}#dvb.big{background:var(--gold);animation:hlin .35s ease-out}#dvb.big small{color:#5a4400}.zbb #dvb{visibility:hidden}@media(prefers-reduced-motion:reduce){#dvb.big{animation:none}}
+.hasv{flex-wrap:wrap}.vrn{flex:1 0 100%;order:-1;font-size:calc(var(--u)*16);min-height:calc(var(--u)*42)}.vrn small{font-size:calc(var(--u)*13);font-weight:600;opacity:.8}
+.dvo{border:calc(var(--u)*1.5) solid #2b172088;border-radius:calc(var(--u)*4) calc(var(--u)*8) calc(var(--u)*5) calc(var(--u)*7);background:var(--paper);padding:calc(var(--u)*9) calc(var(--u)*12);margin-bottom:calc(var(--u)*8)}.dvo header{display:flex;gap:calc(var(--u)*10);align-items:baseline}.dvo header b{flex:1;font-size:calc(var(--u)*17)}.dvo header span{font-weight:800;color:var(--green);font-size:calc(var(--u)*18)}.dvo em{font:700 calc(var(--u)*13) Figtree,sans-serif;color:#8a2a1c}.dvo.pty{background:#fff0b8;border:calc(var(--u)*2.5) solid var(--ink)}.dvi{display:flex;gap:calc(var(--u)*7);align-items:center;margin-top:calc(var(--u)*6)}.dvi span{text-align:center;font-size:calc(var(--u)*13);line-height:1.1}.dvi span.no{color:var(--red)}.dvi span.no img{opacity:.45}.dvi img{display:block;width:calc(var(--u)*44);height:calc(var(--u)*44);border:calc(var(--u)*1.5) solid var(--ink);border-radius:calc(var(--u)*4) calc(var(--u)*7) calc(var(--u)*5) calc(var(--u)*6)}.dvi .btn{margin:0 0 0 auto;min-height:calc(var(--u)*44);padding:0 calc(var(--u)*14);font-size:calc(var(--u)*16)}.dvo>small{display:block;margin-top:calc(var(--u)*5);font-size:calc(var(--u)*14);font-weight:600;color:var(--sub)}.dvo>small.bad{color:var(--red)}
+.dvv img{width:calc(var(--u)*76)!important;height:calc(var(--u)*46)!important;object-fit:cover}.dvv .st{flex:none}.dvn p{margin:0;font-size:calc(var(--u)*15.5);color:var(--ink)}
+.vrn:not(:disabled){display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*4) calc(var(--u)*10);flex-wrap:wrap;line-height:1.15}.vrn small{font-family:Figtree,sans-serif;font-size:calc(var(--u)*13.5)}.dvv .st{font-style:normal;font-weight:700;font-size:calc(var(--u)*14);color:var(--green)}.dvv .st.c{color:var(--sub)}.stmv+p{margin-top:calc(var(--u)*12)}
+.mn.pz{width:min(calc(var(--u)*380),100%);padding:calc(var(--u)*22)}.pz header{display:flex;align-items:baseline;justify-content:space-between}.pz header p{margin:0}.pz .pzt{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*10);margin-top:calc(var(--u)*16)}.pt{display:flex;align-items:center;gap:calc(var(--u)*10);min-height:calc(var(--u)*58);padding:0 calc(var(--u)*14);text-align:left;border-radius:calc(var(--u)*9);background:#f3e6c2;color:var(--ink)}.pt:active{background:var(--gold)}.pt svg{width:calc(var(--u)*23);height:calc(var(--u)*23);flex:none;color:var(--green)}.pt b{font:700 calc(var(--u)*16)/1.15 Figtree,sans-serif}.pt:last-child:nth-child(odd){grid-column:1/-1;justify-content:center}.pzq{display:block;margin:calc(var(--u)*12) auto calc(var(--u)*-8);min-height:calc(var(--u)*44);padding:0 calc(var(--u)*18);background:none;color:var(--red);font:700 calc(var(--u)*16) Figtree,sans-serif}
+@media(max-height:460px){.mn.pz{width:min(calc(var(--u)*560),100%);padding:calc(var(--u)*16)}.pz .pzt{margin-top:calc(var(--u)*14)}.pt{min-height:calc(var(--u)*52)}.pzq{margin:calc(var(--u)*8) auto calc(var(--u)*-6)}}
 </style>
 <div id="title" hidden><canvas id="pip" width="236" height="236" aria-hidden="true"></canvas><h1><span>Fresh Out: </span>Grocery Store Simulator</h1><nav></nav><p>A GlowMite game</p></div>
 <div id="ov" class="ov" hidden></div>
@@ -356,6 +363,9 @@ a.btn{text-decoration:none;display:grid;place-content:center}@media(max-height:4
 <script src="world.js"></script>
 <script src="season.js"></script>
 <script src="meta.js"></script>
+<script src="nature.js"></script>
+<script src="facade.js"></script>
+<script src="street.js"></script>
 <script src="town.js"></script>
 <script src="back.js"></script>
 <script src="special.js"></script>
@@ -366,6 +376,8 @@ a.btn{text-decoration:none;display:grid;place-content:center}@media(max-height:4
 <script src="office.js"></script>
 <script src="events.js"></script>
 <script src="newyear.js"></script>
+<script src="cars.js"></script>
+<script src="van.js"></script>
 <script src="game.js"></script>
 <script src="phone.js"></script>
 <script src="photo.js"></script>

@@ -1,0 +1,67 @@
+/* Fresh Out - trees, hedges and snow. Broadleaf trees grow from a branching trunk and carry real leaves, or snow on bare
+   branches in winter. Evergreens stay green all year */
+'use strict';
+const BARK=0x6b5544, SNOW=0xf1f5f8;
+/* a tapered branch from a to c. r is how thick it is at the start */
+function twig(b,a,c,r,col,o){ const dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],l=Math.hypot(dx,dy,dz);T.push().tr((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2).ry(Math.atan2(dx,dz)).rx(Math.acos(clamp(dy/l,-1,1)));b.add('twig',0,0,0,r*2,l*1.04,r*2,col,o);T.pop(); }
+function tree(b,x,z,s,sn){ const n=x*7.3+z*3.1,k=(s||1)*1.08;let q=0;const r=()=>{const v=Math.sin(n+(++q)*12.9898)*43758.5453;return v-Math.floor(v);}; T.at(0,0,0,0);
+  const bare=sn||SE().tc===BARE,C=SE().tc&&!bare?SE().tc:[[0x4b7f3c,0x5c9446,0x3f7036,0x6aa04d],[0x55853a,0x6f9a44,0x47732f,0x82ab52],[0x3d7343,0x4c8850,0x356439,0x5b965c]][Math.floor(r()*3)],bk={mode:23,g:0,b:0},wh={mode:22,g:0,b:0},wood=dim(BARK,.85+r()*.3),ends=[];
+  if(z>22){if(!sn){b.add('cyl',x,.012,z,1.7,.05,1.7,0x5a4332,{mode:13,g:0});b.add('rim',x,.02,z,1.78,.09,1.78,0xa79f90,{mode:5,g:0});}else b.add('lsp',x,-.02,z,1.7,.2,1.7,SNOW,{g:0,mode:22});}else{b.add('box',x,.01,z,1.1,.05,1.1,sn?0xdfe6ea:0x3a3f42,{b:.01,g:.3});if(!sn)for(const q of[.3,.42,.5])b.add('rim',x,.036,z,q*2,.012,q*2,0x23282b,{g:0});}for(let i=0;i<4;i++)twig(b,[x+Math.cos(i*1.57+.6)*.3,.02,z+Math.sin(i*1.57+.6)*.3],[x,.42,z],.1,wood,bk);
+  const grow=(p,az,tilt,len,rad,lv)=>{ /* each branch bends up a little half way, like it reaches for the light */
+    const dir=(a,t)=>[Math.sin(t)*Math.cos(a),Math.cos(t),Math.sin(t)*Math.sin(a)],d=dir(az,tilt),m=p.map((v,i)=>v+d[i]*len*.52),d2=dir(az+(r()-.5)*.5,tilt*(.62+r()*.25)),e=m.map((v,i)=>v+d2[i]*len*.5);
+    if(lv<3)twig(b,p,m,rad,wood,bk);twig(b,lv<3?m:p,e,rad*(lv<3?.76:.9),wood,bk);
+    if(sn&&lv>0&&lv<3){const u=rad*.62;twig(b,[p[0],p[1]+u,p[2]],[m[0],m[1]+u,m[2]],rad*.84,SNOW,wh);twig(b,[m[0],m[1]+u*.8,m[2]],[e[0],e[1]+u*.6,e[2]],rad*.62,SNOW,wh);}
+    if(lv===2||(!bare&&lv===1))ends.push(e);if(lv>=(bare&&R.q?3:2))return; const c=lv===0?6:lv===1?4:3;
+    for(let i=0;i<c;i++){const f=lv===0?.62+.38*(i/(c-1)):.42+.58*(i/(c-1)),at=f<.52?p.map((v,j)=>lerp(v,m[j],f/.52)):m.map((v,j)=>lerp(v,e[j],(f-.52)/.48)); if(lv===0)grow(at,i*2.4+r()*.7,lerp(1.05,.3,i/(c-1))+r()*.12,k*(1.5-.45*Math.abs(i/(c-1)-.35)),rad*.5,1);
+      else grow(at,az+(i-(c-1)/2)*(lv===1?.85:.7)+(r()-.5)*.6,clamp(tilt+(r()-.5)*.8,.1,1.25),len*(lv===1?.62:.5)*(.8+r()*.4),rad*.5,lv+1);} };
+  grow([x,.05,z],r()*6,.05,2.5*k,.15*k,0);
+  if(!bare){ /* soft clumps of real leaves on every branch end, darker low down and inside */
+    const mix=SE().tc?Math.floor(r()*C.length):0,cc=i=>SE().tc?C[(mix+(i%5===4?1:0))%C.length]:C[i%C.length],E=ends.filter((_,i)=>R.q>1||i%(R.q?4:2)!==1),lo=2.2*k,hi=5.2*k,kind=Math.floor(r()*2)&&!SE().tc?25:21;
+    E.forEach((e,i)=>{const d=(R.q>1?1.5:R.q?1.62:1.8)*k*(.85+r()*.3);T.push().tr(e[0],e[1],e[2]).ry(r()*6).rx(r()*.9);b.add('puff',0,0,0,d,d*.82,d,dim(cc(i),lerp(.74,1.14,clamp((e[1]-lo)/(hi-lo),0,1))),{g:0,mode:kind});T.pop();});
+    b.add('puff',x,3.25*k,z,2.1*k,1.7*k,2.1*k,dim(cc(0),.6),{g:0,mode:kind});
+    if(SE().tc)for(let i=0;i<(R.q>1?7:4);i++){const a=i*2.4,q=.5+i*.24;T.push().tr(x+Math.cos(a)*q,.012+i*.0015,z+Math.sin(a)*q).ry(a);b.add('litter',0,0,0,1.3,1,1.3,cc(i),{g:0,mode:21});T.pop();} } T.at(0,0,0,0); }
+/* an evergreen: rings of drooping, needled boughs. In winter each bough carries snow */
+function fir(b,x,z,s,sn){ const n=x*3.7+z*5.3,G=[0x3a6b49,0x427552,0x33633f][Math.abs(Math.round(n))%3],k=s||1,H=5.3*k,N=R.q>1?18:R.q?13:9,m=sn?25:21; T.at(0,0,0,0);b.add('twig',x,.75*k,z,.32*k,1.6*k,.32*k,dim(BARK,.8),{mode:23,g:0,b:0});b.add('cone',x,H*.52,z,.62*k,H*.86,.62*k,dim(G,.55),{g:0,mode:24});
+  for(let i=0;i<N;i++){const f=i/(N-1),w=lerp(3.0,.5,Math.pow(f,.88))*k*(.94+((i*5)%3)*.05),y=lerp(.8,H-.2*k,f),h=lerp(1.0,.75,f)*k;T.push().tr(x,y,z).ry(i*2.4+n);b.add('bough',0,0,0,w,h,w,dim(G,lerp(.72,1.12,f)+((i*7)%3)*.05),{g:0,mode:m});T.pop();}
+  T.push().tr(x,H+.1*k,z);b.add('cone',0,0,0,.09*k,.42*k,.09*k,sn?SNOW:G,{g:0,mode:sn?22:24});T.pop();if(sn)b.add('lsp',x,-.02,z,2.3*k,.22,2.3*k,SNOW,{g:0,mode:22});else b.add('cyl',x,.012,z,1.9*k,.03,1.9*k,0x6b4f38,{mode:13,g:0}); }
+/* a clipped hedge along x, leaves all over, and a cap of snow in winter */
+function hedge(b,x0,x1,z,sn){ const L=x1-x0,c=(x0+x1)/2,C=[0x4d7d3e,0x578846,0x457238];b.add('box',c,.42,z,L-.16,.72,.44,0x24401f,{b:.06,g:0,mode:24});const n=Math.round(L/.62);for(let i=0;i<n;i++){T.push().tr(x0+(i+.5)*L/n,.46,z).ry(i%2?PI:0);b.add('leafbox',0,0,0,L/n*1.06,.86,.6,C[(i*2)%3],{g:0,mode:21});T.pop();}
+  if(sn){b.add('box',c,.93,z,L+.02,.14,.66,SNOW,{b:.065,g:0,mode:22});for(let i=0;i<n;i+=2)b.add('lsp',clamp(x0+(i+.5)*L/n,x0+.62,x1-.62),.98+((i*5)%3)*.012,z+((i*3)%3-1)*.07,1.2,.2,.58,SNOW,{g:0,mode:22});for(let i=0;i<n/2;i++)b.add('lsp',clamp(x0+(i+.5)*L/n*2,x0+.72,x1-.72),.02,z-.42+((i*7)%2)*.84,1.4,.26,.5,SNOW,{g:0,mode:22});} }
+/* a loose garden bush */
+function shrub(b,x,z,d,col,sn){ T.push().tr(x,d*.34,z).ry(x*3+z);b.add('puff',0,0,0,d,d*.86,d,col,{g:0,mode:25});T.pop();if(sn){b.add('lsp',x,d*.68,z,d*.7,d*.22,d*.66,SNOW,{g:0,mode:22});b.add('lsp',x,0,z,d*1.2,.2,d*1.1,SNOW,{g:0,mode:22});} }
+/* ploughed snow along the curb: low, uneven and grey at the edge */
+function drift(b,x,z){ const q=Math.abs(Math.sin(x*3.1))*.5+.75;b.add('lsp',x,-.12,z,2.5*q,.46*q,.86,SNOW,{g:0,mode:22});b.add('lsp',x+.75*q,-.12,z+.05,1.5,.36,.7,SNOW,{g:0,mode:22});b.add('lsp',x-.5*q,-.06,z-.07,.9,.4*q,.5,0xf8fafc,{g:0,mode:22});for(let i=0;i<3;i++)b.add('lsp',x+(i-1)*.62,-.06,z+(z<12?.42:-.42),.2+i*.05,.13,.17,0xd6dee4,{g:0,mode:22}); }
+/* the shapes for all of this. Leaves are flat cards cut out by a small painted picture (LEAFY). In a card's corners the whole
+   part of u is how dark that card is and the whole part of v is which picture it uses */
+function makeNature(prim,lathe){ const R1=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v);},nz=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l);},X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  lathe('twig',[[.5,-.5,1,.1],[.36,.5,1,.1]],6);lathe('cone',[[.0001,-.5,0,-1],[.5,-.5,1,.35],[.02,.5,1,.35]],9);
+  const mk=(name,f)=>{const v=[],idx=[];f((c,nn,t,sh,fl)=>{const o=v.length/8,uv=[[.01,.99],[.99,.99],[.99,.01],[.01,.01]];c.forEach((p,i)=>v.push(...p,...(Array.isArray(nn[0])?nn[i]:nn),(fl?1-uv[i][0]:uv[i][0])+sh,uv[i][1]+t));idx.push(o,o+1,o+2,o,o+2,o+3,o,o+2,o+1,o,o+3,o+2);});prim(name,0,v,idx);};
+  const card=(p,a,u,sa,su)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>p.map((c,k)=>c+a[k]*sa*i+u[k]*su*j));
+  mk('puff',q=>{const N=26;for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,h=Math.sqrt(1-y*y),a=i*2.39996,o=[h*Math.cos(a),y,h*Math.sin(a)],n=nz(o.map((v,j)=>v*.9+(R1(i,j)-.5)*1.5)),t=nz(X(n,[R1(i,4)-.5,R1(i,5)-.2,R1(i,6)-.5])),u=nz(X(n,t)),d=.2+R1(i,7)*.13,s=.2+R1(i,8)*.05,c=card(o.map(v=>v*d),t,u,s,s);q(c,c.map(p=>nz(p.map((v,j)=>v+o[j]*.25))),0,Math.floor(R1(i,9)*4),i%2);}});
+  mk('bough',q=>{const N=10;for(let i=0;i<N;i++){const a=i*2*PI/N+(R1(i,1)-.5)*.3,c=Math.cos(a),s=Math.sin(a),l=.44+R1(i,2)*.06,w=.17,dy=(R1(i,3)-.5)*.1,P=(r,g,y)=>[c*r-s*g,y+dy,s*r+c*g];q([P(.0,-w,.16),P(.0,w,.16),P(l,w*.95,-.3),P(l,-w*.95,-.3)].map((p,j)=>p),[[c*.3,1,s*.3],[c*.3,1,s*.3],[c*.8,.7,s*.8],[c*.8,.7,s*.8]].map(nz),2,i%4,i%2);}});
+  mk('leafbox',q=>{let k=0;const f=(p,a,u,n,sa,su)=>{k++;const j=[0,1,2].map(g=>(R1(k,g)-.5)*.38),n2=nz(n.map((v,g)=>v+j[g])),a2=nz(X(X(n2,a),n2)),u2=nz(X(n2,a2));q(card(p.map((v,g)=>v+n[g]*(R1(k,5)-.5)*.06),a2,u2,sa,su),n2,7,k%4,k%2);};
+    for(const s of[-1,1])for(let i=0;i<2;i++)for(let j=0;j<2;j++)f([(i-.5)*.5,(j-.5)*.46,s*.44],[1,0,0],[0,1,0],[0,.15,s],.34,.31);for(let i=0;i<2;i++)for(let j=0;j<2;j++)f([(i-.5)*.5,.45,(j-.5)*.5],[1,0,0],[0,0,1],[0,1,0],.33,.32);for(const s of[-1,1])f([s*.47,0,0],[0,0,1],[0,1,0],[s,.1,0],.5,.48);});
+  const stand=(name,N,t,lean,w)=>mk(name,q=>{for(let i=0;i<N;i++){const a=i*PI*2/N+.3,c=Math.cos(a),s=Math.sin(a),P=(g,y,o)=>[c*g-s*o,y,s*g+c*o],o0=(R1(i,3)-.5)*.2;q([P(-w,0,o0),P(w,0,o0),P(w,1,o0+lean),P(-w,1,o0+lean)],nz([-s*.4,1,c*.4]),t,i%4,i%2);}});
+  stand('gras',3,6,.3,.5);stand('flor',4,4,.34,.5);mk('litter',q=>q([[-.5,0,.5],[.5,0,.5],[.5,0,-.5],[-.5,0,-.5]],[0,1,0],0,1,0));
+  /* stone fountain: the pool wall with its moulded lip, the upper bowl and the turned post */
+  lathe('basin',[[.5,-.5,1,0],[.5,-.36,1,0],[.5,-.36,0,1],[.468,-.3,0,1],[.468,-.3,1,0],[.468,.2,1,0],[.468,.2,.5,-1],[.5,.3,.5,-1],[.5,.3,1,0],[.5,.44,1,0],[.5,.44,.5,1],[.488,.5,.3,1],[.43,.5,0,1],[.424,.46,-.7,.6],[.424,.4,-1,0],[.424,-.5,-1,0]],44);
+  lathe('bowl',[[.08,-.5,1,-.6],[.2,-.3,.6,-1],[.4,.02,.8,-1],[.47,.28,1,-.5],[.5,.36,1,-.2],[.5,.46,1,0],[.49,.5,.2,1],[.45,.5,0,1],[.44,.4,-1,.4],[.3,.2,-.4,1],[.0001,.14,0,1]],36);
+  lathe('post',[[.5,-.5,1,0],[.5,-.4,1,0],[.5,-.4,0,1],[.34,-.36,.3,1],[.26,-.26,1,.4],[.24,-.1,1,0],[.34,.1,1,0],[.4,.2,1,.1],[.3,.32,1,.7],[.2,.38,1,.3],[.2,.44,1,-.4],[.4,.5,.6,-1]],16); }
+/* the small picture sheet for leaves: 4 across, 2 down. Red is light and dark, green is white (snow, petals' middles), blue is "always green" */
+function leafSheet(){ const S=256,c=document.createElement('canvas');c.width=S*4;c.height=S*2;const g=c.getContext('2d');let sd=7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;},col=(l,w,u)=>`rgb(${Math.round(clamp(l,0,1)*255)},${Math.round((w||0)*255)},${Math.round((u||0)*255)})`;
+  const tile=(i,f)=>{g.save();g.translate((i%4)*S,(i>>2)*S);g.beginPath();g.rect(5,5,S-10,S-10);g.clip();f();g.restore();};
+  const leaf=(x,y,a,l,w,sh,vein=1)=>{g.save();g.translate(x,y);g.rotate(a);g.fillStyle=col(sh);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(w,-l*.25,w*.8,-l*.75,0,-l);g.bezierCurveTo(-w*.8,-l*.75,-w,-l*.25,0,0);g.fill();g.fillStyle=col(sh*.84);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-w,-l*.25,-w*.8,-l*.75,0,-l);g.fill();if(vein){g.strokeStyle=col(sh*1.15);g.lineWidth=1.6;g.beginPath();g.moveTo(0,0);g.lineTo(0,-l*.85);g.stroke();}g.restore();};
+  const spray=(n,l0,l1,wd,rad)=>{for(let k=0;k<n;k++){const a=r()*6.283,d=Math.sqrt(r())*rad*(1-k/n*.25),l=l0+r()*(l1-l0);leaf(S/2+Math.cos(a)*d,S/2+Math.sin(a)*d,a+PI/2+(r()-.5)*1.7,l,l*wd,.42+.5*(k/n)+r()*.12);}};
+  tile(0,()=>spray(58,34,50,.42,88));tile(1,()=>spray(92,24,34,.56,92));tile(7,()=>spray(150,24,34,.5,122));
+  /* a bough: side twigs off one stem, needles on all of them. The bottom of the picture is at the trunk */
+  const bough=sn=>()=>{const tw=(x,y,a,l,m)=>{const n=l/3.1;for(let i=0;i<n;i++){const f=i/n,px=x+Math.sin(a)*l*f,py=y-Math.cos(a)*l*f,q=m*(1-f*.55);for(const s of[-1,1]){const b=a+s*(.75+r()*.35),e=q*(.8+r()*.4);g.strokeStyle=col(.4+r()*.5);g.lineWidth=2.6;g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.sin(b)*e,py-Math.cos(b)*e);g.stroke();}}
+      if(sn){g.strokeStyle=col(.95,1);g.lineCap='round';for(let i=0;i<l/9;i++){const f=i/(l/9);if(r()<.18)continue;g.lineWidth=(5+r()*7)*(1-f*.5);const px=x+Math.sin(a)*l*f,py=y-Math.cos(a)*l*f;g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.sin(a)*6+(r()-.5)*7,py-Math.cos(a)*6);g.stroke();}g.lineCap='butt';}};
+    for(let i=0;i<9;i++){const f=i/9;for(const s of[-1,1])tw(S/2,S-8-f*215,s*(1.05-f*.35),lerp(112,34,f),17);}tw(S/2,S-6,0,236,18);};
+  tile(2,bough(0));tile(3,bough(1));
+  /* flowers on stems: open daisies, then cups like tulips */
+  const stems=(n,head)=>{const H=[];for(let i=0;i<n;i++){const x=26+(i+.5)/n*(S-52)+(r()-.5)*16,y=36+r()*96,x0=S/2+(x-S/2)*.75;g.strokeStyle=col(.55,0,1);g.lineWidth=5;g.beginPath();g.moveTo(x0,S);g.quadraticCurveTo(x0,(y+S)/2,x,y);g.stroke();for(let k=0;k<3;k++)leaf(x0+(r()-.5)*8,S-8-r()*70,(r()-.5)*2,56+r()*30,10,0,0);H.push([x,y]);}g.globalCompositeOperation='source-atop';g.globalCompositeOperation='source-over';H.forEach(h=>head(...h));};
+  const greens=n=>{for(let k=0;k<n;k++){const x=14+r()*(S-28),l=60+r()*80;g.save();g.translate(x,S-4);g.rotate((r()-.5)*1.1);const sh=.35+r()*.5;g.fillStyle=col(sh,0,1);g.beginPath();g.moveTo(-7,0);g.quadraticCurveTo(-9,-l*.6,0,-l);g.quadraticCurveTo(9,-l*.6,7,0);g.fill();g.restore();}};
+  tile(4,()=>{greens(34);stems(6,(x,y)=>{const n=11,R0=27+r()*6;for(let i=0;i<n;i++){g.save();g.translate(x,y);g.rotate(i/n*6.283);g.fillStyle=col(.72+(i%2)*.24);g.beginPath();g.ellipse(0,-R0*.6,R0*.24,R0*.46,0,0,7);g.fill();g.restore();}g.fillStyle=col(1,.8);g.beginPath();g.arc(x,y,R0*.27,0,7);g.fill();});});
+  tile(5,()=>{greens(30);stems(6,(x,y)=>{const q=19+r()*4;g.fillStyle=col(.66);g.beginPath();g.ellipse(x,y,q,q*1.4,0,0,7);g.fill();for(const [d,l]of[[-.55,.86],[.55,.78],[0,1]]){g.fillStyle=col(l);g.beginPath();g.moveTo(x+d*q-q*.55,y+q);g.quadraticCurveTo(x+d*q-q*.7,y-q*.4,x+d*q*1.1,y-q*1.6);g.quadraticCurveTo(x+d*q+q*.7,y-q*.4,x+d*q+q*.55,y+q);g.fill();}});});
+  tile(6,()=>{for(let k=0;k<64;k++){const x=S/2+(r()-.5)*S*.72,l=70+r()*160,b=(x-S/2)*.5+(r()-.5)*70,w=4+r()*3;g.fillStyle=col(.4+r()*.55);g.beginPath();g.moveTo(x-w,S);g.quadraticCurveTo(x-w*.6,S-l*.6,clamp(x+b,12,S-12),S-l);g.quadraticCurveTo(x+w,S-l*.55,x+w,S);g.fill();}});
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LOD,4);return t; }
