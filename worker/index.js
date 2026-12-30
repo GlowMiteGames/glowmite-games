@@ -27,6 +27,92 @@ async function money(req, url) {
   return json({ c: 'CAD', r: 1 });
 }
 
+// The store in Bug Basher FPS. Players pay on Stripe's own page (Checkout with Managed Payments: Stripe is the seller and handles tax and disputes).
+// Card details, names and emails never come here, and Stripe never gets a save code: it only sees a random order number.
+// Orders live in the player's own SaveBox. Nothing is unlocked until Stripe itself says the order is paid, so the page address players return to proves nothing.
+// The key is a Cloudflare secret named STRIPE_KEY, never in this repository. Test copies take only test keys and the live site only live ones.
+// SHOP_LIVE opens the store on the real site. The owner decides that; STORE in the game must be opened with it.
+const SHOP_LIVE = false, SHOP_VERSION = '2026-12-16.endive', SHOP_TAX = 'txcd_10201000', SHOP_DAY = 2000;
+// Prices in Canadian cents. They must match PACKS in the game: this list is what is charged.
+const PACK = {
+  starter: ['Starter Pack', 299, 'GlowMite weapon skin, a charm and 1,500 coins for Bug Basher FPS'],
+  gus: ['Gus Pack', 449, 'Gus with 3 outfits, a weapon skin, a charm and 2,000 coins for Bug Basher FPS'],
+  ivy: ['Ivy Pack', 449, 'Ivy with 3 outfits, a weapon skin, a charm and 2,000 coins for Bug Basher FPS'],
+  sarge: ['Sarge Extras', 299, '2 outfits for Sarge, a weapon skin, a charm and 1,000 coins for Bug Basher FPS'],
+  maya: ['Maya Extras', 299, '2 outfits for Maya, a weapon skin, a charm and 1,000 coins for Bug Basher FPS'],
+  all: ['Everything Pack', 999, 'Every pack in Bug Basher FPS: Gus, Ivy, all outfits, weapon skins and charms, and 7,500 coins']
+};
+const realSite = url => /(^|\.)glowmitegames\.com$/.test(url.hostname) || url.hostname === 'glowmite-games.glowmite.workers.dev';
+const shopKey = (env, url) => { const k = String(env.STRIPE_KEY || '').trim(); return realSite(url) ? (SHOP_LIVE && /^[rs]k_live_/.test(k) ? k : '') : /^[rs]k_test_/.test(k) ? k : ''; };
+// Shops in Canada and the US show prices before tax. Everywhere else the shown price must already include it.
+const taxAdded = (req, url) => ['CA', 'US'].includes(String((!realSite(url) && url.searchParams.get('country')) || req.cf?.country || '').toUpperCase());
+async function stripe(env, key, path, form) {
+  const base = /_test_/.test(key) && env.STRIPE_API || 'https://api.stripe.com/v1/'; // STRIPE_API: a stand-in for Stripe in automatic tests
+  const r = await fetch(base + path, { method: form ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + key, 'stripe-version': SHOP_VERSION }, body: form ? new URLSearchParams(form) : undefined, signal: AbortSignal.timeout(12000) });
+  const b = await r.json();
+  if (!r.ok) { console.log('stripe', r.status, b.error?.type, b.error?.code, b.error?.param, b.error?.message); throw Error('stripe'); } // shows in Cloudflare's logs, never to players
+  return b;
+}
+const orders = (env, code, o) => ask(boxOf(env, code), '_orders', o);
+// Asks Stripe how one order is doing: open, wait (bank still working), paid, back (refunded or charged back) or gone (never paid).
+async function orderNow(env, key, id, o) {
+  const s = await stripe(env, key, 'checkout/sessions/' + encodeURIComponent(o.s) + '?expand[]=payment_intent.latest_charge');
+  if (s.metadata?.order !== id) return o.st;
+  if (s.payment_status !== 'paid') return s.status === 'expired' ? 'gone' : s.status === 'complete' ? (s.payment_intent?.status === 'requires_payment_method' || s.payment_intent?.status === 'canceled' ? 'gone' : 'wait') : 'open';
+  const c = s.payment_intent?.latest_charge;
+  if (c?.refunded) return 'back';
+  if (c?.disputed) { const d = await stripe(env, key, 'disputes?payment_intent=' + encodeURIComponent(s.payment_intent.id)); if (d.data.some(x => x.status === 'lost')) return 'back'; }
+  return 'paid';
+}
+// Unfinished orders are checked every time. Paid ones once a day for half a year, to notice refunds (every time on test copies).
+async function shopOrders(env, key, code, every = DAY) {
+  let { list } = await orders(env, code, {});
+  if (!key) return list;
+  const now = Date.now(), due = Object.entries(list).filter(([, o]) => o.s && (o.st === 'open' || o.st === 'wait' ? 1 : o.st === 'paid' && now - o.t < 183 * DAY && now - (o.c || 0) > every));
+  for (const [id, o] of due.slice(0, 8)) {
+    try { ({ list } = await orders(env, code, { op: 'set', id, st: await orderNow(env, key, id, o), c: now })); } catch (e) {} // no answer: try again next time
+  }
+  return list;
+}
+async function shop(req, env, url, code) {
+  const key = shopKey(env, url), add = taxAdded(req, url), mine = l => Object.entries(l).filter(([, o]) => o.st === 'paid' || o.st === 'back' || o.st === 'wait').map(([id, o]) => ({ id, p: o.p, st: o.st }));
+  if (req.method === 'GET') return json({ open: !!key, tax: add ? 'add' : 'in', orders: CODE.test(code) ? mine(await shopOrders(env, key, code, realSite(url) ? DAY : 6e3)) : [] });
+  if (!CODE.test(code)) return json({ error: 'code' }, 400);
+  if (req.method === 'DELETE' && !realSite(url)) return json(await orders(env, code, { op: 'clear' })); // "Reset test purchases"
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  if (!key) return json({ error: 'closed' }, 403);
+  if (+req.headers.get('content-length') > 200) return json({ error: 'too big' }, 413);
+  let p; try { p = JSON.parse((await req.text()).slice(0, 200)).p; } catch (e) {}
+  if (typeof p !== 'string' || !Object.hasOwn(PACK, p)) return json({ error: 'pack' }, 400);
+  // Only one unpaid order at a time. The same pack gets the same payment page again, anything else is cancelled first, so nobody can pay twice.
+  for (const [id, o] of Object.entries(await shopOrders(env, key, code))) {
+    if (o.st !== 'open' || !o.s) continue;
+    if (o.p === p && o.tax === add && o.url && Date.now() - o.t < 40 * 6e4) return json({ id, url: o.url });
+    try { await stripe(env, key, 'checkout/sessions/' + encodeURIComponent(o.s) + '/expire', {}); await orders(env, code, { op: 'set', id, st: 'gone' }); }
+    catch (e) { await orders(env, code, { op: 'set', id, st: await orderNow(env, key, id, o) }); }
+  }
+  if ((await ask(boxOf(env, 'shop:meter'), '_meter', { add: 1, max: SHOP_DAY })).full) return json({ error: 'busy' }, 429);
+  const id = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+  const { state } = await orders(env, code, { op: 'new', id, p, tax: add });
+  if (state !== 'ok') return json({ error: state }, 409);
+  const back = url.origin + '/bug-basher-fps/', [name, cents, about] = PACK[p], li = 'line_items[0]', t = !realSite(url) && url.searchParams.get('country') ? '&country=' + encodeURIComponent(url.searchParams.get('country').slice(0, 2)) : '';
+  try {
+    const s = await stripe(env, key, 'checkout/sessions', {
+      mode: 'payment', 'managed_payments[enabled]': 'true', client_reference_id: id, 'metadata[order]': id, 'metadata[pack]': p,
+      'payment_intent_data[metadata][order]': id, 'payment_intent_data[metadata][pack]': p,
+      [li + '[quantity]']: '1', [li + '[price_data][currency]']: 'cad', [li + '[price_data][unit_amount]']: String(cents), [li + '[price_data][tax_behavior]']: add ? 'exclusive' : 'inclusive',
+      [li + '[price_data][product_data][name]']: name, [li + '[price_data][product_data][description]']: about, [li + '[price_data][product_data][tax_code]']: SHOP_TAX,
+      expires_at: String(Math.floor(Date.now() / 1000) + 3600), success_url: back + '?shop=paid' + t, cancel_url: back + '?shop=' + p + t
+    });
+    if (!/^https:\/\//.test(s.url || '') && !env.STRIPE_API) throw Error('url');
+    await orders(env, code, { op: 'set', id, st: 'open', s: s.id, url: s.url });
+    return json({ id, url: s.url });
+  } catch (e) {
+    await orders(env, code, { op: 'set', id, st: 'gone' });
+    return json({ error: 'stripe' }, 502);
+  }
+}
+
 // Café visits (Mochi's Cozy Café). A friend code is made from the save code but can't be turned back into it, and it only lets others look.
 // A SaveBox named "cafe:FRIEND-CODE" holds who owns it and the café's name while visits are on. It uses SaveBox so no new storage class is needed.
 // The owner's save code must never be sent to a visitor.
@@ -121,6 +207,7 @@ const site = {
       }
       if (url.pathname === '/api/ads' && req.method === 'GET') return json({ ask: !req.cf?.country || ASK_FIRST.has(req.cf.country) || (req.cf.country === 'CA' && req.cf.regionCode === 'QC') });
       if (url.pathname === '/api/money' && req.method === 'GET') return money(req, url);
+      if (url.pathname === '/api/shop') return await shop(req, env, url, req.headers.get('x-save-code') || '');
       const v = /^\/api\/cafe\/([^/]+)$/.exec(url.pathname);
       if (v && req.method === 'GET') return FRIEND.test(v[1]) ? (async () => {
         const mine = req.headers.get('x-save-code') || '', cafe = await visit(env, v[1]);
@@ -347,6 +434,29 @@ export class SaveBox {
       const { add, max } = await req.json(), day = new Date().toISOString().slice(0, 10), m = (await this.s.get('meter')) || {}, n = (m.day === day ? m.n : 0) + (add || 0);
       if (add) await this.s.put('meter', { day, n });
       return json({ full: n >= (max || LIVE_MIN) });
+    }
+    // Store orders of this player: { order number: { p: pack, st: state, t: made, s: Stripe's session, url: payment page, c: last checked } }
+    if (game === '_orders') {
+      const b = await req.json(), now = Date.now(), list = (await this.s.get('orders')) || {}, o = Object.hasOwn(list, b.id || '') && list[b.id];
+      const all = Object.values(list);
+      if (b.op === 'clear') { await this.s.delete('orders'); return json({ list: {} }); }
+      if (b.op === 'new') {
+        const own = all.filter(x => x.st === 'paid' || x.st === 'wait').map(x => x.p);
+        if (own.includes(b.p) || own.includes('all') || (b.p === 'all' && own.length)) return json({ state: 'owned' });
+        if (all.some(x => x.st === 'open' && (x.s || now - x.t < 3e4)) || all.filter(x => now - x.t < 36e5).length >= 15) return json({ state: 'busy' });
+        for (const k in list) if (list[k].st === 'gone' && now - list[k].t > 36e5 || list[k].st === 'open' && !list[k].s) delete list[k];
+        list[b.id] = { p: b.p, st: 'open', t: now, tax: b.tax };
+        await this.s.put('orders', list);
+        return json({ state: 'ok' });
+      }
+      // A refund is final, and a paid order can only become a refunded one, whatever order the answers arrive in.
+      if (b.op === 'set' && o) {
+        if (o.st !== 'back' && !(o.st === 'paid' && b.st !== 'back')) o.st = b.st;
+        for (const k of ['s', 'url', 'c']) if (b[k]) o[k] = b[k];
+        if (o.st !== 'open') delete o.url;
+        await this.s.put('orders', list);
+      }
+      return json({ list });
     }
     if (game === '_cafe') {
       const cafe = (await this.s.get('cafe')) || null;

@@ -67,7 +67,14 @@ Co-op (Bug Basher FPS; "co-op base" and "co-op" blocks in its index.html, `/api/
 Looks and packs (Bug Basher FPS; "cosmetics" and "store" blocks):
 - `S.cos` lists what is unlocked, `S.ch`, `S.sty`, `S.ws`, `S.wc` what is worn. Never any stats.
 - Pack prices are Canadian dollars (the owner's choice). `/api/money` gives the player's currency and the Bank of Canada's daily rate, shown as "About …". Checkout must charge from the CAD price. On test copies add `?country=US` (or any country) to see another currency.
-- The money store (`PACKS`, `STORE`) shows only on test copies and never charges. On the live site its buttons vanish and locked things say "Coming soon". Before real payments: a payment company's own page, the purchase confirmed by the server, refunds, and the privacy page. Keep it off on itch.io and game portals.
+- The money store (`PACKS`, `STORE`) shows only on test copies. On the live site its buttons vanish and locked things say "Coming soon". Keep it off on itch.io and game portals.
+- Payments (`/api/shop` in worker/index.js): Stripe Checkout with Managed Payments (Stripe is the seller). The game sends a pack's name, the server makes an order and returns Stripe's page. `shopSync` asks which orders are paid, and only Stripe's own answer unlocks. Prices are charged from `PACK` in the worker, so change them there and in `PACKS` together.
+- The secret key is a Cloudflare secret, `STRIPE_KEY`: a live one on the live site, a test one under Previews Base (a new test copy only gets it if it was added before the branch was first pushed). Never put a key in the repository or ask for one in chat. Test copies refuse live keys and the live site refuses test keys. With no key, a test copy keeps the pretend purchase.
+- Never send Stripe a save code, only the order number. Orders are kept in the player's `SaveBox` under `orders`.
+- Refunds: `takeBack` removes the pack's items and coins, but nothing the player had before (`S.had`). `S.paid` remembers handled orders so coins are never given twice.
+- Opening the store for real needs the owner's yes, then together: `SHOP_LIVE` in the worker, `STORE` in the game, the live key, a payments section in privacy.html, and store-rules.html without `noindex`, in the footer and sitemap. Stripe must first confirm that coins and the tax code (`SHOP_TAX`) are allowed.
+- Tax is added at checkout in Canada and the US, and included in the price everywhere else (`taxAdded`).
+- Local tests of `/api/shop` need `wrangler dev --local-upstream 127.0.0.1:8787`, or the worker thinks it is the live site. `.dev.vars` is ignored by git.
 
 Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/cafe` and `/api/cafes` in worker/index.js):
 - A friend code is made from the save code one way. Never show or send the save code to visitors.
