@@ -48,7 +48,7 @@ const realSite = url => /(^|\.)glowmitegames\.com$/.test(url.hostname) || url.ho
 const testKey = env => String(env.STRIPE_KEY || env.STRIP_KEY || '').trim();
 const shopKey = (env, url) => { const k = realSite(url) ? String(env.STRIPE_KEY || '').trim() : testKey(env); return realSite(url) ? (SHOP_LIVE && /^[rs]k_live_/.test(k) ? k : '') : /^[rs]k_test_/.test(k) ? k : ''; };
 // Test copies only: says why the store is closed. Names and the kind of key, never any part of the key.
-const keyState = env => { const k = testKey(env), names = Object.keys(env).filter(n => typeof env[n] === 'string').slice(0, 20); return { key: !k ? 'missing' : /^[rs]k_test_/.test(k) ? 'test' : /^[rs]k_live_/.test(k) ? 'live, not allowed here' : /^pk_/.test(k) ? 'publishable, needs the secret one' : 'not a Stripe key', names }; };
+const keyState = env => { const k = testKey(env), names = Object.keys(env).filter(n => typeof env[n] === 'string').slice(0, 20); return { key: !k ? 'missing' : /^[rs]k_test_/.test(k) ? 'test' : /^[rs]k_live_/.test(k) ? 'live, not allowed here' : /^pk_/.test(k) ? 'publishable, needs the secret one' : 'not a Stripe key', limited: /^rk_/.test(k), names }; };
 // Shops in Canada and the US show prices before tax. Everywhere else the shown price must already include it.
 const taxAdded = (req, url) => ['CA', 'US'].includes(String((!realSite(url) && url.searchParams.get('country')) || req.cf?.country || '').toUpperCase());
 async function stripe(env, key, path, form) {
