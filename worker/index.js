@@ -40,7 +40,8 @@ const PACK = {
   ivy: ['Ivy Pack', 449, 'Ivy with 3 outfits, a weapon skin, a charm and 2,000 coins for Bug Basher FPS'],
   sarge: ['Sarge Extras', 299, '2 outfits for Sarge, a weapon skin, a charm and 1,000 coins for Bug Basher FPS'],
   maya: ['Maya Extras', 299, '2 outfits for Maya, a weapon skin, a charm and 1,000 coins for Bug Basher FPS'],
-  all: ['Everything Pack', 999, 'Every pack in Bug Basher FPS: Gus, Ivy, all outfits, weapon skins and charms, and 7,500 coins']
+  rae: ['Rae Pack', 449, 'Rae with 3 outfits, a weapon skin, a charm and 2,000 coins for Bug Basher FPS'],
+  all: ['Everything Pack', 999, 'Every pack in Bug Basher FPS: Gus, Ivy, Rae, all outfits, weapon skins and charms, and 7,500 coins']
 };
 const realSite = url => /(^|\.)glowmitegames\.com$/.test(url.hostname) || url.hostname === 'glowmite-games.glowmite.workers.dev';
 // The owner's test key is stored as STRIP_KEY, so test copies read both names.
