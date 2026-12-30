@@ -61,6 +61,7 @@ Co-op (Bug Basher FPS; "co-op base" and "co-op" blocks in its index.html, `/api/
 - Two players for now (`CO_MAX` in the game, `ROOM_MATES` in the worker). The code and tests cover four; raise both together.
 - Players connect straight to each other (WebRTC). Through the server only when that fails, at most `ROOM_MIN` minutes a day, so saves never run out of the free allowance.
 - Players may type a name (`S.nm`, 12 characters), or keep a random one from `NICKS`. `cleanNm` filters it when typed and again when received: never show a friend's name any other way. Characters, outfits, weapon skins and charms from `CHARS`, `WSKIN` and `CHARM`: friends get their position in the list, so only add at the end. No other free text.
+- Scoreboard (`board`, `boardHtml`): the host remembers who hit a bug (`b.hb`) and gives assists for hits in the last 8 seconds, or any hit on a boss. Each player counts their own deaths and revives. The host's numbers are sent with `EV.end`.
 - Old and new versions can't play together. After a change to the messages, both players need to reload.
 
 Looks and packs (Bug Basher FPS; "cosmetics" and "store" blocks):
