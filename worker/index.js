@@ -80,12 +80,6 @@ async function shopOrders(env, key, code, every = DAY) {
 }
 async function shop(req, env, url, code) {
   const key = shopKey(env, url), add = taxAdded(req, url), mine = l => Object.entries(l).filter(([, o]) => o.st === 'paid' || o.st === 'back' || o.st === 'wait').map(([id, o]) => ({ id, p: o.p, st: o.st }));
-  // TEMPORARY, test copies only: opens a pretend checkout for a throwaway player.
-  if (req.method === 'GET' && !realSite(url) && url.searchParams.get('try')) {
-    const c = 'GLOW' + [0, 1, 2].map(() => '-' + [...crypto.getRandomValues(new Uint8Array(4))].map(x => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[x % 31]).join('')).join('');
-    const r = await shop(new Request(url, { method: 'POST', body: JSON.stringify({ p: url.searchParams.get('try') }) }), env, url, c), b = await r.clone().json();
-    return b.url ? Response.redirect(b.url, 302) : r;
-  }
   if (req.method === 'GET') return json({ open: !!key, tax: add ? 'add' : 'in', ...(realSite(url) ? {} : { setup: keyState(env) }), orders: CODE.test(code) ? mine(await shopOrders(env, key, code, realSite(url) ? DAY : 6e3)) : [] });
   if (!CODE.test(code)) return json({ error: 'code' }, 400);
   if (req.method === 'DELETE' && !realSite(url)) return json(await orders(env, code, { op: 'clear' })); // "Reset test purchases"
