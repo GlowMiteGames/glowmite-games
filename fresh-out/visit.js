@@ -1,9 +1,9 @@
-/* Fresh Out - two shops on the street you can walk into: Wordleaf Books and the Bug Basher Arcade, with a 30 second go on Bug Basher FPS.
+/* Fresh Out - two shops on the street you can walk into: Wordwillow Books and the Bug Basher Arcade, with a 30 second go on Bug Basher FPS.
    Each place is its own room, far off to the left of the street. Your own shop waits while you are inside one.
    Their pictures share the sheet: while someone is in there, they are painted over the stock room, office and town pictures, which cannot be seen from inside (ZY to ZY+ZH). */
 'use strict';
 const ZB=-200, ZA=-300, ZF=-400, zoneOfX=x=>x<-350?'bb':x<-250?'arc':x<-150?'bks':'', inZone=()=>zoneOfX(P.x);
-const ZR={bks:{ox:ZB,x:5,z0:-4.5,z1:4.5,door:13.6,n:'Wordleaf Books',s:'Have a look around. Tap a book to read it'},arc:{ox:ZA,x:6,z0:-5,z1:5,door:21.6,n:'Bug Basher Arcade',s:'Find the big machine at the back'},bb:{ox:ZF,x:16,z0:-16,z1:16}};
+const ZR={bks:{ox:ZB,x:5,z0:-4.5,z1:4.5,door:13.6,n:'Wordwillow Books',s:'Have a look around. Tap a book to read it'},arc:{ox:ZA,x:6,z0:-5,z1:5,door:21.6,n:'Bug Basher Arcade',s:'Find the big machine at the back'},bb:{ox:ZF,x:16,z0:-16,z1:16}};
 const ZC={bks:[],arc:[],bb:[]};
 /* ---------- pictures ---------- */
 const ZY=2290, ZH=1222, STU={}; const ZPX={}; let zc=null, zNow='', zReady=0;
@@ -18,19 +18,19 @@ function zoneArt(){ if(zc)return; zc=document.createElement('canvas');zc.width=A
   const bk=(n,c,f)=>add(n,190,250,(g,w,h)=>{fill(g,w,h,c);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,0,12,h);f(g,w,h);});
   bk('zstory','#14181c',(g,w,h)=>{const q=g.createRadialGradient(w*.62,104,4,w*.62,104,70);q.addColorStop(0,'rgba(198,255,61,.8)');q.addColorStop(1,'rgba(198,255,61,0)');g.fillStyle=q;g.fillRect(0,0,w,h);g.save();g.translate(44,48);g.scale(.86,.86);g.strokeStyle='#fff';g.lineWidth=10;g.lineCap='round';g.lineJoin='round';g.stroke(new Path2D('M92 36 A40 40 0 1 0 100 64 L82 64'));disc(g,60,62,11,'#c6ff3d');g.restore();txt(g,'The Story of',w/2+4,166,25,'#ffffff',0,w*.84);txt(g,'GlowMite Games',w/2+4,194,25,'#c6ff3d',0,w*.84);txt(g,'Games that glow',w/2+4,226,15,'#a3a9b0',FB,w*.8);});
   bk('zcafe','#ffd3dd',(g,w,h)=>{cover(g,STU.mochi,16,52,w-30,120);g.strokeStyle='#8a4b5a';g.lineWidth=4;g.strokeRect(16,52,w-30,120);txt(g,"Mochi's",w/2+4,24,32,'#8a4b5a',0,w*.8);txt(g,'Recipes',w/2+4,199,32,'#8a4b5a',0,w*.84);txt(g,'from the Cozy Café',w/2+4,224,16,'#8a4b5a',FB,w*.8);});
-  bk('zword','#e9f2dc',(g,w,h)=>{cover(g,STU.word,12,60,w-12,110);txt(g,'Wordleaf',w/2+4,32,34,'#2c5a40',0,w*.84);txt(g,'A Pocket Puzzle',w/2+4,198,22,'#2c5a40',0,w*.84);leaf(g,40,226,12,-.6,'#86b04a');leaf(g,w-32,226,12,.6,'#3c7a57');txt(g,'find the words',w/2+4,226,15,'#4a6a52',FB,100);});
+  bk('zword','#e9f2dc',(g,w,h)=>{cover(g,STU.word,12,60,w-12,110);txt(g,'Wordwillow',w/2+4,32,34,'#2c5a40',0,w*.84);txt(g,'A Pocket Puzzle',w/2+4,198,22,'#2c5a40',0,w*.84);leaf(g,40,226,12,-.6,'#86b04a');leaf(g,w-32,226,12,.6,'#3c7a57');txt(g,'find the words',w/2+4,226,15,'#4a6a52',FB,100);});
   bk('zfresh','#1f6b45',(g,w,h)=>{g.save();g.beginPath();g.rect(20,62,w-34,112);g.clip();g.fillStyle='#ffe08a';g.fillRect(0,0,w,h);pip(g,w/2+3,122,46,'wave');g.restore();txt(g,'Fresh Out',w/2+4,30,36,'#fff6e3',0,w*.84);txt(g,'Behind the Counter',w/2+4,200,21,'#ffcf4a',0,w*.84);txt(g,'secrets from the shop',w/2+4,226,15,'#fff6e3',FB,w*.8);});
   bk('zfacts','#5b3f8c',(g,w,h)=>{for(let i=0;i<16;i++)disc(g,20+(i*47)%(w-24),18+(i*61)%(h-20),2+i%4,i%2?'#c6ff3d':'#ffcf4a');txt(g,'Tiny',w/2+4,72,44,'#fff6e3',0,w*.8);txt(g,'Glowing',w/2+4,116,44,'#c6ff3d',0,w*.86);txt(g,'Facts',w/2+4,160,44,'#fff6e3',0,w*.8);txt(g,'about our games',w/2+4,204,17,'#fff6e3',FB,w*.8);});
   add('zcarp',250,250,(g,w,h)=>{fill(g,w,h,'#1d1440');const C=['#c6ff3d','#ff5ea8','#3ad0e8','#ffcf4a','#8a5cff'];for(let i=0;i<34;i++){const x=(i*83)%w,y=(i*137)%h,c=C[i%5];g.save();g.translate(x,y);g.rotate(i*1.3);g.strokeStyle=g.fillStyle=c;g.lineWidth=5;g.lineCap='round';if(i%4===0){g.beginPath();g.arc(0,0,13,0,4.6);g.stroke();}else if(i%4===1){g.beginPath();g.moveTo(-18,0);g.lineTo(-6,-10);g.lineTo(6,8);g.lineTo(18,-4);g.stroke();}else if(i%4===2)disc(g,0,0,6,c);else{g.beginPath();g.moveTo(0,-11);g.lineTo(10,8);g.lineTo(-10,8);g.closePath();g.stroke();}g.restore();}});
   add('zgrid',250,250,(g,w,h)=>{fill(g,w,h,'#fbf6e8');g.strokeStyle='#2c5a40';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);const R=['GLOWXB','TEAPCO','LEAFAO','SUNKTK','RMITED','HUGJOY'],s=36,ox=35,oy=35;g.lineCap='round';g.lineWidth=30;for(const[c,a,b,d,e]of[['#ffe08a',0,0,3,0],['#bfe0a8',0,2,3,2],['#f6c9d2',5,0,5,3]]){g.strokeStyle=c;g.beginPath();g.moveTo(ox+a*s,oy+b*s);g.lineTo(ox+d*s,oy+e*s);g.stroke();}R.forEach((r,y)=>[...r].forEach((q,x)=>txt(g,q,ox+x*s,oy+y*s,26,'#2c4a35')));});
   add('zspi1',500,84,(g,w,h)=>spines(g,w,h,1));add('zspi2',500,84,(g,w,h)=>spines(g,w,h,2));add('zspi3',500,84,(g,w,h)=>spines(g,w,h,3));add('zspi4',500,84,(g,w,h)=>spines(g,w,h,4));
-  add('ztile',560,84,(g,w,h)=>{fill(g,w,h,'#2c4a35');[...'WORDLEAF'].forEach((c,i)=>{const x=10+i*68;g.fillStyle='#d9c79a';g.beginPath();g.roundRect(x,10,62,66,9);g.fill();g.fillStyle='#fbf6e8';g.beginPath();g.roundRect(x,8,62,60,9);g.fill();txt(g,c,x+31,39,46,i>3?'#4a8a3c':'#2c4a35');});});
+  add('ztile',560,84,(g,w,h)=>{fill(g,w,h,'#2c4a35');[...'WORDWILLOW'].forEach((c,i)=>{const x=7+i*54.8;g.fillStyle='#d9c79a';g.beginPath();g.roundRect(x,10,51,66,9);g.fill();g.fillStyle='#fbf6e8';g.beginPath();g.roundRect(x,8,51,60,9);g.fill();txt(g,c,x+25.5,39,42,i>3?'#4a8a3c':'#2c4a35');});});
   add('zmade',470,64,(g,w,h)=>{fill(g,w,h,'#2c4a35');txt(g,'Made by GlowMite Games',w/2,h*.54,36,'#fbf6e8',0,w*.92);});
   add('znook',300,64,(g,w,h)=>{fill(g,w,h,'#fbf6e8');txt(g,'Reading corner',w/2,h*.54,34,'#2c5a40',0,w*.9);});
   const scr=(n,k,t,c,fx)=>add(n,320,190,(g,w,h)=>{cover(g,STU[k],0,0,w,h,fx);g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,h-38,w,38);txt(g,t,w/2,h-18,24,c,0,w*.9);for(let y=0;y<h;y+=4){g.fillStyle='rgba(0,0,0,.10)';g.fillRect(0,y,w,1.5);}});
   scr('zs_fps','play','30 SECOND DEMO','#c6ff3d');scr('zs_bb','bb','PRESS START','#ffffff');scr('zs_word','word','FIND THE WORDS','#c9f0a8');scr('zs_mochi','mochi','OPEN THE CAFÉ','#ffd3dd');scr('zs_fresh','fresh','OPEN THE SHOP','#ffcf4a');
   const mq=(n,t,a,b,c)=>add(n,330,72,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,0,w,h);txt(g,t,w/2,h*.54,46,c,0,w*.92);});
-  mq('zm_fps','BUG BASHER FPS','#0c1f14','#1f5a2c','#c6ff3d');mq('zm_bb','BUG BASHER','#3c1f5c','#a83a4a','#ffe04a');mq('zm_word','WORDLEAF','#2c5a40','#4a8a5a','#fbf6e8');mq('zm_mochi',"MOCHI'S CAFÉ",'#ff9fb8','#ffc9d6','#8a3b50');mq('zm_fresh','FRESH OUT','#1f6b45','#2f8f58','#ffcf4a');
+  mq('zm_fps','BUG BASHER FPS','#0c1f14','#1f5a2c','#c6ff3d');mq('zm_bb','BUG BASHER','#3c1f5c','#a83a4a','#ffe04a');mq('zm_word','WORDWILLOW','#2c5a40','#4a8a5a','#fbf6e8');mq('zm_mochi',"MOCHI'S CAFÉ",'#ff9fb8','#ffc9d6','#8a3b50');mq('zm_fresh','FRESH OUT','#1f6b45','#2f8f58','#ffcf4a');
   add('zneon',560,120,(g,w,h)=>{fill(g,w,h,'#150d2c');glow(g,'BUG BASHER',w*.5,h*.36,58,'#c6ff3d',w*.9);glow(g,'ARCADE',w*.5,h*.78,40,'#ff5ea8',w*.6);});
   add('zglow',470,84,(g,w,h)=>{fill(g,w,h,'#150d2c');glow(g,'GAMES THAT GLOW',w/2,h*.54,46,'#3ad0e8',w*.9);});
   add('zpost',480,270,(g,w,h)=>cover(g,STU.bbfps,0,0,w,h));
@@ -72,7 +72,7 @@ function drawBug(b,k,s,t,o){ const q=BUG[k],f=q.fat||1,L=q.n/2; o=o||{}; T.push(
   if(q.spikes)for(let i=0;i<4;i++)b.add('trap',0,y+.52*f,-.06-i*.24,.13,.36-i*.03,.13,0xffcf2a,{g:.6,e:.15});
   T.pop(); }
 
-/* ---------- Wordleaf Books ---------- */
+/* ---------- Wordwillow Books ---------- */
 /* books to read. x, z: where they stand on the two display tables */
 const SHOW=[['zstory',-2.05,-.35],['zmag',-1.35,-.35],['zcafe',-.65,-.35],['zword',.65,-.35],['zfresh',1.35,-.35],['zfacts',2.05,-.35]];
 function wallShell(rm,fl,Z,o){ const {x,z0,z1}=Z,w=2*x,l=z1-z0,cz=(z0+z1)/2; T.at(0,0,0,0);
@@ -179,7 +179,7 @@ function zoneLook(o,d,z){ let best=null,bt=3.4;const X=ZR[z].ox,t=(q,mx,mk)=>{co
   if(z==='bks'){for(const [k,x,zz]of SHOW)t([x-.26,.82,zz-.2,x+.26,1.45,zz+.34],2.9,{k:'book',b:k});t([4.0,.9,1.9,4.75,1.95,2.7],3.2,{k:'vip',z});t([4.3,.2,3.6,4.95,1.6,4.4],2.6,{k:'book',b:'zmag'});t([4.85,1.3,.4,5,2.6,1.7],2.8,{k:'book',b:'zword'});}
   else {for(const q of CAB){const s=q.big?.62:.42,a=Math.abs(Math.sin(q.r))>.5;t([q.x-s,0,q.z-s,q.x+s,q.big?2.5:1.75,q.z+s+(q.big?.3:0)],q.big?3.4:2.4,{k:'cab',q});}t([3.6,1,4.1,4.6,2,4.8],3.4,{k:'vip',z});t([2.6,0,-4.6,5.3,2,-2.1],3.2,{k:'queen'});}
   return best; }
-const CABN={fps:'Bug Basher FPS',bb:'Bug Basher',word:'Wordleaf',mochi:"Mochi's Cozy Café",fresh:'Fresh Out'}, CABD={bb:'Top-down waves of bugs, bosses and turrets',word:'Calm word searches with a new puzzle every day',mochi:'Run a tiny café with Mochi and her helpers',fresh:'A grocery store game. Wait, you are in it'};
+const CABN={fps:'Bug Basher FPS',bb:'Bug Basher',word:'Wordwillow',mochi:"Mochi's Cozy Café",fresh:'Fresh Out'}, CABD={bb:'Top-down waves of bugs, bosses and turrets',word:'Calm word searches with a new puzzle every day',mochi:'Run a tiny café with Mochi and her helpers',fresh:'A grocery store game. Wait, you are in it'};
 const DKEY={bks:'mag',arc:'pad'};
 function zoneDescribe(t){ if(!t)return null; switch(t.k){ case 'shopin':return[ZR[t.z].n,'Come in and look around','Go in'];case 'shopout':return['Back to the street','','Go out'];case 'book':return[BOOKS[t.b].n,'Have a read','Read'];
   case 'cab':return t.q.big?[CABN.fps,S.arc?shopName()+': '+S.arc+' bugs. Can you beat it?':'Squash as many bugs as you can in 30 seconds','Play']:[CABN[t.q.k],CABD[t.q.k],'Look']; case 'queen':return['The Brood Queen','The boss of Bug Basher FPS. This one is only a statue','']; case 'vip':{const D=DEALS[DKEY[t.z]];return dealOn(DKEY[t.z])?[D.n,'You are partners. Thanks for selling our '+D.it,'']:[D.n,S.lv<D.lv?'Ask about teaming up at level '+D.lv:'Sell their '+D.it+' in your shop for '+$m(D.c),S.lv<D.lv?'':'Team up'];} } return null; }
@@ -225,7 +225,7 @@ const BOOKS={
   {h:'Hello!',p:'GlowMite Games is an independent game studio. We make games you can open in your browser and start playing right away. No account, nothing to download.',q:'Games that glow.'},
   {h:'It started with bugs',i:'bb',p:'One of our first games was Bug Basher. Its first name was Spider Siege, because it was all about spiders. Then more and more bugs crawled in, so the name had to change.'},
   {h:'Then we looked them in the eye',i:'bbfps',p:'Bug Basher FPS is the same fight, but you stand right in the middle of it. The bug you cannot see is the one to worry about.'},
-  {h:'Something calm',i:'word',p:'Wordleaf began as one small game in a mini arcade. We liked it so much that it got its own home, with chapters, postcards and secret words.'},
+  {h:'Something calm',i:'word',p:'Wordwillow began as one small game in a mini arcade. We liked it so much that it got its own home, with chapters, postcards and secret words.'},
   {h:'Something sweet',i:'mochi',p:'Mochi opened a tiny café with one table and a pot of coffee. Her real café is just down this street. Go and say hi!'},
   {h:'And a grocery store',i:'fresh',p:'Fresh Out is our biggest little world so far. A shop, a street, a park, and the bookshop you are standing in.'},
   {h:'What is the glowing dot?',p:'Look closely at the G in our logo. The small bright dot inside it is the glowmite. Ten of them are hiding around this neighbourhood. Have you found them all?'},
@@ -244,20 +244,20 @@ const BOOKS={
   {h:'Cozy hot chocolate',l:[['1','Warm a mug of milk in a pot. Do not let it boil.'],['2','Whisk in 2 spoons of cocoa and 1 spoon of sugar.'],['3','Top with marshmallows. The café cat approves.']],p:'No coffee in this one.'},
   {h:'Strawberry milk',l:[['1','Mash 5 ripe strawberries with 1 spoon of sugar.'],['2','Spoon them into a glass and add ice.'],['3','Fill it up with cold milk and stir.']]},
   {h:'At the real café',p:"In Mochi's Cozy Café there are 16 treats to add, from plain coffee to a rainbow parfait. New ones arrive with the seasons, like a gingerbread latte in winter."}]},
- zword:{n:'Wordleaf: A Pocket Puzzle',c:'#e9f2dc',a:'#2c5a40',ink:1,pages:[
+ zword:{n:'Wordwillow: A Pocket Puzzle',c:'#e9f2dc',a:'#2c5a40',ink:1,pages:[
   {h:'A little pause',i:'word',p:'Find the words hidden in the grid. They run across and down. There is no timer. Take as long as you like.'},
   {h:'Your puzzle',x:'grid'},
   {h:'How to spot them',l:[['Odd letters first','A K or a B is much quicker to find than an E.'],['Look for secrets','Short cozy words like TEA and HUG often hide in a grid too.'],['Leave the hints','Finish without them and you earn more leaves.']]},
-  {h:'Want more?',p:'Wordleaf has six chapters with ten rounds each: the garden, the sea, a cozy kitchen, the woods, the stars and little journeys. There is also a new puzzle every single day.'}]},
+  {h:'Want more?',p:'Wordwillow has six chapters with ten rounds each: the garden, the sea, a cozy kitchen, the woods, the stars and little journeys. There is also a new puzzle every single day.'}]},
  zfresh:{n:'Fresh Out: Behind the Counter',c:'#1f6b45',a:'#ffcf4a',pages:[
   {h:'Secrets from the shop',i:'fresh',p:'A few true stories about how this game was made.'},
   {h:'Mato had another name',p:'The tomato outside your door was first called Pip. We changed our minds, and he has been Mato ever since. He also tried on a hat for a while. The stem looked better.'},
   {h:'The double hoodie',p:'When we gave shoppers hoodies, one of them came out looking like he was wearing two at once. It took a full redo of the hood to fix him.'},
   {h:'Everybody got a new face',p:'We redrew every person in town. The first smiles looked like kisses, and Santa hats bent the wrong way. It is much safer to shop here now.'},
-  {h:'Look out for friends',p:"Mochi's café, this bookshop and the arcade all come from our other games. The magazine you can sell is Wordleaf, and the controller is ours too."}]},
+  {h:'Look out for friends',p:"Mochi's café, this bookshop and the arcade all come from our other games. The magazine you can sell is Wordwillow, and the controller is ours too."}]},
  zfacts:{n:'Tiny Glowing Facts',c:'#5b3f8c',a:'#c6ff3d',pages:[
   {h:'By the numbers',l:[['5','games so far, and we do not stick to one kind.'],['240','Bug Basher had been updated more than 240 times by Christmas 2026.'],['10','maps in Bug Basher, all the way to the Spider Hive.']]},
-  {h:'More numbers',l:[['60','rounds in the Wordleaf journey, plus ten winter ones.'],['16','treats on the menu at Mochi\'s café.'],['250','dollars is all you start with in Fresh Out.']]},
+  {h:'More numbers',l:[['60','rounds in the Wordwillow journey, plus ten winter ones and ten by the willow.'],['16','treats on the menu at Mochi\'s café.'],['250','dollars is all you start with in Fresh Out.']]},
   {h:'Did you know?',l:[['No wifi? No problem','All our games can be saved to play offline.'],['Every device','Each one works on a phone, a tablet and a computer.'],['Safe and sound','A save code lets you carry on somewhere else.']]},
   {h:'One more thing',p:'There is a Fresh Out machine in the arcade, which is inside Fresh Out. If you stare at it long enough, nothing happens. We checked.'}]}
 };

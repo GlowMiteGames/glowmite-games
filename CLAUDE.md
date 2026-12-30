@@ -5,7 +5,7 @@ When replacing a game with a new version:
 - Keep `<script src="../cloud.js" data-game="FOLDER"></script>` right after `<meta charset="utf-8">` in its index.html. Cloud saves stop without it.
 - Never change a game's localStorage key, or old saves are lost. Keys are listed in cloud.js.
 - New versions must still load saves made by older versions.
-- wordleaf is shown to players as **Wordwillow** (renamed Dec 29, 2026: other games already use Wordleaf). Only the shown name changed: the folder, web address, `wordleaf1` key and the id in cloud.js stay `wordleaf`, or saves are lost. Fresh Out still has a "Wordleaf Books" shop and magazine; change those in its own update.
+- wordleaf is shown to players as **Wordwillow** (renamed Dec 29, 2026: other games already use Wordleaf). Only the shown name changed: the folder, web address, `wordleaf1` key and the id in cloud.js stay `wordleaf`, or saves are lost. In Fresh Out the shop is "Wordwillow Books" and the magazine "Wordwillow Magazine".
 - wordleaf: Hazel the wren is one SVG, in the header, start screen and `#hazel` above the grid (`hzHop`, `hzFly`). The `device-fit` styles must stay after every other style block, or the grid disappears on phones held sideways.
 - wordleaf looks: `html.night` (default) and `html.day`, saved as `S.theme`, styles in the block just before `device-fit`. The letter board stays cream at night.
 - wordleaf chapters: 0-59 journey, 60-69 winter, 70-79 willow (`BN`). Saves remember rounds by number, so new chapters only go at the end of `CH`. `MAIN` stays 60: the daily puzzle picks from it. `ORDER` puts winter first only December 1 to 26, and its music plays only then.
