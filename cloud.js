@@ -63,7 +63,7 @@
       if (day(a) <= day(b) && !holds(a.dc, b.dc)) return false;
       return holds(a, b, ['done', 'prog', 'dc', 'cur', 'sfx', 'timer', 'vib', 'auto', 'music', 'mPref', 'myst', 'track', 'big', 'hc', 'cb', 'look', 'lastShare', 'seenWinter', 'seenWillow', 'theme', 'tut']);
     },
-    'bug-basher-fps': (a, b) => holds(a, b, ['set', 'cur', 'mel', 'tip', 'refund', 'upv']),
+    'bug-basher-fps': (a, b) => holds(a, b, ['set', 'cur', 'mel', 'tip', 'refund', 'upv', 'nick', 'ch', 'sty', 'ws', 'wc']),
     'mochis-cozy-cafe': (a, b) => (a.lvl > b.lvl || (a.xp || 0) >= (b.xp || 0)) && holds(a, b, ['xp', 'last', 'music', 'sfx', 'mute', 'tut', 'sty', 'regD'])
   };
   // Things in these two saves that change without the player getting anywhere: settings, what is worn, the shop clock, daily lists.
