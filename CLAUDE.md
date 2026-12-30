@@ -65,7 +65,7 @@ Co-op (Bug Basher FPS; "co-op base" and "co-op" blocks in its index.html, `/api/
 - Old and new versions can't play together. After a change to the messages, both players need to reload.
 
 Looks and packs (Bug Basher FPS; "cosmetics" and "store" blocks):
-- `S.cos` lists what is unlocked, `S.ch`, `S.sty`, `S.ws`, `S.wc` what is worn. Never any stats.
+- `S.cos` lists what is unlocked, `S.ch`, `S.sty`, `S.ws`, `S.wc` what is worn. Never any stats. Skins cover every weapon, charms hang from guns only (`hangCharm`; the owner's choice).
 - Pack prices are Canadian dollars (the owner's choice). `/api/money` gives the player's currency and the Bank of Canada's daily rate, shown as "About …". Checkout must charge from the CAD price. On test copies add `?country=US` (or any country) to see another currency.
 - The money store (`PACKS`, `STORE`) shows only on test copies. On the live site its buttons vanish and locked things say "Coming soon". Keep it off on itch.io and game portals.
 - Payments (`/api/shop` in worker/index.js): Stripe Checkout with Managed Payments (Stripe is the seller). The game sends a pack's name, the server makes an order and returns Stripe's page. `shopSync` asks which orders are paid, and only Stripe's own answer unlocks. Prices are charged from `PACK` in the worker, so change them there and in `PACKS` together.

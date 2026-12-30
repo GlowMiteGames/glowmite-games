@@ -1155,7 +1155,8 @@ function mkCharm(id){if(!CHB[id])return null;if(!CHG[id]){const a=[],e=[],q=[],A
  const g=new T.Group(),G_=CHG[id];[CHM[id],CHM._,CHM.q].forEach((m,i)=>{if(G_[i]){const o=new T.Mesh(G_[i],m);o.frustumCulled=false;g.add(o)}});return g}
 /* where the charm hangs on each weapon, its size and which way it faces */
 const CHP={pistol:[-.017,.004,-.085],smg:[-.024,-.004,-.16],shotgun:[-.024,-.018,-.1],ar:[-.021,.004,-.1],rifle:[-.025,-.016,-.13],knife:[-.017,.078,.004],bat:[-.012,.12,.012],axe:[-.016,.118,.01],katana:[-.03,.05,.02]};
-function hangCharm(par,k,id){const c=mkCharm(id);if(!c)return null;const p=CHP[k];c.position.set(p[0],p[1],p[2]);par.add(c);return c}
+/* guns only: on a melee weapon it would sit in the hand (the owner's choice) */
+function hangCharm(par,k,id){if(W[k].t!='g')return null;const c=mkCharm(id);if(!c)return null;const p=CHP[k];c.position.set(p[0],p[1],p[2]);par.add(c);return c}
 /* the swing: a small weight on a string in view space. Turning, walking, recoil and swings all move its hook; gravity and a little air bring it back */
 const chSw={b:new T.Vector3(),p:new T.Vector3(),n:0,yaw:0,pit:0,px:0,pz:0,L:.042},chH=new T.Vector3(),chGv=new T.Vector3(),chQ=new T.Quaternion(),chDn=new T.Vector3(0,-1,0),chYq=new T.Quaternion();
 function updCharm(dt){const c=VS.charm;if(!c)return;const g=c.parent;g.updateWorldMatrix(true,false);chH.copy(c.position).applyMatrix4(g.matrixWorld);const C_=chSw,pt=P.pitch+P.kp;
@@ -2257,7 +2258,7 @@ const lkGun=()=>state=='between'?P.cur:S.cur,PKN={starter:'the Starter Pack',sar
 function lookTab(){const gun=lkGun(),one=(t,id,x)=>{const own=!id||!!S.cos[id],eq=(t=='w'?curWs():curWc())==id,pic=t=='w'?gun+(id?'|'+id:''):id?'~'+id:'',f="G.look('"+t+"','"+id+"')";
   return row(pic?'<img data-p="'+pic+'" alt="">':'<span class="nn">None</span>',x.n,x.d+(own||!x.pack?'':'<b class="ipk">In '+(PKN[x.pack]||'a pack')+'</b>'),'',own?(eq?'EQUIPPED':'EQUIP'):x.p?'🪙 '+fmt(x.p):x.earn?'Beat the Brood Queen':'In pack',own?(eq?'on':''):x.p?(S.coins>=x.p?'':'no'):x.earn?'no ern':'ipb',own||x.p?f:x.earn?f:"G.store&&G.store('w_"+id+"')")};
  const list=(t,L,none)=>one(t,'',none)+Object.keys(L).filter(k=>STORE||!L[k].pack||S.cos[k]).map(k=>one(t,k,L[k])).join('');
- return sGrp('Weapon skins',list('w',WSKIN,{n:'None',d:'The standard finish'}))+sGrp('Charms',list('c',CHARM,{n:'None',d:'Nothing hanging from your weapon'}))+'<div class="tip">A skin covers every gun and melee weapon you own. Skins and charms only change how things look.</div>'}
+ return sGrp('Weapon skins',list('w',WSKIN,{n:'None',d:'The standard finish'}))+sGrp('Charms',list('c',CHARM,{n:'None',d:'Nothing hanging from your gun'}))+'<div class="tip">A skin covers every gun and melee weapon you own. A charm hangs from your guns only. Skins and charms only change how things look.</div>'}
 function picQ(){clearTimeout(picQ.t);const e=document.querySelector('#ui img[data-p]');if(!e){skTrim();return}const a=e.dataset.p.split('|');e.removeAttribute('data-p');const u=wPic(a[0],a[1]);if(u)e.src=u;else e.replaceWith(a[0][0]=='~'?'✨':W[a[0]].ic);picQ.t=setTimeout(picQ,12)}
 function applyHQ(){R.shadowMap.enabled=!!S.set.hq;const i=mapI<0?0:mapI;mapI=-1;buildMap(i);scene.traverse(o=>{if(o.material){const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(m=>m.needsUpdate=true)}})}
 const SETF={sens:[.2,2.5,.1,v=>(+v).toFixed(1)+'×'],sfx:[0,1,.05,v=>Math.round(v*100)+'%'],mus:[0,1,.05,v=>Math.round(v*100)+'%'],bs:[.8,1.25,.05,v=>Math.round(v*100)+'%']};
@@ -2331,7 +2332,7 @@ const stTk='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.500 4
 const packs=()=>S.packs&&typeof S.packs=='object'?S.packs:{},ownP=id=>!!(packs()[id]||packs().all),anyP=()=>Object.keys(PACKS).some(k=>packs()[k]);
 /* the Everything Pack is only offered while no other pack is owned, so nobody pays twice */
 const canBuy=id=>!!PACKS[id]&&!ownP(id)&&(id!='all'||!anyP());
-const stItems=id=>{const p=PACKS[id];return[...p.ch.map(([c,s])=>{const C=CHARS[c],own=ownCh(c)&&ownSty(c,s);return{t:'c',a:c,b:s,n:C.st[s].n,s:C.tag+(C.free||s?' outfit':' and outfit'),own,pr:C.st[s].p}}),...p.w.map(k=>({t:'w',a:k,n:WSKIN[k]&&WSKIN[k].n||WSN[k]||k,s:'Weapon skin',own:!!S.cos[k]})),...p.h.map(k=>({t:'h',a:k,n:CHARM[k]&&CHARM[k].n||CHN[k]||k,s:'Weapon charm',own:!!S.cos[k]})),{t:'$',n:fmt(p.coins)+' coins',s:'For the shop'}]};
+const stItems=id=>{const p=PACKS[id];return[...p.ch.map(([c,s])=>{const C=CHARS[c],own=ownCh(c)&&ownSty(c,s);return{t:'c',a:c,b:s,n:C.st[s].n,s:C.tag+(C.free||s?' outfit':' and outfit'),own,pr:C.st[s].p}}),...p.w.map(k=>({t:'w',a:k,n:WSKIN[k]&&WSKIN[k].n||WSN[k]||k,s:'Weapon skin',own:!!S.cos[k]})),...p.h.map(k=>({t:'h',a:k,n:CHARM[k]&&CHARM[k].n||CHN[k]||k,s:'Gun charm',own:!!S.cos[k]})),{t:'$',n:fmt(p.coins)+' coins',s:'For the shop'}]};
 /* ---- payment and unlocking ---- */
 let ST={};
 /* S.paid = {order number: 1 unlocked, 2 taken back after a refund}. S.had = {pack: what the player already owned of it, which a refund never takes} */
