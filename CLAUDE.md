@@ -13,6 +13,8 @@ When replacing a game with a new version:
 - wordleaf board looks: a new one needs `LOOKS` (with its own 4 or 5 letter word), a picture in `LART`, a `.lk-ID` board with frame colours (`--f1` to `--f3`, `--hl`) and a `.t-ID` card.
 - wordleaf: `GAME_URL` must be `location.origin+location.pathname`, not a claude.ai link.
 - bug-basher-fps: the Brood Queen is built once in `queenParts` (a light copy of the cover's queen), slime sacs come from `slimeM`/`sacG`, and stars and moon are real objects in `nightSky`, not part of the sky picture. The menu logo uses Black Ops One, as on the cover.
+- bug-basher-fps bosses: one per map (`BOSSES`). A new one needs a `BT` row with `boss:1` and `rg`, a model in `RIGS` (bones named with `bone`/`at`, under 15k triangles), its moves in `AI` (host only) and its poses and warnings in `POSE` (from `b.st`, `b.tA`, position and yaw only).
+- bug-basher-fps boss damage goes through events (`mark`, `bomb`, `bshot`, `pool`, `body`, `breath`, `crack`): each device hurts only its own player. `mark` circles, lanes and cones must stay on the ground long enough to walk out of; "MOVE!" shows by itself while the player stands in one.
 - bug-basher: the two picture saves use a normal download when `window.claude` is missing.
 - fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.
 
