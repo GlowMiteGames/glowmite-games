@@ -43,16 +43,18 @@ const PACK = {
   all: ['Everything Pack', 999, 'Every pack in Bug Basher FPS: Gus, Ivy, all outfits, weapon skins and charms, and 7,500 coins']
 };
 const realSite = url => /(^|\.)glowmitegames\.com$/.test(url.hostname) || url.hostname === 'glowmite-games.glowmite.workers.dev';
-const shopKey = (env, url) => { const k = String(env.STRIPE_KEY || '').trim(); return realSite(url) ? (SHOP_LIVE && /^[rs]k_live_/.test(k) ? k : '') : /^[rs]k_test_/.test(k) ? k : ''; };
+// The owner's test key is stored as STRIP_KEY, so test copies read both names.
+const testKey = env => String(env.STRIPE_KEY || env.STRIP_KEY || '').trim();
+const shopKey = (env, url) => { const k = realSite(url) ? String(env.STRIPE_KEY || '').trim() : testKey(env); return realSite(url) ? (SHOP_LIVE && /^[rs]k_live_/.test(k) ? k : '') : /^[rs]k_test_/.test(k) ? k : ''; };
 // Test copies only: says why the store is closed. Names and the kind of key, never any part of the key.
-const keyState = env => { const k = String(env.STRIPE_KEY || '').trim(), names = Object.keys(env).filter(n => typeof env[n] === 'string').slice(0, 20); return { key: !k ? 'missing' : /^[rs]k_test_/.test(k) ? 'test' : /^[rs]k_live_/.test(k) ? 'live, not allowed here' : /^pk_/.test(k) ? 'publishable, needs the secret one' : 'not a Stripe key', names }; };
+const keyState = env => { const k = testKey(env), names = Object.keys(env).filter(n => typeof env[n] === 'string').slice(0, 20); return { key: !k ? 'missing' : /^[rs]k_test_/.test(k) ? 'test' : /^[rs]k_live_/.test(k) ? 'live, not allowed here' : /^pk_/.test(k) ? 'publishable, needs the secret one' : 'not a Stripe key', names }; };
 // Shops in Canada and the US show prices before tax. Everywhere else the shown price must already include it.
 const taxAdded = (req, url) => ['CA', 'US'].includes(String((!realSite(url) && url.searchParams.get('country')) || req.cf?.country || '').toUpperCase());
 async function stripe(env, key, path, form) {
   const base = /_test_/.test(key) && env.STRIPE_API || 'https://api.stripe.com/v1/'; // STRIPE_API: a stand-in for Stripe in automatic tests
   const r = await fetch(base + path, { method: form ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + key, 'stripe-version': SHOP_VERSION }, body: form ? new URLSearchParams(form) : undefined, signal: AbortSignal.timeout(12000) });
   const b = await r.json();
-  if (!r.ok) { console.log('stripe', r.status, b.error?.type, b.error?.code, b.error?.param, b.error?.message); throw Error('stripe'); } // shows in Cloudflare's logs, never to players
+  if (!r.ok) { console.log('stripe', r.status, b.error?.type, b.error?.code, b.error?.param, b.error?.message); throw Error('stripe ' + r.status + ' ' + (b.error?.code || '') + ' ' + (b.error?.param || '') + ' ' + String(b.error?.message || '').replace(/[rs]k_\w+/g, 'KEY')); } // shows in Cloudflare's logs, never to players
   return b;
 }
 const orders = (env, code, o) => ask(boxOf(env, code), '_orders', o);
@@ -78,6 +80,12 @@ async function shopOrders(env, key, code, every = DAY) {
 }
 async function shop(req, env, url, code) {
   const key = shopKey(env, url), add = taxAdded(req, url), mine = l => Object.entries(l).filter(([, o]) => o.st === 'paid' || o.st === 'back' || o.st === 'wait').map(([id, o]) => ({ id, p: o.p, st: o.st }));
+  // TEMPORARY, test copies only: opens a pretend checkout for a throwaway player.
+  if (req.method === 'GET' && !realSite(url) && url.searchParams.get('try')) {
+    const c = 'GLOW' + [0, 1, 2].map(() => '-' + [...crypto.getRandomValues(new Uint8Array(4))].map(x => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[x % 31]).join('')).join('');
+    const r = await shop(new Request(url, { method: 'POST', body: JSON.stringify({ p: url.searchParams.get('try') }) }), env, url, c), b = await r.clone().json();
+    return b.url ? Response.redirect(b.url, 302) : r;
+  }
   if (req.method === 'GET') return json({ open: !!key, tax: add ? 'add' : 'in', ...(realSite(url) ? {} : { setup: keyState(env) }), orders: CODE.test(code) ? mine(await shopOrders(env, key, code, realSite(url) ? DAY : 6e3)) : [] });
   if (!CODE.test(code)) return json({ error: 'code' }, 400);
   if (req.method === 'DELETE' && !realSite(url)) return json(await orders(env, code, { op: 'clear' })); // "Reset test purchases"
@@ -111,7 +119,7 @@ async function shop(req, env, url, code) {
     return json({ id, url: s.url });
   } catch (e) {
     await orders(env, code, { op: 'set', id, st: 'gone' });
-    return json({ error: 'stripe' }, 502);
+    return json({ error: 'stripe', ...(realSite(url) ? {} : { why: String(e.message) }) }, 502);
   }
 }
 
