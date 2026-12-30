@@ -48,6 +48,7 @@
       if (typeof a !== 'string') return false;
       return d.test(a) && d.test(b) ? a >= b : long.test(a) && long.test(b) && Date.parse(a) >= Date.parse(b);
     }
+    if (typeof b === 'object' && !Object.keys(b).length) return true; // an empty list holds no progress
     if (typeof b !== 'object' || !a || typeof a !== 'object') return false;
     if (Array.isArray(b)) return Array.isArray(a) && b.every(x => a.some(y => JSON.stringify(y) === JSON.stringify(x)));
     return Object.keys(b).every(k => skip.includes(k) || holds(a[k], b[k]));
