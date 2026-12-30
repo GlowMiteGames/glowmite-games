@@ -15,6 +15,8 @@ When replacing a game with a new version:
 - bug-basher-fps: the Brood Queen is built once in `queenParts` (a light copy of the cover's queen), slime sacs come from `slimeM`/`sacG`, and stars and moon are real objects in `nightSky`, not part of the sky picture. The menu logo uses Black Ops One, as on the cover.
 - bug-basher-fps bosses: one per map (`BOSSES`). A new one needs a `BT` row with `boss:1` and `rg`, a model in `RIGS` (bones named with `bone`/`at`, under 15k triangles), its moves in `AI` (host only) and its poses and warnings in `POSE` (from `b.st`, `b.tA`, position and yaw only).
 - bug-basher-fps boss damage goes through events (`mark`, `bomb`, `bshot`, `pool`, `body`, `breath`, `crack`): each device hurts only its own player. `mark` circles, lanes and cones must stay on the ground long enough to walk out of; "MOVE!" shows by itself while the player stands in one.
+- bug-basher-fps boss strength: `bossHp`, `bdS` (damage) and `bwK` (pauses) grow with the players' perks (`pwr`, `teamP`). Aim for about 10 to 35 seconds a boss with maxed perks. A new damage perk must be added to `pwr`. Below half health bosses get angry (`EV.rage`).
+- bug-basher-fps co-op revive: 60% less damage while picking a friend up (`updGuard`), then a 3 second shield for both (`REV_SH`).
 - bug-basher: the two picture saves use a normal download when `window.claude` is missing.
 - fresh-out: every update adds new goals (owner's rule). In data.js give each new goal `v:` the next number and raise `GV` in game.js by one; `goalUp` moves old saves over. The mascot's name is `MASCOT` in data.js.
 
