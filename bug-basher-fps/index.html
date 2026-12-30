@@ -1855,7 +1855,7 @@ function mkModel(t,vol){if(t.boss)return t.rg?bossModel(t):queenModel();const rk
  if(t.boss){for(let i=-2;i<=2;i++)g.add(mesh(CONE,PM(0xffd23a,80,0x8a6a00),i*s*.18,s*1.12,-s*.72,s*.06,s*.42,s*.06));g.add(mesh(SPH,PM(0x8a1840,60,0x300818),0,s*.95,s*.75,s*.85,s*.7,s*.95))}
  if(!S.set.hq){const b=mesh(blobG,blobM,0,.03,0,s*(t.spider?1.2:1.0),s*(t.spider?1.2:1.15),1);b.rotation.x=-PI/2;g.add(b)}else g.traverse(o=>{if(o.isMesh)o.castShadow=true});
  g.traverse(o=>{if(o!==g&&!legs.includes(o)){o.updateMatrix();o.matrixAutoUpdate=false}});g.userData.legs=legs;return g}
-const hpS=()=>1+.08*(wave-1)+.005*Math.max(0,wave-10)**2,spS=()=>Math.min(1.5,1+.02*(wave-1)),dmS=()=>1+.03*(wave-1)+.025*Math.max(0,wave-8);
+const hpS=()=>(1+.08*(wave-1)+.005*Math.max(0,wave-10)**2)*(NET.hk||1),spS=()=>Math.min(1.5,1+.02*(wave-1)),dmS=()=>1+.03*(wave-1)+.025*Math.max(0,wave-8);
 function mkVol(b){b.vol=1;const s=b.t.sz;if(RIGS[b.t.mdl+'V']){const o=b.g,g=mkModel(b.t,1);g.position.copy(o.position);if(o.parent){o.parent.remove(o);scene.add(g)}b.g=g;b.legs=g.userData.legs;b.sac=g.userData.j.sac;return}b.sac=new T.Group();b.sac.position.set(0,s*1.02,s*.32);b.sac.add(mesh(sacG(),slimeM(),0,0,0,s*.46,s*.4,s*.54));b.g.add(b.sac)}
 function spawn(type,x,z){const t=BT[type],g=mkModel(t),b={id:++bugId,t,type,x,z,yw:0,tA:0,mv:0,hp:0,mx:0,sp:t.sp*spS(),g,legs:g.userData.legs,hr:t.sz*(t.boss?1.05:t.roach?1.2:.95),hy:t.sz*(t.roach?.45:.75),atk:rnd()*.5,ph:rnd()*6,fl:0,dead:0,bar:null,tm:1.5+rnd()*1.5,tm2:6,st:0,tm3:0,kx:0,kz:0,held:0};
  b.mx=b.hp=(t.boss?bossHp(t):t.hp*hpS());if(isHost()&&type=='bug'&&wave>=2&&rnd()<.2){mkVol(b)}b.g.position.set(x,0,z);scene.add(b.g);bugs.push(b);return b}
@@ -2069,12 +2069,18 @@ const shdRow=()=>{const full=S.shd>=SHD.max;return row('🛡️','Bubble Shield'
 const syrRow=()=>{const full=S.syr>=SYR.max;return row('💉','Health Syringe',(full?'<b>Full</b> · ':'')+'Carrying '+S.syr+'/'+SYR.max+' · <b>heals 45% + 4s speed boost</b>','',full?'FULL':'🪙 '+SYR.p,full?'on':S.coins>=SYR.p?'':'no',"G.buy('s')")};
 function ban(t,s){const e=$('ban');e.innerHTML=t+(s?'<small>'+s+'</small>':'');e.style.opacity=1;bannerT=2.4}
 const mapFor=w=>Math.floor(Math.max(0,w-1)/5)%MAPS.length;
-const coopQ=()=>1+.55*(NET.n-1); /* more players, more bugs; coins per bug shrink by the same amount */
+/* Co-op balance. The aim: each player has about as much to do as alone, and a run ends at about the same wave or a little later, because friends can pick each other up.
+ coopQ = more bugs (coins per bug shrink by the same amount), CO.cap = more at once (phones have to draw them), CO.boss = boss health per extra player, CO.bw = shorter boss pauses, because it can only chase one player.
+ teamHp makes ordinary bugs tougher for a team with strong perks (coPw leaves out Boss Hunter). The host works it out once a wave and sends it, so every device agrees. Solo is 1 everywhere. */
+const CO={q:.85,cap:.35,hp:.06,pw:.22,boss:.95,bw:.92};
+const coopQ=()=>1+CO.q*(NET.n-1),teamHp=()=>NET.n<2?1:(1+CO.hp*(NET.n-1))*Math.pow(coPw(),CO.pw);
+/* a friend left during a wave: fewer bugs still to come, and the boss loses the health it had for them */
+function coFit(n0){if(!isHost()||state!='play'||NET.n>=n0)return;const k=(1+CO.q*(NET.n-1))/(1+CO.q*(n0-1));quota=spawned+Math.round(Math.max(0,quota-spawned)*k);if(bossB&&!bossB.dead){const h=(1+CO.boss*(NET.n-1))/(1+CO.boss*(n0-1));bossB.hp*=h;bossB.mx*=h;bossBar()}}
 const BOSSES={forest:'queen',desert:'scorp',snow:'mantis',swamp:'hopper',city:'roller',lava:'beetle'},bossFor=w=>BOSSES[MAPS[mapFor(w)].k];
 /* bugs in a wave. Boss waves have about a third fewer, so the boss is the fight and not a wall */
 const quotaOf=w=>(24+w*2.5)*(w%5?1:.65);
-function startWave(){ev('wave',wave+1,NET.n)}
-EV.wave=(n,pn)=>{if(NET.on){if(!NET.in)lateIn(n);NET.rdy={};NET.scr=0;NET.menu=0;state='play';ui('');$('hud').style.display='block';if(P.dn)upNow(.5)}wave=n;NET.n=pn;hzEnd();quota=Math.round(quotaOf(wave)*coopQ());spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
+function startWave(){ev('wave',wave+1,NET.n,Math.round(teamHp()*100)/100)}
+EV.wave=(n,pn,hk)=>{NET.hk=hk>1?Math.min(hk,3):1;if(NET.on){if(!NET.in)lateIn(n);NET.rdy={};NET.scr=0;NET.menu=0;state='play';ui('');$('hud').style.display='block';if(P.dn)upNow(.5)}wave=n;NET.n=pn;hzEnd();quota=Math.round(quotaOf(wave)*coopQ());spawned=0;spT=1.2;P.hp=Math.min(hpMax(),P.hp);const mi_=mapFor(wave);
  if(mi_!=mapI){buildMap(mi_);P.x=NET.on?(NET.id-NET.mates.length/2)*1.7:0;P.z=8;P.yaw=0;P.pitch=0;sfx('map');ban(MAPS[mi_].n.toUpperCase(),'Wave '+wave+(wave%5==0?' · Boss wave!':' · New map')) }else{ban('WAVE '+wave,wave%5==0?'Boss: '+BT[bossFor(wave)].n:'Survive!');sfx('wave')}
  if(wave%5==0){sfx('boss');if(isHost()){const[x,z]=spawnPos(24);bossB=spawn(bossFor(wave),x,z);bossB.tm=5;ev('bmx',bossB.id,Math.round(bossB.mx));bossBar()}}hudAll();if(NET.on){if(!document.pointerLockElement)reqLock();P.x+=(NET.id-NET.mates.length/2)*.01}};
 function waveClear(){ev('clear')}
@@ -2105,8 +2111,9 @@ const AI={queen(b,dt,c){const{q,d,nx,nz}=c;if(b.st==1){b.tm3-=dt;if(b.tm3<=0){se
  return bossWalk(b,c)}};
 /* Bosses grow with the players. pwr is how much this player's perks add against a boss (1 to about 4.8), teamP the average of everyone playing.
  Only part of it goes into the boss (the powers below), so good perks still make the fight shorter. */
+const coPw=()=>{const f=(1+.1*RP.dmg)*(1+.08*RP.hnd)*(1+.1*RP.crit);let s=f,n=1;for(const q of NET.mates)if(q.in&&!q.away){s+=(q.pw||1)/(1+.25*RP.boss);n++}return Math.max(1,s/n)};
 const pwr=()=>(1+.1*RP.dmg)*(1+.08*RP.hnd)*(1+.25*RP.boss)*(1+.1*RP.crit),teamP=()=>{let s=pwr(),n=1;for(const q of NET.mates)if(q.in&&!q.away){s+=q.pw||1;n++}return s/n};
-const bossHp=t=>(t.hp*.6+105*wave+2.8*wave*wave)*(1+.7*(NET.n-1))*Math.pow(teamP(),.65),bdS=()=>dmS()*Math.pow(teamP(),.25),bwK=()=>Math.pow(teamP(),-.15);
+const bossHp=t=>(t.hp*.6+105*wave+2.8*wave*wave)*(1+CO.boss*(NET.n-1))*Math.pow(teamP(),.65),bdS=()=>dmS()*Math.pow(teamP(),.25),bwK=()=>Math.pow(teamP(),-.15)*(NET.n>1?CO.bw:1);
 /* the host tells friends the boss's full health, and when it gets angry */
 const BMX={};EV.bmx=(id,m)=>{BMX[id]=m;const b=bugs.find(q=>q.id==id);if(b&&b.mx!=m){b.hp*=m/b.mx;b.mx=m;bossBar()}};
 EV.rage=id=>{const b=bugs.find(q=>q.id==id);if(!b)return;b.rage=1;sfx('boss');flash(b.x,b.hy,b.z,3,0xff3a1a);burst(b.x,b.hy,b.z,14,'o',5);ban(b.t.n.toUpperCase()+' IS ANGRY','It attacks faster now');bossBar()};
@@ -2754,7 +2761,7 @@ function update(dt){now+=dt;sndBud=Math.min(4,sndBud+dt*3);updAmb(dt);updCorpses
  if(!P.dn&&!NET.menu)if(firing||(touch&&S.set.auto&&uc&&!(P.insp>0)))tryFire();
  updVM(dt,mvg,sprint);
  /* waves */
- if(isHost()&&spawned<quota){spT-=dt;if(spT<=0&&bugs.length<(1+.25*(NET.n-1))*(touch?16+Math.min(12,wave*1.5):22+Math.min(18,wave*2))){spawnNext();spT=Math.max(.6,1.5-wave*.045)/coopQ()}}
+ if(isHost()&&spawned<quota){spT-=dt;if(spT<=0&&bugs.length<(1+CO.cap*(NET.n-1))*(touch?16+Math.min(12,wave*1.5):22+Math.min(18,wave*2))){spawnNext();spT=Math.max(.6,1.5-wave*.045)/coopQ()}}
  for(const b of bugs)if(!b.dead){if(isHost())moveBug(b,dt);else guestBug(b,dt)}
  if(isHost())for(let i=0;i<bugs.length;i++){const a=bugs[i];if(a.dead)continue;for(let j=i+1;j<bugs.length;j++){const c=bugs[j];if(c.dead)continue;const dx=c.x-a.x,dz=c.z-a.z,m=(a.hr+c.hr)*.7,d2=dx*dx+dz*dz;if(d2<m*m&&d2>1e-6){const d=Math.sqrt(d2),p=(m-d)*.5;if(!a.held){a.x-=dx/d*p;a.z-=dz/d*p}if(!c.held){c.x+=dx/d*p;c.z+=dz/d*p}}}
   for(const c of cols){const dx=a.x-c.x,dz=a.z-c.z,d=hyp(dx,dz),m=c.r+a.hr*.6;if(d<m&&d>.001){a.x=c.x+dx/d*m;a.z=c.z+dz/d*m}}const rr2=hyp(a.x,a.z);if(rr2>ARENA+3){a.x*=(ARENA+3)/rr2;a.z*=(ARENA+3)/rr2}}
@@ -3170,7 +3177,7 @@ function stopRun(){endDrone(1);clearField();firing=false;exitLock();boot.visible
 function lost(msg){coEnd();stopRun();NET.msg=msg;coHome()}
 function hostGone(){const r=NET.in&&(state=='play'||state=='between');if(r){NET.last=board();NET.kn={};for(const q of NET.mates)NET.kn[q.id]={nm:q.nm,nick:q.nick,lv:q.lv};const id=NET.id;coEnd();NET.id=id;NET.msg='The host left the game.';over()}else lost('The host left the game.')}
 function leave(){if(NET.in&&runCoins)save();coEnd();stopRun();showMenu()}
-function drop(s){const n=NET,i=n.links.findIndex(l=>l.s==s);if(i<0)return;const l=n.links[i];n.links.splice(i,1);try{if(l.pc)l.pc.close()}catch(e){}const q=mate(s);if(q){if(state=='play'||state=='between')ban(nmOf(q).toUpperCase()+' LEFT','');rmMate(q);n.mates.splice(n.mates.indexOf(q),1)}delete n.rdy[s];roster();if(n.scr)showLobby();teamUI()}
+function drop(s){const n=NET,i=n.links.findIndex(l=>l.s==s);if(i<0)return;const l=n.links[i];n.links.splice(i,1);try{if(l.pc)l.pc.close()}catch(e){}const q=mate(s);if(q){if(state=='play'||state=='between')ban(nmOf(q).toUpperCase()+' LEFT','');rmMate(q);n.mates.splice(n.mates.indexOf(q),1);if(n.host&&q.in&&state=='play'){const n0=NET.n;NET.n=1+n.mates.filter(z=>z.in).length;coFit(n0)}}delete n.rdy[s];roster();if(n.scr)showLobby();teamUI()}
 function roster(){if(NET.host)toAll({k:'ro',pl:[[0,myLook(),NET.in?1:0],...NET.mates.map(q=>[q.id,q.look||[0,0,0,-1,-1,''],q.in?1:0])],run:NET.run})}
 /* ---- messages ---- */
 const flg=()=>(P.dn?1:0)|(P.shield>0?2:0)|(NET.spr?4:0)|(P.web>0?8:0)|(NET.mvg?16:0)|(P.rl>0?32:0)|(P.grd?64:0);
