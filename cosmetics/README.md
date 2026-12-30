@@ -8,7 +8,7 @@ The owner's rule (Dec 30, 2026): every future outfit, skin and charm is made thi
 4. **A silhouette you know at once**, even as a small picture, and two or three strong colours plus one accent that may glow.
 5. Clothes look worn by shape (patches, frays, repairs), never dirty or stained.
 6. All ages: no gore, no revealing clothes. Always an original design: no copy of an artist's picture, a known character, brand or logo, also not when the owner sends a reference picture. Take the mood, not the design.
-7. Looks only, never stats. At most 24,000 triangles with arms. Other outfits must come out exactly the same (compare before and after).
+7. Looks only, never stats. At most 26,000 triangles with arms. Other outfits must come out exactly the same (compare before and after).
 
 ## How to work
 - One helper (agent) per outfit, each in its own git worktree and branch, all with this file. Give it: the story, the clothes piece by piece, the jokes, the pose. First a good version, then two or three rounds of looking at front, side, back and face, then a short report.
@@ -29,7 +29,7 @@ Realism comes from: correct layering, seams and piping, plackets, buttons, zips,
 Rules
 - Edit ONLY your own block (named in your task). Do not change shared helpers, the shader, legs(), face(), arms(), poses for others or other characters: the lead is editing those and the work gets merged. You may add small local helpers inside your own block. If a shared helper is really broken, say so in your report.
 - Keep the outfit order, ids, names (unless your task says otherwise), S.* save fields and prices. k.dtA decals (name badges) must stay readable and not be covered.
-- At most 24,000 triangles per outfit.
+- At most 26,000 triangles per outfit.
 - Never put trademarks, real logos or known characters in.
 - Keep the code style: compact, short plain comments.
 
