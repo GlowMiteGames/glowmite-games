@@ -1793,6 +1793,124 @@ function bossModel(t){const Q=QB[t.rg]||(QB[t.rg]=RIGS[t.rg]());
  for(const q of Q.parts){const o=new T.SkinnedMesh(q.g,q.m);o.frustumCulled=false;o.bind(sk,ID4);if(S.set.hq&&!q.m.transparent&&!q.m.isMeshBasicMaterial)o.castShadow=true;g.add(o)}
  if(!S.set.hq){const b=mesh(blobG,blobM,0,.03,0,2.5,2.7,1);b.rotation.x=-PI/2;g.add(b);g.userData.blob=b}g.userData.legs=legs;g.userData.j=j;g.userData.m=Q.parts.map(q=>q.m);Q.g=g;Q.hq=S.set.hq;return g}
 
+/* ================= slime bugs: Spider, Spitter, Bloater =================
+ gooM is the glowing slime skin. It only looks see-through: bubbles are drawn at two depths that slide past each other as the bug turns, with dark veins on top.
+ It glows more when its bone is scaled up, so each bug glows by itself with one shared material. Shapes added with uv(0) are plain bright eyes. */
+const gooT={value:0};let gooMt=null;function gooM(){if(gooMt)return gooMt;const N=256,r=mulberry(12),A=cvs(N,N,()=>{}).getContext('2d'),L=[],wrap=(X,Y,q,f)=>{for(const a of[-N,0,N])for(const b of[-N,0,N])if(X+a>-q&&X+a<N+q&&Y+b>-q&&Y+b<N+q)f(X+a,Y+b)};
+ /* red: big bubbles, green: small ones, blue: veins */
+ for(let c=0;c<3;c++){A.globalCompositeOperation='source-over';A.fillStyle='#000';A.fillRect(0,0,N,N);A.globalCompositeOperation='lighten';
+  if(c<2)for(let i=0;i<(c?80:17);i++){const X=r()*N,Y=r()*N,q=c?2.5+r()*r()*9:11+r()*r()*27,l=.5+.5*r();wrap(X,Y,q,(x,y)=>{const g=A.createRadialGradient(x,y,0,x,y,q),v=k=>`rgb(${[0,0,0].fill(255*l*k|0)})`;g.addColorStop(0,v(.42));g.addColorStop(.62,v(.5));g.addColorStop(.84,v(1));g.addColorStop(1,v(0));A.fillStyle=g;A.beginPath();A.arc(x,y,q,0,7);A.fill();A.fillStyle=v(1);A.beginPath();A.arc(x-q*.35,y-q*.38,q*.17,0,7);A.fill()})}
+  else{const vein=(X,Y,a,w,n)=>{for(let i=0;i<n&&w>.5;i++){const x=X+cos(a)*7,y=Y+sin(a)*7;A.lineCap='round';for(const o of[-N,0,N])for(const[c_,m]of[['#4a4a4a',2.3],['#9a9a9a',1.5],['#fff',.8]]){A.strokeStyle=c_;A.lineWidth=w*m;A.beginPath();A.moveTo(X+o,Y);A.lineTo(x+o,y);A.stroke()}X=x;Y=y;a+=(r()-.5)*.8;a+=(-PI/2-a)*.1;w*=.965;if(i%6==4)vein(X,Y,a+(r()<.5?-1:1)*(.5+r()*.4),w*.62,(n-i)*.5|0)}};for(let i=0;i<4;i++)vein((i+r()*.6)*N/4,N,-PI/2,8,22+r()*12)}
+  L.push(A.getImageData(0,0,N,N).data)}
+ const im=A.createImageData(N,N);for(let i=0;i<N*N*4;i+=4){im.data[i]=L[0][i];im.data[i+1]=L[1][i];im.data[i+2]=L[2][i];im.data[i+3]=255}A.globalCompositeOperation='source-over';A.putImageData(im,0,0);
+ const t=new T.CanvasTexture(A.canvas);t.wrapS=t.wrapT=T.RepeatWrapping;const m=gooMt=new T.MeshPhongMaterial({vertexColors:true,skinning:true,emissive:0xffffff,emissiveMap:t,shininess:260,specular:0x2c3224});
+ m.onBeforeCompile=s=>{s.uniforms.uT=gooT;s.vertexShader='varying float vG;\n'+s.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\nvG=length(boneMatX[0].xyz)*length(boneMatX[1].xyz)*length(boneMatX[2].xyz);');
+  s.fragmentShader='varying float vG;uniform float uT;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`if(vUv.x+vUv.y<.001){float e=abs(dot(normal,normalize(vViewPosition)));totalEmissiveRadiance=vColor*(.3+.75*e*e);diffuseColor.rgb=vec3(0.);}else{
+ vec3 V=normalize(vViewPosition),up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz,Tn=normalize(cross(up,normal)+vec3(1e-4)),Bn=cross(normal,Tn);float nv=max(dot(normal,V),0.),gl=clamp(1.+(vG-1.)*1.5,.85,2.4);
+ vec2 po=vec2(dot(V,Tn),dot(V,Bn))/(nv+.4);
+ float big=texture2D(emissiveMap,vUv-po*.16-vec2(0.,uT*.025)).r,sm=texture2D(emissiveMap,vUv*1.7-po*.09-vec2(.3,uT*.05)).g,ve=texture2D(emissiveMap,vUv-po*.012).b;
+ float pf=1.-smoothstep(.76,.95,vUv.y);big=mix(.3,big,pf);sm=mix(.15,sm,pf);float d=.13+.32*nv*nv+.75*big*(.35+.65*nv)+.5*sm*nv;
+ vec3 c=vColor*d*gl;c+=vec3(.55,.5,.12)*big*big*nv*.5*gl*vColor.g;c*=1.-.72*ve;
+ float rm=1.-nv;c+=mix(vColor,vec3(.9,1.,.7),.35)*rm*rm*rm*.7;
+ totalEmissiveRadiance=c;diffuseColor.rgb*=.16*(1.-.6*ve);}`)};return m}
+/* extra tools: surf = a point on a lumpy egg in a direction, patch = a plate lying on it, vine = a strand along it, hair, a light jointed leg */
+function bugKit(seed){const k=rigKit(seed),{V3,put,mx4,tube,spike,bone,at,uv,r,rr,ID}=k;
+ const surf=(o,s,f)=>(x,y,z,h)=>{const l=hyp(x,y,z)||1;x/=l;y/=l;z/=l;const q=(f?f(x,y,z):1)+(h||0);return[o[0]+x*s[0]*q,o[1]+y*s[1]*q,o[2]+z*s[2]*q]};
+ const egg=(B,S,w,h,cf,pz)=>{const g=new T.SphereGeometry(1,w,h),u=g.attributes.uv,p=g.attributes.position;if(pz)g.rotateX(PI/2);const D=[];for(let i=0;i<p.count;i++){const a=[p.getX(i),p.getY(i),p.getZ(i)];D.push(a);p.setXYZ(i,...S(...a));u.setXY(i,u.getX(i)*2+.01,u.getY(i)*.96+.02)}g.computeVertexNormals();
+  /* same normals on both sides of the seam */
+  const n=g.attributes.normal;for(let j=0;j<=h;j++){const a=j*(w+1),b=a+w,v=V3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}
+  uv(1);put(B,g,ID,(c,x,y,z,i)=>cf(c,...D[i]));uv(3)};
+ const patch=(B,S,d,a,b,rot,cf,o)=>{o=o||{};const n=o.n||10,R=[0,.55,.88,1],H=[o.h||.07,(o.h||.07)*.9,(o.h||.07)*.7,-.03],D=V3(...d).normalize(),X=V3(0,1,0).cross(D);if(X.length()<.1)X.set(1,0,0);X.normalize();const Y=D.clone().cross(X),P_=[],U=[],I=[],ro=[];for(let q=0;q<n;q++)ro.push(1+(o.j==null?.12:o.j)*(r()*2-1));
+  for(let i=0;i<4;i++)for(let q=0;q<n;q++){const t=q/n*PI*2,m=R[i]*(ro[q]),x=cos(t)*a*m,y=sin(t)*b*m,cx=x*cos(rot)-y*sin(rot),cy=x*sin(rot)+y*cos(rot),v=D.clone().addScaledVector(X,cx).addScaledVector(Y,cy);P_.push(...S(v.x,v.y,v.z,H[i]));U.push(x+.5,y+.5);if(i){const e=(i-1)*n,f=i*n,w=(q+1)%n;I.push(e+q,f+q,f+w,e+q,f+w,e+w)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I.slice(0,0).concat(I.filter((_,i)=>{const t=(i/3|0)*3;return I[t]!=I[t+1]})));g.computeVertexNormals();put(B,g,ID,(c,x,y,z,i)=>cf(c,R[i/n|0],y))};
+ const vine=(B,S,L,w,c0,c1,o)=>tube(B,L.map(q=>S(q[0],q[1],q[2],q[3]||0)),typeof w=='function'?w:t=>w*(1-t*.6),c0,c1,Object.assign({n:6,k:5},o));
+ /* a hair is one thin triangle */
+ const hair=(B,p,d,l,w,c0,c1)=>{const D=V3(...d).normalize(),X=V3(rr(-1,1),rr(-1,1),rr(-1,1)).cross(D).normalize().multiplyScalar(w),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([p[0]-X.x,p[1]-X.y,p[2]-X.z,p[0]+X.x,p[1]+X.y,p[2]+X.z,p[0]+D.x*l,p[1]+D.y*l-l*.12,p[2]+D.z*l],3));const n=X.clone().cross(D).normalize();if(n.y<0)n.negate();g.setAttribute('normal',new T.Float32BufferAttribute([n.x,n.y,n.z,n.x,n.y,n.z,n.x,n.y,n.z],3));g.setIndex([0,1,2]);const a=new T.Color(c0),b=new T.Color(c1);put(B,g,ID,(c,x,y,z,i)=>c.copy(i==2?b:a))};
+ /* plain: glowing slime without veins and bubbles, for everything added after vertex number n */
+ const plain=(B,n)=>{for(let i=n*2;i<B.u.length;i+=2){B.u[i]=.3;B.u[i+1]=.965}};
+ const legL=(B,n,s,root,knee,foot,w,c,o)=>{o=o||{};bone(n,'root',root,o.o||0);at(n);const an=[knee[0]+(foot[0]-knee[0])*.66+s*.07,knee[1]*.34,knee[2]+(foot[2]-knee[2])*.66],K_=o.k||5,mid=(a,b,y)=>[(a[0]+b[0])/2,(a[1]+b[1])/2+y,(a[2]+b[2])/2];
+  const a=tube(B,[root,mid(root,knee,.05),knee],t=>w*(.8+.42*sin(PI*Math.min(1,t*1.15))-.18*t),c[0],c[1],{n:3,k:K_}),b=tube(B,[knee,mid(knee,an,.02),an],t=>w*(.72+.3*sin(PI*Math.min(1,t*1.4))-.32*t),c[1],c[2],{n:3,k:K_});tube(B,[an,mid(an,foot,0),foot],t=>w*.4*(1-t)+.008,c[2],c[3],{n:2,k:K_});put(B,new T.SphereGeometry(w*.84,6,4),mx4(knee),q=>q.setHex(c[2]));
+  const nh=o.hair==null?5:o.hair;for(let i=0;i<nh;i++){const C_=i<nh*.4?a:b,t=i<nh*.4?.35+i*.35:.15+(i-nh*.4)/(nh*.6)*.7,q=C_.getPointAt(Math.min(.95,t)),g=C_.getTangentAt(Math.min(.95,t)),d=V3(s*(.5+r()*.4),1-r()*.5,rr(-.7,.7));d.addScaledVector(g,-g.dot(d)).normalize();hair(B,[q.x+d.x*w*.5,q.y+d.y*w*.5,q.z+d.z*w*.5],[d.x+g.x*.5,d.y+g.y*.5,d.z+g.z*.5],o.hl||.16,w*(o.hw||.22),c[4],c[5])}};
+ return Object.assign(k,{surf,egg,patch,vine,hair,legL,plain})}
+
+/* Spider: dark violet, hairy, with a bright chevron pattern on its back */
+RIGS.b_spider=()=>{const k=bugKit(101),{mk,lump,span,spike,tube,mot,hex,glo,bone,at,nz,put,mx4,rr,V3,surf,egg,patch,vine,hair,legL,plain,uv}=k,B=mk(),E=mk(),V=0xc8f02a,HR=0x7a5cb4,sh=mot(0x1a0f2e,0x040208);
+ at('root');const TS=surf([0,.6,.3],[.4,.27,.48],(x,y,z)=>1+.1*Math.max(0,y)*Math.max(0,z+.3)-.07*Math.exp(-Math.pow(x/.14,2)-Math.pow((z+.25)/.3,2))*Math.max(0,y));egg(B,TS,13,8,(c,x,y,z)=>{sh(c,x,y,z);if(Math.abs(x)<.2&&y>.3)c.lerp(new T.Color(0x3a2466),.6)});
+ lump(B,[0,.62,-.2],[.13,.12,.16],hex(0x140c22),{w:7,h:5});
+ for(let i=0;i<46;i++){const a=rr(-2.9,2.9),y=rr(.1,.9),m=Math.sqrt(1-y*y);if(cos(a)>.75&&y<.7)continue;hair(B,TS(sin(a)*m,y,cos(a)*m),[sin(a)*.8,.7,cos(a)*.4-.4],rr(.09,.16),.018,0x1c1030,HR)}
+ /* eight eyes: two big ones in front, two above, four at the sides */
+ for(const s of[-1,1]){for(const[x,y,z,q,w,h]of[[.115,.68,.76,.105,9,6],[.3,.72,.62,.066,6,4],[.09,.83,.65,.06,5,4],[.235,.845,.5,.05,5,4]]){uv(0);lump(E,[s*x,y,z],[q,q,q*.9],glo(V,1.1),{w,h});uv(3)}
+  tube(B,[[s*.32,.8,.76],[s*.18,.81,.84],[s*.03,.74,.84]],t=>.03+.018*sin(PI*t),0x1c1230,0x4a3278,{n:3,k:4})}
+ /* jaws with fangs, and two feelers */
+ bone('jL','root',[-.12,.52,.68]);bone('jR','root',[.12,.52,.68]);
+ for(const s of[-1,1]){at(s<0?'jL':'jR');span(B,[s*.12,.56,.66],[s*.13,.4,.92],.115,.12,(c,x,y,z)=>{sh(c,x,y,z);c.multiplyScalar(1.3)},{w:6,h:5});tube(B,[[s*.13,.4,.9],[s*.17,.24,1],[s*.09,.1,.95]],t=>.056*(1-t)+.004,0x1a0e10,0xffe9b8,{n:4,k:5,e:1.3});
+  tube(B,[[s*.25,.52,.66],[s*.36,.62,.95],[s*.31,.36,1.14]],t=>.05-.012*t,0x2c1c48,0x120a20,{n:3,k:4});hair(B,[s*.35,.6,.95],[s*.6,.8,.3],.13,.018,0x24163c,HR)}
+ /* abdomen */
+ bone('ab','root',[0,.62,-.2]);at('ab');const AS=surf([0,.86,-.82],[.62,.55,.78],(x,y,z)=>1+.05*z*Math.max(0,-y)+.03*nz(x,y,z)-.05*Math.max(0,-z)*Math.abs(x));
+ egg(B,AS,16,12,(c,x,y,z)=>{sh(c,x,y*1.1,z);const q=nz(x*1.6+1,y*1.6,z*1.6);if(q>.2)c.lerp(new T.Color(0x33185a),.6);if(y<-.3)c.multiplyScalar(.6)},1);
+ uv(0);for(let i=0;i<4;i++){const z=.62-i*.42,w=.52-.07*i,y=.8;vine(E,AS,[[-w,y*.72,z-.36,.004],[-w*.45,y,z-.1,.008],[0,y,z+.08,.012],[w*.45,y,z-.1,.008],[w,y*.72,z-.36,.004]],t=>.012+(.05-.006*i)*Math.pow(sin(PI*t),.7),i==0?0xb060ff:0xb050ff,i==0?0xb060ff:0xb050ff,{n:6,k:4})}
+ for(let i=0;i<3;i++)patch(E,AS,[0,.8,.42-i*.42],.085-.012*i,.1-.014*i,0,glo(V,.95),{n:6,j:0,h:.025});uv(3);
+ for(let i=0;i<138;i++){const a=rr(-1.9,1.9),z=rr(-.95,.75),x=sin(a),y=cos(a)*.95+.15;const p=AS(x,y,z),l=rr(.1,.2);hair(B,p,[x*.9,y*.8,z*.4-.75],l,.018,0x1c1030,HR)}
+ for(const s of[-1,1])tube(B,[AS(s*.12,-.25,-1),[s*.09,.72,-1.72]],t=>.05*(1-t)+.006,0x2a1a44,0x9a80c8,{n:2,k:5});
+ const LC=[0x140b24,0x26163f,0x0d0717,0x050308,0x160c28,HR];let n=0;for(const s of[-1,1]){const S_=s<0?'L':'R',l=(i,r_,q,f)=>legL(B,'l'+S_+i,s,[s*r_[0],.58,r_[1]],[s*q[0],q[1],q[2]],[s*f[0],0,f[1]],.082,LC,{o:n++*1.7,hair:15,hl:.15,hw:.2});l(0,[.27,.55],[.72,1.08,1.05],[1.02,1.5]);l(1,[.33,.38],[.98,1.14,.62],[1.5,.85]);l(2,[.33,.18],[.98,1.12,-.05],[1.52,-.3]);l(3,[.27,0],[.82,1.1,-.75],[1.22,-1.3])}
+ return Object.assign(k.done(.99,[0,0,.2],[[B,shellM(k,0x6a3ad0,{shininess:30,specular:0x1e1a2c,emissive:0x05020a})],[E,gooM()]]),{sh:1.2})};
+BPOSE.spider=(b,j,dt)=>{const t=now+b.id*1.7,a=b.atk>.55?1:0,k=Math.min(1,dt*14),o=a?.55:.1+.07*sin(t*5);j.jL.rotation.y=lerp(j.jL.rotation.y,-o,k);j.jR.rotation.y=lerp(j.jR.rotation.y,o,k);j.jL.rotation.x=j.jR.rotation.x=lerp(j.jL.rotation.x,a?.45:0,k);
+ const q=1+.022*sin(t*2.6);j.ab.scale.set(q,q,1+.01*sin(t*2.6));j.ab.rotation.x=.05*sin(t*1.7)+(b.mv?.035*sin(b.ph*2):0);j.ab.rotation.y=b.mv?.06*sin(b.ph):0};
+
+/* Spitter: green, with a tube for a mouth and swollen acid glands on its throat and back */
+RIGS.b_spitter=()=>{const k=bugKit(113),{mk,lump,span,spike,tube,mot,hex,glo,bone,at,nz,put,mx4,rr,V3,uv,surf,egg,patch,vine,hair,legL,plain}=k,B=mk(),G=mk(),V=0xc8ff4a,AC=0x9cf028,TP=0xc8d86a,sh=mot(0x17431f,0x030c06),goo=(a,d)=>{const A=new T.Color(a),D=new T.Color(d);return(c,x,y,z)=>c.copy(D).lerp(A,clamp(.6+.5*y,0,1))};
+ at('root');const TS=surf([0,.62,.22],[.42,.28,.52],(x,y,z)=>1+.12*Math.max(0,y)*Math.exp(-Math.pow((Math.abs(x)-.45)/.25,2)));egg(B,TS,14,9,(c,x,y,z)=>{sh(c,x,y,z);if(nz(x*2,y*2,z*2)>.25)c.lerp(new T.Color(0x5a7a26),.55)});
+ lump(B,[0,.76,.62],[.27,.2,.24],sh,{w:12,h:8});
+ for(const s of[-1,1]){uv(0);for(const[x,y,z,q,w,h]of[[.18,.88,.76,.095,8,6],[.075,.97,.68,.052,5,4],[.27,.84,.58,.05,5,4],[.17,.95,.52,.042,5,4]])lump(G,[s*x,y,z],[q,q,q],glo(V,1.05),{w,h});uv(3);
+  tube(B,[[s*.33,.93,.62],[s*.22,.97,.78],[s*.1,.87,.84]],t=>.03+.02*sin(PI*t),0x0a2010,0x3a7a3a,{n:3,k:5});for(let i=0;i<3;i++)spike(B,TS(s*(.6+.1*i),.75,.3-i*.5),[s*.7,1,-.3],.2,.045,0x123018,TP,{n:2,k:4});
+  tube(B,[[s*.24,.55,.62],[s*.42,.6,.9],[s*.36,.3,1.12]],t=>.05-.015*t,0x1c4a24,0x06140a,{n:4,k:5})}
+ /* throat gland and mouth tube */
+ bone('th','root',[0,.68,.6]);at('th');const GS=surf([0,.43,.78],[.28,.25,.26],(x,y,z)=>1+.05*nz(x*1.5,y*1.5,z*1.5));egg(G,GS,12,8,goo(0xc8ff3a,0x4a9a14));for(const s of[-1,1])vine(B,GS,[[s*.9,.5,-.5,.02],[s*.8,.05,.45,.02],[s*.2,-.55,.8,.02]],.028,0x16381c,0x2c6a34,{n:4,k:4});
+ const TB=[[0,.66,.7],[0,.64,.95],[0,.72,1.2],[0,.9,1.36]];tube(B,TB,t=>.15-.07*t+.02*Math.abs(sin(t*PI*5))+.055*Math.pow(t,6),0x123a1a,0x4a7426,{n:9,k:8});put(B,new T.TorusGeometry(.125,.035,4,8),mx4([0,.905,1.365],[-.75,0,0]),hex(0x8aa83a));uv(0);lump(G,[0,.9,1.355],[.1,.1,.03],glo(AC,1.1),{w:8,h:5,e:[-.75,0,0]});uv(3);
+ for(let i=0;i<5;i++){const a=i/5*PI*2+PI/2;spike(B,[cos(a)*.13,.91+sin(a)*.09,1.37-sin(a)*.09],[cos(a)*.45,sin(a)*.4+.65,.75-sin(a)*.3],.13,.028,0x5a7a2a,0xf2f0c0,{n:2,k:4})}
+ {const n=G.p.length/3;tube(G,[[.03,.84,1.44],[.035,.74,1.47],[.03,.64,1.47]],t=>.026-.014*t,0x9ae02a,0xc8f04a,{n:2,k:4});lump(G,[.03,.61,1.47],[.036,.055,.036],hex(0xc8f04a),{w:6,h:4});plain(G,n)}
+ /* abdomen: a dark cup with the acid sac bulging out of it */
+ lump(B,[0,.62,-.2],[.17,.15,.18],hex(0x0a1c0e),{w:7,h:5});const f_=(x,y,z)=>1+.04*nz(x*1.3,y*1.3,z*1.3)+.02*sin(z*9)*Math.max(0,.4-y),AS=surf([0,.88,-.72],[.6,.54,.72],f_);
+ bone('sac','root',[0,.7,-.5]);at('sac');egg(G,AS,18,13,(c,x,y,z)=>goo(AC,0x1c5a10)(c,x,y-.1,z));
+ for(const[x,y,z,q]of[[.1,1,.25,.15],[-.5,.8,-.25,.12],[.5,.75,-.45,.1],[-.35,.85,.45,.085],[.12,.95,-.6,.09]]){const p=AS(x,y,z,-.02),n=G.p.length/3;lump(G,p,[q,q,q],goo(0xdcff4a,0x7ac81e),{w:7,h:6});plain(G,n)}
+ at('root');const cup=(c,t,y)=>{c.setHex(0x143a1c).lerp(new T.Color(0x9ab848),t>.8?.6:0);c.multiplyScalar(.75+.35*y)};
+ for(const s of[-1,1]){for(let i=0;i<3;i++){patch(B,AS,[s*.95,-.28,.62-i*.58],.36,.55,s*(.25),cup,{n:7,h:.075});spike(B,AS(s*.9,.12,.6-i*.58,.05),[s*1,.75,-.45],.24,.05,0x123018,TP,{n:2,k:4})}}patch(B,AS,[0,-.9,.1],.6,.9,0,cup,{n:7,h:.05});patch(B,AS,[0,-.1,-1],.55,.42,0,cup,{n:8,h:.07});patch(B,AS,[0,-.05,1],.5,.4,0,cup,{n:7,h:.06});
+ const LC=[0x113018,0x285a28,0x0c2210,0x040a05,0x06160a,TP];let n=0;for(const s of[-1,1]){const S_=s<0?'L':'R',l=(i,r_,q,f)=>legL(B,'l'+S_+i,s,[s*r_[0],.58,r_[1]],[s*q[0],q[1],q[2]],[s*f[0],0,f[1]],.085,LC,{o:n++*1.7,hair:3,hl:.17,hw:.42});l(0,[.28,.5],[.76,.98,.98],[1.1,1.42]);l(1,[.36,.32],[1.02,1.02,.55],[1.5,.8]);l(2,[.36,.1],[1.02,1.02,-.1],[1.52,-.3]);l(3,[.28,-.08],[.92,1,-.75],[1.3,-1.25])}
+ return Object.assign(k.done(1.08,[0,0,.15],[[B,shellM(k,0x3ac04a,{shininess:32,specular:0x20281e,emissive:0x020602})],[G,gooM()]]),{sh:1.3})};
+/* the glands fill up before each shot (b.tm, only the host knows it), and the mouth kicks back when a drop leaves it */
+BPOSE.spitter=(b,j,dt)=>{gooT.value=now;const t=now+b.id*1.7;b.spS=(b.spS==null?1:b.spS)+dt;if(b.spS>.5)for(const p of proj)if(!p.web&&hyp(p.x-b.x,p.z-b.z)<.8&&p.l>3.6){b.spS=0;break}
+ const ch=isHost()?clamp(1-b.tm/.8,0,1):clamp((b.spS-1.4)/.8,0,1)*.7,k=b.spS<.45?sin(PI*Math.pow(b.spS/.45,.6)):0,pu=ch*ch;const s=1+.03*sin(t*3)+.3*pu+.03*pu*sin(now*38)-.16*k,z=1-.12*pu+.3*k;j.th.scale.set(s,s,z);j.th.rotation.x=.1*pu-.22*k;
+ const a=1+.025*sin(t*2.2)+.1*pu-.09*k;j.sac.scale.set(a*(1+.015*sin(t*6)),a,a);j.sac.rotation.z=.04*sin(b.ph)};
+
+/* Bloater: a walking slime bomb. Tiny head and legs under a huge stretched sac */
+RIGS.b_bloater=()=>{const k=bugKit(127),{mk,lump,span,spike,tube,mot,hex,glo,bone,at,nz,put,mx4,rr,r,V3,uv,surf,egg,patch,vine,hair,legL,plain}=k,B=mk(),G=mk(),sh=mot(0x3c3014,0x0a0703),A0=new T.Color(0xb4f41e),A1=new T.Color(0x4a960e),A2=new T.Color(0x1c3006);
+ const BL=[[-.85,.2,.5,.2],[.4,.85,.3,.22],[.1,.75,-.85,.17]],ff=(x,y,z)=>{let q=1.02+.05*nz(x*1.1+.4,y*1.1,z*1.1)-.13*Math.max(0,y)*Math.abs(x)-.05*Math.pow(Math.max(0,-y),2)*Math.abs(x)+.07*Math.max(0,-y)*Math.max(0,.5-z);for(const[a,b,c,w]of BL)q+=.11*Math.exp(-((x-a)**2+(y-b)**2+(z-c)**2)/.09);return q},S=surf([0,.98,-.3],[.8,.63,.92],ff);
+ /* little body under the sac */
+ at('root');lump(B,[0,.5,.12],[.3,.2,.62],sh,{w:9,h:6,z:1});lump(B,[0,.52,.6],[.25,.21,.2],sh,{w:9,h:6});
+ bone('hd','root',[0,.52,.72]);at('hd');lump(B,[0,.54,.9],[.23,.19,.2],(c,x,y,z)=>{sh(c,x*2,y*2,z*2);if(y>.05)c.lerp(new T.Color(0x7a6428),.35)},{w:12,h:8,f:(x,y,z)=>1+.1*Math.max(0,y)*Math.abs(x)});
+ for(const s of[-1,1]){uv(0);lump(G,[s*.14,.6,1.03],[.085,.085,.07],glo(0xffa01a,1.3),{w:9,h:6});lump(G,[s*.225,.55,.93],[.042,.042,.042],glo(0xffb42a,.95),{w:6,h:4});uv(3);
+  tube(B,[[s*.25,.66,.95],[s*.15,.705,1.07],[s*.05,.65,1.1]],t=>.022+.018*sin(PI*t),0x2a1e0c,0x8a743a,{n:3,k:4});tube(B,[[s*.1,.44,1.02],[s*.16,.36,1.18],[s*.04,.33,1.27]],t=>.045*(1-t)+.005,0x3a2a10,0xf0d8a0,{n:4,k:5});tube(B,[[s*.09,.7,.96],[s*.22,.86,1.12],[s*.38,.8,1.34]],t=>.022-.01*t,0x3a2e14,0x9a8444,{n:4,k:4})}
+ /* the sac */
+ bone('sac','root',[0,.62,-.1]);at('sac');egg(G,S,24,16,(c,x,y,z)=>{c.copy(A1).lerp(A0,clamp(.45+.75*y+.25*z,0,1));if(y<-.35)c.lerp(A2,clamp((-y-.35)*2,0,.85))});
+ /* broken shell plates, pushed apart by the pressure */
+ const pl=(c,t,y)=>{c.setHex(t>.95?0x120c04:0x33260e).lerp(new T.Color(0x7a5e28),t<.5?.55:t<.6?.3:0).multiplyScalar(.6+.35*y)};
+ for(const[x,y,z,a,b,q]of[[-.32,1,.62,.3,.21,-.35],[.38,1,-.02,.27,.2,.12],[-.34,1,-.06,.3,.2,-.12],[.3,1,-.55,.27,.2,-.2],[-.3,.85,-.72,.26,.19,.25]])patch(B,S,[x,y,z],a,b,q,pl,{n:8,h:.055,j:.24});
+ for(const s of[-1,1])for(let i=0;i<3;i++)patch(B,S,[s*1,-.62,.55-i*.6],.26,.2,s*.3,pl,{n:7,h:.05,j:.15});
+ /* blisters: small ones on the sac, two groups on their own bones */
+ const bl=(x,y,z,q)=>{const p=S(x,y,z,-.02),n=G.p.length/3;lump(G,p,[q,q,q],(c,X,Y)=>c.setHex(0x80d018).lerp(new T.Color(0xe2ff4a),clamp(.5+Y/q*.6,0,1)),q>.12?{w:10,h:7}:{w:6,h:4});plain(G,n)};
+ for(const q of[[.1,.75,-.85,.14],[.85,.1,.45,.1],[-.8,.6,-.35,.14],[.3,.15,.95,.09],[.9,.2,-.6,.09]])bl(...q);
+ bone('b1','sac',S(-.85,.2,.5));at('b1');bl(-.85,.2,.5,.19);bl(-.62,.42,.72,.1);bl(-.95,-.12,.42,.08);
+ bone('b2','sac',S(.4,.85,.3));at('b2');bl(.4,.85,.3,.21);bl(.68,.66,.38,.11);bl(.16,.8,.62,.085);
+ /* slime running down */
+ at('sac');for(const[a,h,y1,l,w]of[[.72,.5,-.75,.16,.05],[-.85,.3,-.78,.24,.045],[1.3,.35,-.72,.2,.055],[-1.45,.45,-.75,.17,.05],[2.6,.35,-.7,.22,.05]]){const n=G.p.length/3,p=[];for(let i=0;i<4;i++){const y=h+(y1-h)*i/3,q=Math.sqrt(1-y*y),A=a+.08*sin(i*2+a);p.push(S(sin(A)*q,y,cos(A)*q,i?.012:-.02))}const e=p[3];p.push([e[0]*1.02,e[1]-l,e[2]]);tube(G,p,t=>w*(1.15*Math.min(1,.2+t*3)-.62*t),0x7ac81e,0xc8f04a,{n:6,k:4});lump(G,[p[4][0],p[4][1]-w*.5,p[4][2]],[w*1.1,w*1.6,w*1.1],hex(0xc8f04a),{w:7,h:5});plain(G,n)}
+ const LC=[0x2e2410,0x5e4e22,0x241a0a,0x0a0703,0x161006,0xa8883e];let n=0;for(const s of[-1,1]){const S_=s<0?'L':'R',l=(i,z,q,f)=>legL(B,'l'+S_+i,s,[s*.24,.5,z],[s*q[0],q[1],q[2]],[s*f[0],0,f[1]],.07,LC,{o:n++*1.9,hair:3,hl:.11,hw:.3});l(0,.55,[.66,.74,.85],[.86,1.12]);l(1,.2,[.98,.72,.28],[1.16,.36]);l(2,-.2,[.96,.66,-.55],[1.14,-.85])}
+ return Object.assign(k.done(1.35,[0,0,-.05],[[B,shellM(k,0x8a8a2a,{shininess:36,specular:0x2c2818,emissive:0x040300})],[G,gooM()]]),{sh:1.35})};
+/* it swells, glows and shakes more the closer it gets to a player */
+BPOSE.bloater=(b,j,dt)=>{gooT.value=now;const q=near(b),t=now+b.id*1.7,d=hyp(q.x-b.x,q.z-b.z),k=b.swl=lerp(b.swl||0,clamp((8.5-d)/6,0,1),Math.min(1,dt*5));b.swT=(b.swT||0)+dt*(2.2+9*k);
+ const br=sin(b.swT),w=(b.mv?.035*sin(b.ph*2):0)+.012*sin(t*3.1),g=1+.17*k+(.018+.035*k)*br;j.sac.scale.set(g*(1-w*.6),g*(1+w),g*(1-w*.5));j.sac.rotation.z=(b.mv?.07*sin(b.ph+.6):0)+.02*sin(t*1.9)+.02*k*sin(now*41);j.sac.rotation.x=.035*sin(b.ph*2+1);
+ for(const[n,o,v]of[['b1',0,.55],['b2',.45,.42]]){const p=(t*v*(1+k)+o)%1;j[n].scale.setScalar(p<.86?.86+.36*p*p+.02*sin(now*17+o*9):lerp(1.13,.86,(p-.86)/.14))}
+ j.hd.rotation.set(.16*sin(t*3.7)+.1*sin(t*9.1)*k,.3*sin(t*2.3)+.12*sin(t*7.3),.14*sin(t*3.1));for(const l of b.legs)l.rotation.z+=.05*sin(now*(16+14*k)+l.userData.o*3)*(.4+k)};
+
 /* Dune Stinger: blue-black scorpion with bone edges and turquoise venom */
 RIGS.scorp=()=>{const k=rigKit(21),{mk,lump,span,spike,leg,tube,mot,hex,glo,bone,at,nz,eye,rr}=k,B=mk(),E=mk(),V=0x2af0d8,sh=mot(0x1e4458,0x03070b),GD=0xe8a848,edge=(z0,f)=>(c,x,y,z)=>{(f||sh)(c,x,y,z);if(z<z0)c.lerp(new T.Color(GD),z<z0*1.18?.85:.4)};
  at('root');
