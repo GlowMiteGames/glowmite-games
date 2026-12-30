@@ -61,6 +61,10 @@ Co-op (Bug Basher FPS; "co-op base" and "co-op" blocks in its index.html, `/api/
 - Names come from `NICKS`, characters, outfits, weapon skins and charms from `CHARS`, `WSKIN` and `CHARM`: friends get their position in the list, so only add at the end. No free text.
 - Old and new versions can't play together. After a change to the messages, both players need to reload.
 
+Looks and packs (Bug Basher FPS; "cosmetics" and "store" blocks):
+- `S.cos` lists what is unlocked, `S.ch`, `S.sty`, `S.ws`, `S.wc` what is worn. Never any stats.
+- The money store (`PACKS`, `STORE`) shows only on test copies and never charges. On the live site its buttons vanish and locked things say "Coming soon". Before real payments: a payment company's own page, the purchase confirmed by the server, refunds, and the privacy page. Keep it off on itch.io and game portals.
+
 Café visits (Mochi's Cozy Café; "friends" section in its index.html, `/api/cafe` and `/api/cafes` in worker/index.js):
 - A friend code is made from the save code one way. Never show or send the save code to visitors.
 - Visits are off until the player opens their café. Visitors read the owner's latest online save through `look()`, which lists everything they can see. Add nothing private to it.
