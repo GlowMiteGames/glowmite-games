@@ -3897,7 +3897,7 @@ reflectedLight.directDiffuse+=(diffuseColor.rgb*.5+.04)*rm*(gK==1.?.55:.3)*(.45+
    const e=(s,v,h)=>{const p=f(s,v),t=th*(1-Math.abs(s)*.6)*Math.sqrt(1-Math.pow(v,3))+h;return[p[0]+up[0](p)*t,p[1]+up[1](p)*t,p[2]+up[2](p)*t]};put(B,tube(seq(6,q=>e(0,q*.95,.0)),t=>.0028*(1-.7*t),{n:6,k:4}),0,D,o);if(!sv)for(const s of[-1,1])for(const v of[.18,.46])put(B,tube([e(0,v,0),e(s*.35,v+.09,.0004),e(s*.72,v+.15,.0002)],.0014,{n:3,k:4}),0,D,o)};
   /* ==== Franken-Stocker: the night stocker who never clocked out, put back together from spare parts. Spooky-fun, for all ages: no wounds, no blood, cloth stays clean ==== */
   if(i==3){const PL=k.pel,WH=0xffffff,OW=0xe6b48a,BL=0x9ccbe6,LI=0xc3a6e6,ST=0x2a2438,TH=0xf2f4e8,DG=dim(GR,.62),RU={t:2,g:.3},N1={t:1.12},CR=0xf6eed8,M=(m,p,e,s)=>m.clone().multiply(mx4(p,e,s)),ax=(x,y,z)=>[0,y,0],hc=()=>[0,HC,.01],YL=0xf7c52a,OR=0xf07a22,EX=.043,ER=.0305;
-   /* one picture, 1024 wide: face | shirt, plaid, bread, jar label, bag, paper cap, tags, stickers; below: bib, apron skirt, cereal-box patches, swirl eye. The white strip between is what plain colours read */
+   /* one picture, 1024 wide: face | shirt, plaid, bread, jar label, bag, tags, stickers; below: bib, apron skirt, cereal-box patches, swirl eye. The white strip between is what plain colours read */
    const Q=(a,b,c,d)=>[a/1024,1-d/1024,c/1024,1-b/1024],R_F=Q(0,0,512,480),R_S=Q(516,4,764,236),R_P=Q(772,4,1020,116),R_BR=Q(772,124,892,236),R_J=Q(900,124,1020,236),R_BG=Q(516,244,764,476),R_C=Q(772,244,1020,316),R_T1=Q(772,324,830,476),R_T2=Q(836,324,892,476),R_BC=Q(900,324,1020,396),R_RE=Q(900,404,1020,476),R_B=Q(2,548,510,782),R_K=(a,b)=>Q(2+508*a,790,2+508*b,1020),R_1=Q(516,548,764,700),R_2=Q(772,548,1020,700),R_3=Q(516,708,764,860),R_4=Q(772,708,1020,860),R_5=Q(516,868,764,1020),R_E=Q(770,870,1022,1022);
    const inv=(f,t)=>{let a=-1,b=1;for(let q=0;q<24;q++){const m=(a+b)/2;f(m)<t?a=m:b=m}return(a+b)/2},fpx=(X,Y)=>{const y=clamp(Y/F.h,-.97,.97),t=Math.acos(-y),w=F.w*(1-F.jaw*Math.pow(Math.max(0,-y),1.6))*(1+.13*sm(.2,.85,y)),a=Math.asin(clamp(X/w/sin(t),-1,1));return[(1-(inv(s=>PI*(.45*s+.55*s*s*s),a)+1)/2)*512,(1-(inv(s=>PI*(.5+.5*(.62*s+.38*s*s*s)+.035*(1-s*s)),t)+1)/2)*480]};
    /* where the three skins meet, in metres from the middle of the face */
@@ -3922,8 +3922,6 @@ reflectedLight.directDiffuse+=(diffuseColor.rgb*.5+.04)*rm*(gK==1.?.55:.3)*(.45+
     cl(898,120,124,120,()=>{B(898,120,124,120,'#fff6d8');B(898,120,124,14,'#7a3fa8');B(898,226,124,14,'#7a3fa8');tx('BRAIN',960,160,'800 33px','#7a3fa8');tx('FOOD',960,190,'800 33px','#7a3fa8');tx('mostly mint',960,214,'700 15px','#2f7a44')});
     /* shopping bag */
     cl(514,240,254,240,()=>{B(514,240,254,240,'#fbf8f0');for(let q=0;q<9;q++)L([[514+r()*254,240],[514+r()*254,480]],8,q%2?'#d9d4c6':'#ffffff',.5);const R_='#d8352a';tx('PLEASE',640,340,'800 42px',R_,0,216);tx('COME AGAIN',640,378,'800 37px',R_,0,218);tx('I did!',634,427,'italic 800 58px','#2a3aa8',-.1);L([[578,464],[700,450]],5,'#2a3aa8')});
-    /* paper cap */
-    cl(770,240,254,80,()=>{B(770,240,254,80,'#fdfcf6');B(770,248,254,8,'#2f9a4a');B(770,302,254,8,'#2f9a4a');tx('FRESH',856,280,'800 36px','#2f9a4a');dot(938,280,20,'#d8352a');tx('OUT',938,281,'800 17px','#fff');for(let q=0;q<8;q++)L([[770+r()*254,240],[770+r()*254,320]],1.5,'#b8c4c0',.5)});
     /* tags, barcode, REDUCED */
     B(770,320,62,160,'#ffe14a');B(832,320,64,160,'#ffffff');for(const[X,a,b,c]of[[801,'99','¢','#d8352a'],[864,'½','OFF','#2f7a44']]){B(X-29,322,58,24,c);dot(X,334,7,'#3a3a44');tx(a,X,388,'800 '+(a=='½'?62:46)+'px',c);tx(b,X,442,'800 '+(b=='¢'?46:26)+'px',c)}
     cl(898,320,124,80,()=>{B(898,320,124,80,'#fff');for(let q=0,X=906;X<1012;q++){const w=2+(q*7%4)*1.7;B(X,326,w,52,'#15151c');X+=w+2.5+(q*5%3)*1.6}tx('0 4AM 4EVER',960,389,'800 15px','#15151c')});
@@ -3983,20 +3981,14 @@ reflectedLight.directDiffuse+=(diffuseColor.rgb*.5+.04)*rm*(gK==1.?.55:.3)*(.45+
    {const n0=H.i.length;cap(H,F,{th:.013,f:31,nv:5,line:[[0,.5],[.55,.46],[.9,.3],[1.12,.12],[1.24,-.2],[1.4,-.22],[1.5,.02],[1.72,.1],[1.95,-.12],[2.25,-.38],[2.6,-.44],[PI,-.46]]});
     const rn=mulberry(12),spk=(a,y,L,r,up,c,tw)=>{const Y=y/F.h,q=Math.sqrt(Math.max(0,1-Y*Y)),p=F.H.surf(sin(a)*q,Y,-cos(a)*q,.004),D=V(sin(a)*q,Y*.6+up,-cos(a)*q*.9).normalize(),s=V(cos(a),0,sin(a)).multiplyScalar((tw||0)*L);put(H,tube([p,V(...p).addScaledVector(D,L*.5).addScaledVector(s,.35),V(...p).addScaledVector(D,L).add(s).add(V(0,L*.12,0))],t=>r*Math.pow(1-t,.75)+.0008,{n:5,k:5,e:.8}),0,c||strand(F.hair,F.hair2,40),{g:.35,t:3})};
     /* front, sides and back, short at the ears and long on top */
-    for(let j=0;j<9;j++){const q=j/8*2-1;if(j!=3)spk(q*1.05,.066-.01*q*q,q>-.05?.036+.012*rn():.075+.03*rn(),.0155,q>.1?.3:.75,0,(rn()-.5)*.7-q*.1)}
-    for(let j=0;j<9;j++){const q=j/8*2-1;if(q<.1&&j!=3)spk(q*1.4-.1,.092,.1+.04*rn(),.018,1.2,0,(rn()-.5)*.6)}
+    for(let j=0;j<9;j++){const q=j/8*2-1;if(j!=3)spk(q*1.05,.066-.01*q*q,.072+.03*rn(),.0155,.75,0,(rn()-.5)*.7-q*.1)}
+    for(let j=0;j<9;j++){const q=j/8*2-1;if(j!=3)spk(q*1.4-.1,.092,.1+.04*rn(),.018,1.2,0,(rn()-.5)*.6)}
     for(const s of[-1,1])for(let j=0;j<4;j++)spk(s*(1.35+.27*j),[.045,.052,.04,.03][j],.055+.025*rn(),.0145,.55+.1*j,0,(rn()-.5)*.5);
     for(let j=0;j<8;j++){const q=j/7*2-1;spk(PI+q*1.05,.07,.085+.035*rn(),.018,.7,0,(rn()-.5)*.6)}for(let j=0;j<7;j++){const q=j/6*2-1;spk(PI+q*.95,.022,.06+.025*rn(),.016,.35,0,(rn()-.5)*.6)}
-    for(let j=0;j<7;j++){const a=-.3-j*.42;spk(a,.12,.105+.045*rn(),.019,2.2,0,(rn()-.5)*.5)}
+    for(let j=0;j<11;j++){const a=-.3-j*.55;spk(a,.12,.105+.045*rn(),.019,2.2,0,(rn()-.5)*.5)}
     /* the bolt: a zigzag lock from the hairline to the tips */
     const bo=ext([[-.012,0],[.03,.082],[.006,.084],[.026,.15],[.02,.192],[.004,.165],[-.008,.2],[-.022,.15],[-.03,.068],[-.006,.066]],.009,.0025);const bz=F.H.onF(-.045,HC+.054);put(H,bo,mx4([-.045,HC+.054,bz[2]-.021],[.34,.12,.2]),0xf4faff,{t:5,g:.15,e:.32});
     for(const[a,y,L,q]of[[-.72,.09,.115,.1]])spk(a,y,L,.013,1,0xe6eef6,q)}
-   /* ---- paper stocker cap: folded, crooked, stapled back together ---- */
-   {const Mc=mx4([.036,HC+.118,-.012],[.04,1.05,-.34],1.06),PP={t:5,g:.08},fl=body([[0,.08,.124,0,0,1.75],[.028,.083,.129,0,0,1.75],[.058,.086,.135,0,0,1.7]],(p,a)=>{p[1]+=(p[1]/.058)*.012*(Math.abs(cos(a))-.5)}),cr=[[.0,.074,.117,0,0,1.75],[.05,.068,.117,0,0,1.65],[.083,.05,.112,0,0,1.6],[.09,.034,.104,0,0,1.6],[.072,.008,.08,0,0,1.6],[.07,.001,.03,0,0,1.6]];
-    put(H,loft(cr,30,8),Mc,0xe9ebe4,PP);/* torn notch in the fold */const nt=(a,v)=>v>.9&&Math.abs(a-.55)<.17?-.024:0;
-    for(const s of[-1,1])put(H,grid(18,3,(u,v)=>{const a=s<0?lerp(-PI,0,u):lerp(0,PI,u),p=fl.pt(a,v,.0015);p[1]+=nt(a,v);return p},{c:(x,y,z)=>[0,y,z*.5]}),Mc,WH,Object.assign({r:R_C},PP));
-    put(H,tube(seq(34,t=>{const a=t*PI*2-PI,p=fl.pt(a,1,.001);p[1]+=nt(a,1);return p}).slice(0,-1),.0018,{n:28,k:4,loop:1}),Mc,0xdfe3da,PP);
-    stitch(H,t=>arr(V(...fl.at(lerp(.95,.72,t),lerp(.052,.006,t),.002))),4,.008,.0015,0xc8ccd0,(x,y,z)=>[0,y,z*.5],.0022,{st:1,m:Mc});stitch(H,t=>fl.at(lerp(-1.0,-.72,t),lerp(.054,.006,t),.002),4,.008,.0017,RD,(x,y,z)=>[0,y,z*.5],.0022,{m:Mc,sc:0x8a1f18})}
    /* ---- battery clip behind his left ear, with sparks ---- */
    {const m=mx4([-.134,HC+.026,.022],[.1,.5,-.95]);croc(H,m,RD);put(H,tube([[-.152,HC+.042,.026],[-.17,HC+.045,.05],[-.158,HC+.0,.078],[-.12,HC-.05,.088],[-.075,HC-.085,.06],[-.05,HC-.11,.05]],.0042,{n:14,k:5}),0,RD,RU);
     const Y=0xffcf1a,Cn=0x22c8ff;zap(H,[[-.15,HC+.02,-.0],[-.163,HC+.026,-.012],[-.163,HC+.014,-.016],[-.18,HC+.022,-.026]],.0024,Y);zap(H,[[-.142,HC-.002,.004],[-.156,HC-.008,-.004],[-.151,HC-.02,-.006],[-.166,HC-.03,-.01]],.0022,Cn);zap(H,[[-.165,HC+.05,.01],[-.178,HC+.062,.004],[-.176,HC+.074,.004],[-.192,HC+.086,-.002]],.0022,Y);for(const p of[[-.184,HC+.04,-.02],[-.172,HC-.04,-.012],[-.198,HC+.068,.0]])put(H,ball(.0034,.0034,.0034,5,4),mx4(p),Cn,{t:5,e:.85})}
