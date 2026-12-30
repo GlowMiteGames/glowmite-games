@@ -48,6 +48,7 @@
       if (typeof a !== 'string') return false;
       return d.test(a) && d.test(b) ? a >= b : long.test(a) && long.test(b) && Date.parse(a) >= Date.parse(b);
     }
+    if (typeof b === 'object' && !Object.keys(b).length) return true; // an empty list holds no progress
     if (typeof b !== 'object' || !a || typeof a !== 'object') return false;
     if (Array.isArray(b)) return Array.isArray(a) && b.every(x => a.some(y => JSON.stringify(y) === JSON.stringify(x)));
     return Object.keys(b).every(k => skip.includes(k) || holds(a[k], b[k]));
@@ -63,7 +64,7 @@
       if (day(a) <= day(b) && !holds(a.dc, b.dc)) return false;
       return holds(a, b, ['done', 'prog', 'dc', 'cur', 'sfx', 'timer', 'vib', 'auto', 'music', 'mPref', 'myst', 'track', 'big', 'hc', 'cb', 'look', 'lastShare', 'seenWinter', 'seenWillow', 'theme', 'tut']);
     },
-    'bug-basher-fps': (a, b) => holds(a, b, ['set', 'cur', 'mel', 'tip', 'refund', 'upv']),
+    'bug-basher-fps': (a, b) => holds(a, b, ['set', 'cur', 'mel', 'tip', 'refund', 'upv', 'nick', 'nm', 'ch', 'sty', 'ws', 'wc', 'had']),
     'mochis-cozy-cafe': (a, b) => (a.lvl > b.lvl || (a.xp || 0) >= (b.xp || 0)) && holds(a, b, ['xp', 'last', 'music', 'sfx', 'mute', 'tut', 'sty', 'regD'])
   };
   // Things in these two saves that change without the player getting anywhere: settings, what is worn, the shop clock, daily lists.
@@ -209,6 +210,7 @@
   const moving = NEW && location.origin === OLD ? move() : null;
 
   if (KEY) {
+    const paying = /[?&]shop=/.test(location.search);   // back from the store's payment page: keep notices off the buttons
     const start = Date.now(), before = get(KEY);
     let dirty = false, stop = true, busy = false, last = Date.now() - EVERY + 30000;
     const flush = async leaving => {
@@ -260,7 +262,7 @@
             if (now) await upload(game, now, true);
           }
           if (what === 'push') dirty = true;
-          if (save && !meta().told) { edit(m => { m.told = 1; }); await ready; toast('Your progress is saved online. Find your save code on the GlowMite Games homepage.'); }
+          if (save && !meta().told && !paying) { edit(m => { m.told = 1; }); await ready; toast('Your progress is saved online. Find your save code on the GlowMite Games homepage.'); }
         } else if (before) dirty = true;
         stop = false;
       } catch (e) {

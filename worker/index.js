@@ -6,6 +6,118 @@ const MAX = 512 * 1024, DAY = 864e5, BACKUPS = 5;
 // ads.js asks before loading any ad code in these places: the EEA, the UK and Switzerland, and Quebec below. XX and T1 mean unknown.
 const ASK_FIRST = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH XX T1'.split(' '));
 
+// Store prices are in Canadian dollars. /api/money tells the game which money the player uses (from their country, nothing is stored)
+// and how much of it one Canadian dollar buys, from the Bank of Canada's free daily rates. Only a guide: checkout sets the exact amount.
+const MONEY = { USD: 'US PR GU VI AS MP EC SV PA', EUR: 'AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES MC SM VA AD ME XK', GBP: 'GB IM JE GG', AUD: 'AU', NZD: 'NZ', BRL: 'BR', CNY: 'CN', HKD: 'HK', INR: 'IN', IDR: 'ID', JPY: 'JP', MYR: 'MY', MXN: 'MX', NOK: 'NO', PEN: 'PE', PLN: 'PL', SGD: 'SG', ZAR: 'ZA', KRW: 'KR', SEK: 'SE', CHF: 'CH LI', TWD: 'TW', THB: 'TH', TRY: 'TR' };
+const moneyOf = c => Object.keys(MONEY).find(k => MONEY[k].split(' ').includes(c)) || 'CAD';
+const newestRate = (data, cur, now) => {
+  const k = 'FX' + cur + 'CAD'; let d = '', v = 0;
+  for (const o of data?.observations || []) if (o[k] && +o[k].v > 0 && o.d > d) { d = o.d; v = +o[k].v; }
+  return v && now - Date.parse(d) < 14 * 864e5 ? v : 0; // the list also holds old, discontinued currencies
+};
+async function money(req, url) {
+  const test = !/(^|\.)glowmitegames\.com$/.test(url.hostname) && url.searchParams.get('country'); // test copies can pretend to be elsewhere
+  const c = moneyOf(String(test || req.cf?.country || '').toUpperCase());
+  if (c === 'CAD') return json({ c, r: 1 });
+  try {
+    const f = await fetch('https://www.bankofcanada.ca/valet/observations/group/FX_RATES_DAILY/json?recent=5', { cf: { cacheTtl: 21600, cacheEverything: true }, signal: AbortSignal.timeout(4000) });
+    const v = f.ok ? newestRate(await f.json(), c, Date.now()) : 0;
+    if (v) return json({ c, r: +(1 / v).toPrecision(6) });
+  } catch (e) {}
+  return json({ c: 'CAD', r: 1 });
+}
+
+// The store in Bug Basher FPS. Players pay on Stripe's own page (Checkout with Managed Payments: Stripe is the seller and handles tax and disputes).
+// Card details, names and emails never come here, and Stripe never gets a save code: it only sees a random order number.
+// Orders live in the player's own SaveBox. Nothing is unlocked until Stripe itself says the order is paid, so the page address players return to proves nothing.
+// The key is a Cloudflare secret named STRIPE_KEY, never in this repository. Test copies take only test keys and the live site only live ones.
+// SHOP_LIVE opens the store on the real site. The owner decides that; STORE in the game must be opened with it.
+const SHOP_LIVE = true, SHOP_VERSION = '2026-12-16.endive', SHOP_TAX = 'txcd_10201000', SHOP_DAY = 2000;
+// Prices in Canadian cents. They must match PACKS in the game: this list is what is charged.
+const PACK = {
+  starter: ['Starter Pack', 299, 'GlowMite weapon skin, a charm and 1,500 coins for Bug Basher FPS'],
+  gus: ['Gus Pack', 449, 'Gus with 3 outfits, a weapon skin, a charm and 2,000 coins for Bug Basher FPS'],
+  ivy: ['Ivy Pack', 449, 'Ivy with 3 outfits, a weapon skin, a charm and 2,000 coins for Bug Basher FPS'],
+  sarge: ['Sarge Extras', 299, '2 outfits for Sarge, a weapon skin, a charm and 1,000 coins for Bug Basher FPS'],
+  maya: ['Maya Extras', 299, '2 outfits for Maya, a weapon skin, a charm and 1,000 coins for Bug Basher FPS'],
+  rae: ['Rae Pack', 449, 'Rae with 3 outfits, a weapon skin, a charm and 2,000 coins for Bug Basher FPS'],
+  all: ['Everything Pack', 999, 'Every pack in Bug Basher FPS: Gus, Ivy, Rae, all outfits, weapon skins and charms, and 7,500 coins']
+};
+const realSite = url => /(^|\.)glowmitegames\.com$/.test(url.hostname) || url.hostname === 'glowmite-games.glowmite.workers.dev';
+// The owner's test key is stored as STRIP_KEY, so test copies read both names.
+const testKey = env => String(env.STRIPE_KEY || env.STRIP_KEY || '').trim();
+const shopKey = (env, url) => { const k = realSite(url) ? String(env.STRIPE_KEY || '').trim() : testKey(env); return realSite(url) ? (SHOP_LIVE && /^[rs]k_live_/.test(k) ? k : '') : /^[rs]k_test_/.test(k) ? k : ''; };
+// Test copies only: says why the store is closed. Names and the kind of key, never any part of the key.
+const keyState = env => { const k = testKey(env), names = Object.keys(env).filter(n => typeof env[n] === 'string').slice(0, 20); return { key: !k ? 'missing' : /^[rs]k_test_/.test(k) ? 'test' : /^[rs]k_live_/.test(k) ? 'live, not allowed here' : /^pk_/.test(k) ? 'publishable, needs the secret one' : 'not a Stripe key', limited: /^rk_/.test(k), names }; };
+// Shops in Canada and the US show prices before tax. Everywhere else the shown price must already include it.
+const taxAdded = (req, url) => ['CA', 'US'].includes(String((!realSite(url) && url.searchParams.get('country')) || req.cf?.country || '').toUpperCase());
+async function stripe(env, key, path, form) {
+  const base = /_test_/.test(key) && env.STRIPE_API || 'https://api.stripe.com/v1/'; // STRIPE_API: a stand-in for Stripe in automatic tests
+  const r = await fetch(base + path, { method: form ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + key, 'stripe-version': SHOP_VERSION }, body: form ? new URLSearchParams(form) : undefined, signal: AbortSignal.timeout(12000) });
+  const b = await r.json();
+  if (!r.ok) { console.log('stripe', r.status, b.error?.type, b.error?.code, b.error?.param, b.error?.message); throw Error('stripe ' + r.status + ' ' + (b.error?.code || '') + ' ' + (b.error?.param || '') + ' ' + String(b.error?.message || '').replace(/[rs]k_\w+/g, 'KEY')); } // shows in Cloudflare's logs, never to players
+  return b;
+}
+const orders = (env, code, o) => ask(boxOf(env, code), '_orders', o);
+// Asks Stripe how one order is doing: open, wait (bank still working), paid, back (refunded or charged back) or gone (never paid).
+async function orderNow(env, key, id, o) {
+  const s = await stripe(env, key, 'checkout/sessions/' + encodeURIComponent(o.s) + '?expand[]=payment_intent.latest_charge');
+  if (s.metadata?.order !== id) return o.st;
+  if (s.payment_status !== 'paid') return s.status === 'expired' ? 'gone' : s.status === 'complete' ? (s.payment_intent?.status === 'requires_payment_method' || s.payment_intent?.status === 'canceled' ? 'gone' : 'wait') : 'open';
+  const c = s.payment_intent?.latest_charge;
+  if (c?.refunded) return 'back';
+  if (c?.disputed) { const d = await stripe(env, key, 'disputes?payment_intent=' + encodeURIComponent(s.payment_intent.id)); if (d.data.some(x => x.status === 'lost')) return 'back'; }
+  return 'paid';
+}
+// Unfinished orders are checked every time. Paid ones once a day for half a year, to notice refunds (every time on test copies).
+async function shopOrders(env, key, code, every = DAY) {
+  let { list } = await orders(env, code, {});
+  if (!key) return list;
+  const now = Date.now(), due = Object.entries(list).filter(([, o]) => o.s && (o.st === 'open' || o.st === 'wait' ? 1 : o.st === 'paid' && now - o.t < 183 * DAY && now - (o.c || 0) > every));
+  for (const [id, o] of due.slice(0, 8)) {
+    try { ({ list } = await orders(env, code, { op: 'set', id, st: await orderNow(env, key, id, o), c: now })); } catch (e) {} // no answer: try again next time
+  }
+  return list;
+}
+async function shop(req, env, url, code) {
+  const key = shopKey(env, url), add = taxAdded(req, url), mine = l => Object.entries(l).filter(([, o]) => o.st === 'paid' || o.st === 'back' || o.st === 'wait').map(([id, o]) => ({ id, p: o.p, st: o.st }));
+  if (req.method === 'GET') return json({ open: !!key, tax: add ? 'add' : 'in', ...(realSite(url) ? {} : { setup: keyState(env) }), orders: CODE.test(code) ? mine(await shopOrders(env, key, code, realSite(url) ? DAY : 6e3)) : [] });
+  if (!CODE.test(code)) return json({ error: 'code' }, 400);
+  if (req.method === 'DELETE' && !realSite(url)) return json(await orders(env, code, { op: 'clear' })); // "Reset test purchases"
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+  if (!key) return json({ error: 'closed' }, 403);
+  if (+req.headers.get('content-length') > 200) return json({ error: 'too big' }, 413);
+  let p; try { p = JSON.parse((await req.text()).slice(0, 200)).p; } catch (e) {}
+  if (typeof p !== 'string' || !Object.hasOwn(PACK, p)) return json({ error: 'pack' }, 400);
+  // Only one unpaid order at a time. The same pack gets the same payment page again, anything else is cancelled first, so nobody can pay twice.
+  for (const [id, o] of Object.entries(await shopOrders(env, key, code))) {
+    if (o.st !== 'open' || !o.s) continue;
+    if (o.p === p && o.tax === add && o.url && Date.now() - o.t < 40 * 6e4) return json({ id, url: o.url });
+    try { await stripe(env, key, 'checkout/sessions/' + encodeURIComponent(o.s) + '/expire', {}); await orders(env, code, { op: 'set', id, st: 'gone' }); }
+    catch (e) { await orders(env, code, { op: 'set', id, st: await orderNow(env, key, id, o) }); }
+  }
+  if ((await ask(boxOf(env, 'shop:meter'), '_meter', { add: 1, max: SHOP_DAY })).full) return json({ error: 'busy' }, 429);
+  const id = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+  const { state } = await orders(env, code, { op: 'new', id, p, tax: add });
+  if (state !== 'ok') return json({ error: state }, 409);
+  const back = url.origin + '/bug-basher-fps/', [name, cents, about] = PACK[p], li = 'line_items[0]', t = !realSite(url) && url.searchParams.get('country') ? '&country=' + encodeURIComponent(url.searchParams.get('country').slice(0, 2)) : '';
+  try {
+    const s = await stripe(env, key, 'checkout/sessions', {
+      mode: 'payment', 'managed_payments[enabled]': 'true', client_reference_id: id, 'metadata[order]': id, 'metadata[pack]': p,
+      'payment_intent_data[metadata][order]': id, 'payment_intent_data[metadata][pack]': p,
+      [li + '[quantity]']: '1', [li + '[price_data][currency]']: 'cad', [li + '[price_data][unit_amount]']: String(cents), [li + '[price_data][tax_behavior]']: add ? 'exclusive' : 'inclusive',
+      [li + '[price_data][product_data][name]']: name, [li + '[price_data][product_data][description]']: about, [li + '[price_data][product_data][tax_code]']: SHOP_TAX,
+      expires_at: String(Math.floor(Date.now() / 1000) + 3600), success_url: back + '?shop=paid' + t, cancel_url: back + '?shop=' + p + t
+    });
+    if (!/^https:\/\//.test(s.url || '') && !env.STRIPE_API) throw Error('url');
+    await orders(env, code, { op: 'set', id, st: 'open', s: s.id, url: s.url });
+    return json({ id, url: s.url });
+  } catch (e) {
+    await orders(env, code, { op: 'set', id, st: 'gone' });
+    return json({ error: 'stripe', ...(realSite(url) ? {} : { why: String(e.message) }) }, 502);
+  }
+}
+
 // Café visits (Mochi's Cozy Café). A friend code is made from the save code but can't be turned back into it, and it only lets others look.
 // A SaveBox named "cafe:FRIEND-CODE" holds who owns it and the café's name while visits are on. It uses SaveBox so no new storage class is needed.
 // The owner's save code must never be sent to a visitor.
@@ -58,6 +170,9 @@ async function visit(env, friend) {
 // Live co-op. A SaveBox named "live:FRIEND-CODE" passes messages between the owner and up to three friends they let in. It stores nothing.
 // All of it shares the free daily allowance with the cloud saves, so "live:meter" stops new live play at LIVE_MIN minutes a day (UTC).
 const MATES = 3, LIVE_MIN = 900;
+// Co-op in Bug Basher FPS. A SaveBox named "bb:CODE" introduces one host and the friends who know the code. It stores nothing.
+// Players then connect straight to each other. Only when that fails do their messages pass through here, counted in "bb:meter" (ROOM_MIN minutes a day, UTC).
+const ROOM = /^[2-9A-HJKMNP-Z]{5}$/, ROOM_MIN = 300, ROOM_MATES = 1; // friends per room: 1 for now, the code allows 3 (CO_MAX in the game)
 const tell = (ws, m) => { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (e) {} };
 
 const json = (body, status = 200, headers = {}) =>
@@ -96,6 +211,8 @@ const site = {
         return json({ code: m && CODE.test(m[1]) ? m[1] : null });
       }
       if (url.pathname === '/api/ads' && req.method === 'GET') return json({ ask: !req.cf?.country || ASK_FIRST.has(req.cf.country) || (req.cf.country === 'CA' && req.cf.regionCode === 'QC') });
+      if (url.pathname === '/api/money' && req.method === 'GET') return money(req, url);
+      if (url.pathname === '/api/shop') return await shop(req, env, url, req.headers.get('x-save-code') || '');
       const v = /^\/api\/cafe\/([^/]+)$/.exec(url.pathname);
       if (v && req.method === 'GET') return FRIEND.test(v[1]) ? (async () => {
         const mine = req.headers.get('x-save-code') || '', cafe = await visit(env, v[1]);
@@ -106,6 +223,8 @@ const site = {
         const all = await Promise.all(list.map(async c => { const x = await visit(env, c); return [c, x && { name: x.name, lvl: x.lvl, served: x.served, live: await liveNow(env, c) }]; }));
         return json({ cafes: Object.fromEntries(all) });
       }
+      const rm = /^\/api\/room\/([^/]+)$/.exec(url.pathname);
+      if (rm) return ROOM.test(rm[1]) && req.headers.get('upgrade') === 'websocket' ? boxOf(env, 'bb:' + rm[1]).fetch(new Request('https://box/_room', req)) : json({ error: 'code' }, 400);
       const lv = /^\/api\/live\/([^/]+)$/.exec(url.pathname);
       if (lv) {
         if (!FRIEND.test(lv[1]) || !origin || req.headers.get('upgrade') !== 'websocket') return json({ error: 'code' }, 400);
@@ -192,8 +311,59 @@ export class SaveBox {
     b.serializeAttachment({ c: new URL(req.url).searchParams.get('c') });
     return new Response(null, { status: 101, webSocket: a });
   }
+  // ---- co-op rooms (Bug Basher FPS) ----
+  room() {
+    if (this.ctx.getWebSockets().length > 12) return json({ error: 'busy' }, 429);
+    const [a, b] = Object.values(new WebSocketPair());
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'q'));
+    this.ctx.acceptWebSocket(b);
+    b.serializeAttachment({ bb: 1 });
+    return new Response(null, { status: 101, webSocket: a });
+  }
+  async roomMessage(ws, raw, a, now) {
+    if (typeof raw !== 'string' || raw.length > 24000) return ws.close(1009, 'size');
+    const r = this.rate.get(ws) || { t: now, n: 0 };
+    if (now - r.t > 1000) { r.t = now; r.n = 0; }
+    this.rate.set(ws, r);
+    if (++r.n > 90) return;
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+    const end = (w, why) => { tell(w, { t: why }); w.close(1000); }, old = w => { w.serializeAttachment({ bb: 1, role: 'old' }); w.close(1000); };
+    if (!a.role) {
+      if (m.t !== 'hi' || !/^[a-z0-9]{12}$/.test(m.id || '')) return ws.close(1008, 'hi');
+      const h = this.who('host')[0];
+      if (m.role === 'host') {
+        if (h && h.deserializeAttachment().id !== m.id) return end(ws, 'taken');
+        if (h) old(h);
+        ws.serializeAttachment({ bb: 1, role: 'host', id: m.id });
+        tell(ws, { t: 'hi', s: 0 });
+        for (const w of this.who('mate')) { const b = w.deserializeAttachment(); tell(ws, { t: 'join', s: b.s, id: b.id }); }
+        return;
+      }
+      if (!h) return end(ws, 'nohost');
+      for (const w of this.who('mate')) if (w.deserializeAttachment().id === m.id) old(w);
+      const used = this.who('mate').map(w => w.deserializeAttachment().s), free = [1, 2, 3].slice(0, ROOM_MATES).filter(s => !used.includes(s));
+      if (!free.length) return end(ws, 'full');
+      const s = free.includes(m.s) ? m.s : free[0];
+      ws.serializeAttachment({ bb: 1, role: 'mate', id: m.id, s });
+      tell(ws, { t: 'hi', s });
+      return tell(h, { t: 'join', s, id: m.id });
+    }
+    const host = a.role === 'host';
+    if (host && m.t === 'kick') { for (const w of this.who('mate')) if (w.deserializeAttachment().s === m.s) { w.serializeAttachment({ bb: 1, role: 'old' }); end(w, m.why === 'full' ? 'full' : 'kick'); } return; }
+    if (m.t !== 'm') return;
+    if (host) { for (const w of this.who('mate')) if (w.deserializeAttachment().s === m.s) tell(w, { t: 'm', d: m.d }); }
+    else if (a.role === 'mate') { const h = this.who('host')[0]; if (h) tell(h, { t: 'm', s: a.s, d: m.d }); }
+    // A few messages are only the hello. Hundreds a minute mean this room is playing through the server.
+    const q = this.flow || (this.flow = { t: now, n: 0 }); q.n++;
+    if (now - q.t > 60000) {
+      const busy = q.n > 200; this.flow = { t: now, n: 0 };
+      if (busy && (await ask(boxOf(this.env, 'bb:meter'), '_meter', { add: 1, max: ROOM_MIN })).full) for (const w of this.ctx.getWebSockets()) end(w, 'busy');
+    }
+  }
   async webSocketMessage(ws, raw) {
     const a = ws.deserializeAttachment() || {}, host = a.role === 'host', now = Date.now();
+    if (a.bb) return this.roomMessage(ws, raw, a, now);
     if (typeof raw !== 'string' || raw.length > (host ? 24000 : 1000)) return ws.close(1009, 'size');
     const r = this.rate.get(ws) || { t: now, n: 0 };
     if (now - r.t > 1000) { r.t = now; r.n = 0; }
@@ -248,6 +418,11 @@ export class SaveBox {
     const a = ws.deserializeAttachment() || {};
     this.rate.delete(ws);
     try { ws.close(1000); } catch (e) {} // finishes the goodbye, or the player's browser keeps waiting
+    if (a.bb) {
+      if (a.role === 'host') { for (const w of this.who('mate')) tell(w, { t: 'gone' }); }
+      else if (a.role === 'mate') for (const w of this.who('host')) tell(w, { t: 'left', s: a.s, id: a.id });
+      return;
+    }
     if (a.role === 'host') { if (!this.who('host').some(w => w !== ws)) for (const w of this.who('mate')) tell(w, { t: 'gone' }); }
     else if (a.role === 'mate' && !this.who('mate').some(w => w !== ws && w.deserializeAttachment().id === a.id)) for (const w of this.who('host')) tell(w, { t: 'left', id: a.id });
   }
@@ -259,10 +434,34 @@ export class SaveBox {
       return json(Object.fromEntries([...all].map(([k, v]) => [k.slice(5), v])));
     }
     if (game === '_live') return this.live(req);
+    if (game === '_room') return this.room();
     if (game === '_meter') {
-      const { add } = await req.json(), day = new Date().toISOString().slice(0, 10), m = (await this.s.get('meter')) || {}, n = (m.day === day ? m.n : 0) + (add || 0);
+      const { add, max } = await req.json(), day = new Date().toISOString().slice(0, 10), m = (await this.s.get('meter')) || {}, n = (m.day === day ? m.n : 0) + (add || 0);
       if (add) await this.s.put('meter', { day, n });
-      return json({ full: n >= LIVE_MIN });
+      return json({ full: n >= (max || LIVE_MIN) });
+    }
+    // Store orders of this player: { order number: { p: pack, st: state, t: made, s: Stripe's session, url: payment page, c: last checked } }
+    if (game === '_orders') {
+      const b = await req.json(), now = Date.now(), list = (await this.s.get('orders')) || {}, o = Object.hasOwn(list, b.id || '') && list[b.id];
+      const all = Object.values(list);
+      if (b.op === 'clear') { await this.s.delete('orders'); return json({ list: {} }); }
+      if (b.op === 'new') {
+        const own = all.filter(x => x.st === 'paid' || x.st === 'wait').map(x => x.p);
+        if (own.includes(b.p) || own.includes('all') || (b.p === 'all' && own.length)) return json({ state: 'owned' });
+        if (all.some(x => x.st === 'open' && (x.s || now - x.t < 3e4)) || all.filter(x => now - x.t < 36e5).length >= 15) return json({ state: 'busy' });
+        for (const k in list) if (list[k].st === 'gone' && now - list[k].t > 36e5 || list[k].st === 'open' && !list[k].s) delete list[k];
+        list[b.id] = { p: b.p, st: 'open', t: now, tax: b.tax };
+        await this.s.put('orders', list);
+        return json({ state: 'ok' });
+      }
+      // A refund is final, and a paid order can only become a refunded one, whatever order the answers arrive in.
+      if (b.op === 'set' && o) {
+        if (o.st !== 'back' && !(o.st === 'paid' && b.st !== 'back')) o.st = b.st;
+        for (const k of ['s', 'url', 'c']) if (b[k]) o[k] = b[k];
+        if (o.st !== 'open') delete o.url;
+        await this.s.put('orders', list);
+      }
+      return json({ list });
     }
     if (game === '_cafe') {
       const cafe = (await this.s.get('cafe')) || null;
