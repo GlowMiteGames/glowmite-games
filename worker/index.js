@@ -261,6 +261,11 @@ const site = {
         }
         return json({ error: 'method' }, 405);
       }
+      // Test copy only: read (never change) this player's Fresh Out save on the live site, to try an update with it
+      if (url.pathname === '/api/mine' && req.method === 'GET' && !realSite(url)) {
+        const r = await fetch('https://glowmitegames.com/api/save/fresh-out', { headers: { 'x-save-code': code } });
+        return r.ok ? json(await r.json()) : json({ error: 'live', status: r.status }, 502);
+      }
       const box = env.SAVES.get(env.SAVES.idFromName(code));
       if (url.pathname === '/api/saves' && req.method === 'GET') {
         const saves = await (await box.fetch('https://box/')).json();
