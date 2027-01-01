@@ -167,9 +167,16 @@ async function visit(env, friend) {
   return save ? { name: cafe.name, ...look(save) } : null;
 }
 
-// Fresh Out stores down the street. A SaveBox named "shop:FRIEND-CODE" holds the owner, the store's name (two numbers from the game's lists,
-// so there is no player text) and, while the owner has it open to friends, the room code to join. Friends see only what shopLook() lists.
+// Fresh Out stores down the street. A SaveBox named "shop:FRIEND-CODE" holds the owner, the store's name (typed by the owner, checked by shopName) and, while the owner has it open to friends, the room code to join. Friends see only what shopLook() lists.
 const FRESH = 'fresh-out', FO_NAMES = 16, FO_LIVE = 3 * 60e3, FO_ID = /^[a-z0-9_]{1,24}$/;
+// Store names are typed by their owner, so the server checks them with the same word list as the games (kept in ROT13).
+const r13=s=>s.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+97)).split(' ');
+const BAD1=r13('cuhpx cuhx shpx spx fuvg phag avtt snttbg ovgpu juber fyhg cravf intvan chffl nffubyr onfgneq jnaxre ergneq cbea uvgyre qvyqb wvmm obbo oybjwbo unaqwbo phzfubg genaal jrgonpx crqbcuvy cnrqbcuvy zbyrfg fhvpvq xvyylbhefrys uragnv vaprfg encvfg obyybpx zbgures chgnva raphyr fnybcr pbaaneq craqrwb pnoeba zvreqn puvatn znevpba pnenyub fpurvf sbgmr nefpuybpu xhejn cvmqn oylng qvpxurnq pbpxfhpx wvunq ubybpnhfg nydnrqn pbpnva frkl'),BAD2=new Set(r13('shx shxre qvpx qvpxf pbpx pbpxf encr encre anmv anmvf urvy xxx xvxr fcvp puvax tbbx cnxv pbba qlxr snt sntf xlf frk nany nahf phz gvg gvgf gvggl nff nefr gjng jnax arteb avtn avtnf avt fynir crqb cnrqb zreqr chgn chgr iretn pbab phyb uher fhxn vfvf zrgu urebva cbeen ubr gubg zvys cvff penc cevpx pyvg frzra betl oqfz nqzva nqzvavfgengbe zbqrengbe zbq zbqf tybjzvgr tybjzvgrtnzrf bssvpvny fgnss flfgrz ubfg lbh'));
+function rudeNm(s){s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');const leet=(x,one)=>x.toLowerCase().replace(/1/g,one).replace(/[0345789]/g,c=>({0:'o',3:'e',4:'a',5:'s',7:'t',8:'b',9:'g'})[c]).replace(/[^a-z]/g,''),W0=s.split(/[ _-]+/).filter(Boolean),W1=W0.slice();
+ for(const w of W0)W1.push(...w.replace(/([a-z])([A-Z])/g,'$1 $2').split(/[ \d]+/).filter(Boolean),w.replace(/\d+/g,''));const all=W0.join('');if(W0.length>1&&all.length/W0.length<=2.5)W1.push(all);if(/1488/.test(all))return true;
+ for(const w of W1)for(const one of['i','l']){const x=leet(w,one);for(const y of[x,x.replace(/(.)\1{2,}/g,'$1$1'),x.replace(/(.)\1{2,}/g,'$1'),x.replace(/(.)\1+/g,'$1')]){if(BAD2.has(y)&&(y==x||y.length>2))return true;for(const b of BAD1)if(y.includes(b))return true}}
+ return BAD2.has(leet(all,'i'))}
+const shopName = v => { v = String(v || '').normalize('NFC').replace(/\s+/g, ' ').trim(); const n = [...v].length; return n >= 2 && n <= 16 && /^[\p{L}\p{N} '&.!-]+$/u.test(v) && (v.match(/\d/g) || []).length <= 4 && !rudeNm(v) ? v : null; };
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
 function shopLook(save) {
   const s = JSON.parse(save.data), o = {}, ints = (x, max) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => FO_ID.test(k) && Number.isFinite(+v)).slice(0, 80).map(([k, v]) => [k, num(v, 0, max) | 0]));
@@ -284,7 +291,7 @@ const site = {
         if (req.method === 'PUT') {
           if (+req.headers.get('content-length') > 200) return json({ error: 'too big' }, 413);
           let n; try { n = JSON.parse((await req.text()).slice(0, 200)).name; } catch (e) {}
-          if (!Array.isArray(n) || n.length !== 2 || !n.every(i => Number.isInteger(i) && i >= 0 && i < FO_NAMES)) return json({ error: 'name' }, 400);
+          n = shopName(n); if (!n) return json({ error: 'name' }, 400);
           const { save } = await (await boxOf(env, code).fetch('https://box/' + FRESH)).json();
           if (!save) return json({ error: 'no save' }, 404);
           const r = await mine.fetch('https://box/_shop', { method: 'PUT', body: JSON.stringify({ owner: code, name: n }) });
