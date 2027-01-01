@@ -299,7 +299,7 @@ const site = {
           await mine.fetch('https://box/_shop', { method: 'POST', body: JSON.stringify({ owner: code, room: r || null }) });
           return json({ ok: 1 });
         }
-        if (req.method === 'GET') return json({ friend, short: own ? await shortOf(env, friend) : null, open: own, name: own ? card.name : null });
+        if (req.method === 'GET') return json({ friend, short: own ? await shortFor(env, friend) : null, open: own, name: own ? card.name : null });
         if (req.method === 'PUT') {
           if (+req.headers.get('content-length') > 200) return json({ error: 'too big' }, 413);
           let n; try { n = JSON.parse((await req.text()).slice(0, 200)).name; } catch (e) {}
