@@ -28,11 +28,11 @@ var SP = {
   glowmite:  { name: 'Glowmite',   r: 6, power: 4200, crit: 15, spd: .8,   luck: 5, body: '#20242c', acc: '#C6FF3D', shape: 'mite', fly: 1, glow: '#C6FF3D' }
 };
 var EGGS = [
-  { id: 'meadow', name: 'Meadow Egg', cost: 100, color: '#a8e67f', spot: '#d8ffb8', need: 'hatch', x: 11, z: 9,
+  { id: 'meadow', name: 'Meadow Egg', cost: 100, color: '#a8e67f', spot: '#d8ffb8', need: 'hatch', x: -10, z: 37,
     pool: [['puffbun', 58], ['mosspup', 28], ['bumblepaw', 11], ['glowpup', 3]] },
-  { id: 'crystal', name: 'Crystal Egg', cost: 3000, color: '#8fd8ff', spot: '#e6f7ff', need: 'nest', x: 16, z: 12,
+  { id: 'crystal', name: 'Crystal Egg', cost: 3000, color: '#8fd8ff', spot: '#e6f7ff', need: 'nest', x: 0, z: 35,
     pool: [['pebblefox', 55], ['frostowl', 30], ['jellyfin', 13], ['emberdrake', 2]] },
-  { id: 'golden', name: 'Golden Egg', cost: 60000, color: '#ffc61a', spot: '#fff3b0', need: 'shrine', x: 17, z: 17,
+  { id: 'golden', name: 'Golden Egg', cost: 60000, color: '#ffc61a', spot: '#fff3b0', need: 'shrine', x: 10, z: 37,
     pool: [['sunmane', 60], ['starhorn', 32], ['nebulakit', 7.5], ['glowmite', .5]] }
 ];
 var SHINY = 40; // one in 40 is shiny (double stats)
@@ -42,21 +42,21 @@ var BUILDS = [
   { id: 'd2',      name: 'Dropper II',      cost: 50,     kind: 'dropper', x: 5,   z: -15.5, val: 4 },
   { id: 'belt',    name: 'Turbo Belt',      cost: 150,    kind: 'belt',    x: 13,  z: -8.5, desc: 'drops 25% faster' },
   { id: 'd3',      name: 'Dropper III',     cost: 300,    kind: 'dropper', x: 0,   z: -15.5, val: 8 },
-  { id: 'hatch',   name: 'Pet Hatchery',    cost: 500,    kind: 'hatchery',x: 11,  z: 5,  desc: 'unlocks the Meadow Egg' },
+  { id: 'hatch',   name: 'Pet Hatchery',    cost: 500,    kind: 'hatchery',x: 0,   z: 46, desc: 'unlocks the Meadow Egg in the Hatch Garden' },
   { id: 'walls',   name: 'Plot Walls',      cost: 800,    kind: 'walls',   x: 0,   z: 19, desc: '+5% gold' },
   { id: 'd4',      name: 'Dropper IV',      cost: 1200,   kind: 'dropper', x: -5,  z: -15.5, val: 20 },
-  { id: 'lounge1', name: 'Pet Lounge',      cost: 2000,   kind: 'lounge',  x: -15, z: 7,  desc: '+1 pet slot' },
+  { id: 'lounge1', name: 'Pet Lounge',      cost: 2000,   kind: 'lounge',  x: 12,  z: 6,  desc: '+1 pet slot' },
   { id: 'arch1',   name: 'Gold Arch',       cost: 3000,   kind: 'arch',    x: -8,  z: -12, mult: 2, desc: 'doubles belt gold' },
-  { id: 'nest',    name: 'Crystal Nest',    cost: 4500,   kind: 'nest',    x: 16,  z: 12, desc: 'unlocks the Crystal Egg' },
+  { id: 'nest',    name: 'Crystal Nest',    cost: 4500,   kind: 'nest',    x: 0,   z: 35, desc: 'unlocks the Crystal Egg' },
   { id: 'fountain',name: 'Lucky Fountain',  cost: 7000,   kind: 'fountain',x: 0,   z: 7,  desc: '+3% luck' },
   { id: 'd5',      name: 'Dropper V',       cost: 11000,  kind: 'dropper', x: 15,  z: -15.5, val: 45 },
-  { id: 'lounge2', name: 'Pet Lounge II',   cost: 16000,  kind: 'lounge',  x: -15, z: 13, desc: '+1 pet slot' },
+  { id: 'lounge2', name: 'Pet Lounge II',   cost: 16000,  kind: 'lounge',  x: 16,  z: 14, desc: '+1 pet slot' },
   { id: 'canyon',  name: 'Canyon Bridge',   cost: 24000,  kind: 'bridge',  x: 41,  z: -15.5, desc: 'opens Crystal Canyon' },
   { id: 'mega',    name: 'Mega Dropper',    cost: 35000,  kind: 'dropper', x: 19.5,z: -16, val: 150, big: 1 },
   { id: 'tower',   name: 'Glow Tower',      cost: 55000,  kind: 'tower',   x: -17, z: -3, desc: '+10% gold' },
   { id: 'arch2',   name: 'Rainbow Arch',    cost: 80000,  kind: 'arch',    x: -10.5, z: -12, mult: 1.5, desc: 'x1.5 belt gold' },
-  { id: 'shrine',  name: 'Golden Shrine',   cost: 120000, kind: 'shrine',  x: 17,  z: 17, desc: 'unlocks the Golden Egg' },
-  { id: 'lounge3', name: 'Pet Lounge III',  cost: 170000, kind: 'lounge',  x: -9,  z: 16, desc: '+1 pet slot' },
+  { id: 'shrine',  name: 'Golden Shrine',   cost: 120000, kind: 'shrine',  x: 10,  z: 37, desc: 'unlocks the Golden Egg' },
+  { id: 'lounge3', name: 'Pet Lounge III',  cost: 170000, kind: 'lounge',  x: 6,   z: 16, desc: '+1 pet slot' },
   { id: 'sky',     name: 'Sky Dropper',     cost: 260000, kind: 'dropper', x: 3,   z: -12, val: 600, sky: 1 },
   { id: 'statue',  name: 'Rebirth Statue',  cost: 400000, kind: 'statue',  x: 0,   z: -5, desc: 'unlocks rebirths' }
 ];
@@ -394,7 +394,7 @@ function addCol(x, z, r, tag) { colliders.push({ x: x, z: z, r: r, tag: tag }); 
     g.add(mesh(G.cyl, trim, w / 2 + .9, .55, front + 1.6, .06, 1.1, .06)); g.add(mesh(rbox(.45, .35, .6, .12), mat('#2f8cff'), w / 2 + .9, 1.2, front + 1.6));
     g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z); scene.add(g); addCol(x, z, Math.max(w, d) * .62);
   }
-  [[-36, -36], [-44, -30], [-36, -46], [-48, -44], [-40, 38], [-50, 32], [-36, 48], [12, 40], [0, 44], [-14, 40], [24, 44], [-40, 0], [-44, 12], [-44, -14]].forEach(function (p, i) { house(p[0], p[1], i); });
+  [[-36, -36], [-44, -30], [-36, -46], [-48, -44], [-40, 38], [-50, 32], [-36, 48], [-24, 52], [30, 40], [44, 32], [24, 56], [-40, 0], [-44, 12], [-44, -14]].forEach(function (p, i) { house(p[0], p[1], i); });
   // street lamps along the block
   [[-27, -14], [-27, 10], [10, 27.5], [-12, 27.5], [10, -27.5], [-12, -27.5]].forEach(function (p) {
     scene.add(mesh(G.cyl, mat('#3b4252'), p[0], 2, p[1], .12, 4, .12));
@@ -411,7 +411,9 @@ function addCol(x, z, r, tag) { colliders.push({ x: x, z: z, r: r, tag: tag }); 
   }
   fence(29, -14, 29, -3); fence(29, 3, 29, 15); fence(29, 15, 56, 15); fence(56, 15, 56, -14);
   zoneSign('Meadow Field', 29.5, 5.5, '#2fc24a');
-  zoneSign('To Meadow Field', 19.5, 3.6, '#2f8cff');
+  zoneSign('To Meadow Field', 20, -1.5, '#2f8cff');
+  zoneSign('To Hatch Garden', 3.5, 20, '#ff5a8a');
+  hatchGarden();
   // river and canyon
   var water = mesh(G.box, mat('#4fb3ff', { r: .2, e: '#2f8cff', ei: .15 }), 42, .05, -18, 34, .1, 4); water.castShadow = false; scene.add(water); waterMesh = water;
   var canyonFloor = mesh(G.box, mat('#d9c3f0', { r: .85 }), 42, .04, -34, 30, .08, 26); canyonFloor.castShadow = false; scene.add(canyonFloor);
@@ -421,6 +423,25 @@ function addCol(x, z, r, tag) { colliders.push({ x: x, z: z, r: r, tag: tag }); 
   canyonSign = zoneSign('Crystal Canyon', 45, -21.5, '#a552ff');
 })();
 var beltMarks, vaultLabel, collectLabel, waterMesh, canyonSign;
+// the Hatch Garden: a roomy spot south of the plot where the eggs and the hatchery live
+function hatchGarden() {
+  var cx = 0, cz = 39;
+  var path = mesh(G.cyl, mat('#f4e6ee', { r: .85 }), cx, .07, cz, 16, .12, 12); path.castShadow = false; scene.add(path);
+  var rim = mesh(G.tor, mat('#ffffff'), cx, .14, cz, 16, 12, 1); rim.rotation.x = Math.PI / 2; rim.castShadow = false; scene.add(rim);
+  var walk = mesh(G.box, mat('#f4e6ee', { r: .85 }), 0, .07, 28.5, 5, .12, 6); walk.castShadow = false; scene.add(walk);
+  // flower beds and hedges around the edge, with a gap for the path
+  for (var i = 0; i < 14; i++) {
+    var a = Math.PI * .62 + i / 13 * Math.PI * 1.76, x = cx + Math.cos(a) * 17.5, z = cz + Math.sin(a) * 13.5;
+    if (Math.abs(x) < 4 && z < cz) continue;
+    scene.add(mesh(rbox(3, 1, 1.6, .45), mat('#4fbf4a'), x, .5, z)); addCol(x, z, 1.2);
+    for (var f = 0; f < 3; f++) scene.add(mesh(G.sphLo, mat(['#ff7eb6', '#ffd23f', '#ffffff'][(i + f) % 3]), x + (f - 1) * .8, 1.05, z, .22, .18, .22, false));
+  }
+  [[-6, 30.5], [6, 30.5], [-14, 44], [14, 44]].forEach(function (p) {
+    scene.add(mesh(G.cyl, mat('#3b4252'), p[0], 1.6, p[1], .1, 3.2, .1));
+    scene.add(mesh(G.sph, mat('#ffe6f2', { e: '#ff9ec7', ei: .6 }), p[0], 3.4, p[1], .32)); addCol(p[0], p[1], .3);
+  });
+  zoneSign('Hatch Garden', -4.2, 29.5, '#ff5a8a');
+}
 function zoneSign(txt, x, z, col) {
   var sp = label(640, 150, 6.5); drawLabel(sp, txt, '', '', col); sp.position.set(x, 3.2, z); scene.add(sp);
   scene.add(mesh(G.cyl, mat('#ffffff'), x, 1.1, z, .15, 2.2, .15)); return sp;
@@ -713,7 +734,7 @@ function makeBuild(b) {
       g.add(mesh(G.sph, mat('#ffc61a', { e: '#ffb800', ei: .3 }), 1.2, 3.75, 2.75, .28, .36, .12));
       g.add(mesh(G.sph, mat('#a8e67f', { e: '#7bd65a', ei: .3 }), 0, 7.6, 0, .7, .9, .7));
       g.add(mesh(rbox(.8, 1.6, .8, .12), mat('#c9826b'), 2.2, 6.1, -1));
-      g.position.set(b.x, 0, b.z); addCol(b.x, b.z, 3.4, b.id); break;
+      g.position.set(b.x, 0, b.z); g.rotation.y = Math.PI; addCol(b.x, b.z, 3.6, b.id); break;
     case 'nest':
       g = group(mesh(G.cyl, mat('#9fd8ff'), 0, .5, 0, 2.2, 1, 2.2), mesh(G.tor, mat('#5fb8ff', { e: '#5fb8ff', ei: .4 }), 0, 1.1, 0, 2, 2, 2));
       g.children[1].rotation.x = Math.PI / 2;
@@ -782,7 +803,7 @@ function refreshPads() {
       mesh(G.cyl, mat('#C6FF3D', { e: '#C6FF3D', ei: .4, op: .18 }), 0, 4, 0, 1.2, 8, 1.2, false)
     );
     var ring = mesh(new THREE.RingGeometry(1.5, 1.8, 32), mat('#ffffff', { e: '#ffffff', ei: .6, op: .8 }), 0, .3, 0, 1, 1, 1, false); ring.rotation.x = -Math.PI / 2; g.add(ring);
-    var lb = label(512, 200, 4.4); lb.position.y = 3.2; g.add(lb);
+    var lb = label(512, 200, 3.6); lb.position.y = 3; g.add(lb);
     g.position.set(b.x, 0, b.z);
     if (b.z <= -11 && b.z > -20) g.position.z = -8.7; // stand on the near side of the belt
     if (b.kind === 'bridge') g.position.z = -14.5;
@@ -827,7 +848,7 @@ function refreshEggs() {
     for (var i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2; var d = mesh(G.sph, mat(e.spot), Math.cos(a) * .76, 1.9 + (i % 2 ? .3 : -.2), Math.sin(a) * .76, .16, .16, .08, false); d.lookAt(0, 1.9, 0); dots.push(d); }
     var g = group(mesh(G.cyl, mat('#ffffff'), 0, .4, 0, 1.2, .8, 1.2), mesh(G.cyl, mat(e.color, { e: e.color, ei: .5 }), 0, .85, 0, 1.3, .1, 1.3), egg);
     dots.forEach(function (d) { egg.add(d); d.position.sub(egg.position); d.position.divide(egg.scale); d.scale.divide(egg.scale); });
-    var lb = label(512, 200, 3.8); lb.position.y = 5.4; g.add(lb); drawLabel(lb, e.name, fmt(e.cost) + ' gold', '#ffd23f');
+    var lb = label(512, 200, 3.2); lb.position.y = 5; g.add(lb); drawLabel(lb, e.name, fmt(e.cost) + ' gold', '#ffd23f');
     g.position.set(e.x, 0, e.z); scene.add(g); addCol(e.x, e.z, 1.2, 'egg');
     eggPads.push({ e: e, g: g, egg: egg, inside: false });
   });
@@ -1389,8 +1410,8 @@ var TUT = [
   { t: 'Collect your gold', d: 'Your dropper puts gold on the belt, and it rolls into the vault. Step on the green Collect pad to take it.', at: function () { return COLLECT; }, ok: function () { return tutCollected; } },
   { t: 'Dig in Meadow Field', d: 'Follow the arrow east. Stand by a gold pile and you and your pets dig it. Tap a pile to pick which one.', at: function () { return { x: 34, z: 0 }; }, ok: function () { return tutBroke >= 2; } },
   { t: 'Build Dropper II', d: 'Walk onto the glowing green pad once you have 50 gold. More droppers means more gold in your vault.', at: padPos('d2'), ok: function () { return has('d2'); } },
-  { t: 'Build the Pet Hatchery', d: 'Save 500 gold and walk onto its pad. Turbo Belt and Dropper III are good buys on the way.', at: padPos('hatch'), ok: function () { return has('hatch'); } },
-  { t: 'Hatch a Meadow Egg', d: 'Walk up to the egg beside the Hatchery and tap Hatch. New pets follow you and help you dig.', at: function () { return { x: 11, z: 9 }; }, ok: function () { return S.hatched >= 1; } },
+  { t: 'Build the Pet Hatchery', d: 'Save 500 gold. Its pad is in the Hatch Garden, out the south gate of your plot. Turbo Belt and Dropper III are good buys on the way.', at: padPos('hatch'), ok: function () { return has('hatch'); } },
+  { t: 'Hatch a Meadow Egg', d: 'Walk up to the green egg in the Hatch Garden and tap Hatch. New pets follow you and help you dig.', at: function () { return { x: -10, z: 37 }; }, ok: function () { return S.hatched >= 1; } },
   { t: 'Meet your pets', d: 'Tap the Pets button to see everyone. Equip best brings your strongest pets along.', ok: function () { return tutPets; }, btn: 'bPets' }
 ];
 var guide = new THREE.Group(), guideArrow, guideDots = [];
