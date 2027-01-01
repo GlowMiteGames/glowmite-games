@@ -1,7 +1,7 @@
 // GlowMite cloud saves. In a game: <script src="../cloud.js" data-game="wordleaf" data-key="wordleaf1"></script>
 // placed first in <head>, before the game reads its save.
 (() => {
-  const KEYS = { 'fresh-out': 'freshout_save_v1', 'bug-basher': 'spsg1', 'bug-basher-fps': 'bbfps1', 'wordleaf': 'wordleaf1', 'mochis-cozy-cafe': 'mochis-cozy-cafe-v1' };
+  const KEYS = { 'fresh-out': 'freshout_save_v1', 'bug-basher': 'spsg1', 'bug-basher-fps': 'bbfps1', 'wordleaf': 'wordleaf1', 'mochis-cozy-cafe': 'mochis-cozy-cafe-v1', 'glowpaw-tycoon': 'glowmite-glowpaw-tycoon-v1' };
   // The site moved from OLD to NEW. An empty NEW turns the move off.
   // Players who open OLD then have their saves uploaded and are sent to NEW with their save code. Keep OLD working.
   const OLD = 'https://glowmite-games.glowmite.workers.dev', NEW = 'https://glowmitegames.com';

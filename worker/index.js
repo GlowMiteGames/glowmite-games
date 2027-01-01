@@ -1,5 +1,5 @@
 // Cloud saves for GlowMite Games. One SaveBox per player save code.
-const GAMES = ['fresh-out', 'bug-basher', 'bug-basher-fps', 'wordleaf', 'mochis-cozy-cafe'];
+const GAMES = ['fresh-out', 'bug-basher', 'bug-basher-fps', 'wordleaf', 'mochis-cozy-cafe', 'glowpaw-tycoon'];
 const CODE = /^GLOW(-[2-9A-HJKMNP-Z]{4}){3}$/;
 const MAX = 512 * 1024, DAY = 864e5, BACKUPS = 5;
 
@@ -217,6 +217,8 @@ const ROOM = /^[2-9A-HJKMNP-Z]{5}$/, ROOM_MIN = 300, ROOM_MATES = 1; // friends 
 // Fresh Out uses the same rooms, named "fo:CODE", with up to three friends helping in the host's shop (FO_MATES, and CO_MAX in fresh-out/coop.js).
 // Both games share the ROOM_MIN minutes through the server. Only friends who know the code get in, so nobody meets strangers.
 const FO_MATES = 3;
+// Glowpaw Tycoon uses the same rooms too, named "gp:CODE": up to three friends dig in the host's world (GP_MATES). Each keeps their own save.
+const GP_MATES = 3;
 const tell = (ws, m) => { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (e) {} };
 
 const json = (body, status = 200, headers = {}) =>
@@ -275,7 +277,7 @@ const site = {
       const fv = /^\/api\/fo\/store\/([^/]+)$/.exec(url.pathname);
       if (fv && req.method === 'GET') { if (!FRIEND.test(fv[1]) && !SHORT.test(fv[1])) return json({ error: 'code' }, 400); const f = await storeOf(env, fv[1]); return json({ store: f ? await shopVisit(env, f) : null }); }
       const rm = /^\/api\/room\/([^/]+)$/.exec(url.pathname);
-      if (rm) { const fo = url.searchParams.get('g') === 'fo'; return ROOM.test(rm[1]) && req.headers.get('upgrade') === 'websocket' ? boxOf(env, (fo ? 'fo:' : 'bb:') + rm[1]).fetch(new Request('https://box/_room' + (fo ? '?m=' + FO_MATES : ''), req)) : json({ error: 'code' }, 400); }
+      if (rm) { const g = url.searchParams.get('g'), fo = g === 'fo', gp = g === 'gp'; return ROOM.test(rm[1]) && req.headers.get('upgrade') === 'websocket' ? boxOf(env, (fo ? 'fo:' : gp ? 'gp:' : 'bb:') + rm[1]).fetch(new Request('https://box/_room' + (fo ? '?m=' + FO_MATES : gp ? '?m=' + GP_MATES : ''), req)) : json({ error: 'code' }, 400); }
       const lv = /^\/api\/live\/([^/]+)$/.exec(url.pathname);
       if (lv) {
         if (!FRIEND.test(lv[1]) || !origin || req.headers.get('upgrade') !== 'websocket') return json({ error: 'code' }, 400);

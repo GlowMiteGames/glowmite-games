@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><script src="../cloud.js" data-game="glowpaw-tycoon"></script><script src="../ads.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Glowpaw Tycoon</title>
+<meta name="description" content="Glowpaw Tycoon is a bright 3D pet tycoon browser game by GlowMite Games. You collect gold from droppers, buy upgrades to grow your plot, hatch eggs for pets that follow you and mine gold crystals, rebirth for bigger boosts, and open a portal to a next world made just for you. A short tutorial shows new players the ropes. It plays with keyboard and mouse or a touch joystick, in the style of Roblox and Fortnite tycoon and pet simulator games.">
+<meta name="theme-color" content="#8fd3ff">
+<link href="/fonts/games.css" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d2433;--panel:#ffffff;--lime:#C6FF3D;--gold:#ffc21a;--blue:#2f8cff;--shadow:0 6px 0 rgba(20,30,60,.18),0 10px 24px rgba(20,30,60,.18)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7cc6f2;color:var(--ink);font:600 16px/1.3 Fredoka,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hidden{display:none!important}
+
+/* stats panel, like a tycoon HUD */
+#stats{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;z-index:5;pointer-events:none}
+.pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.94);border-radius:14px;padding:5px 12px 5px 6px;box-shadow:var(--shadow);min-width:150px}
+.pill svg{width:30px;height:30px;flex:none}
+.pill small{display:block;font-size:11px;color:#6b7385;line-height:1}
+.pill b{display:block;font-size:19px;line-height:1.1}
+.pill.gold b{font-size:23px}
+.pill .rate{font-size:12px;color:#2f9e44}
+@media (max-width:640px),(max-height:500px){.pill{min-width:112px;padding:3px 9px 3px 4px;gap:5px;border-radius:11px}.pill svg{width:22px;height:22px}.pill b{font-size:15px}.pill.gold b{font-size:17px}.pill small{font-size:9px}#stats{gap:4px}}
+
+/* right buttons */
+#side{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));display:grid;grid-template-columns:repeat(2,auto);gap:9px;z-index:5;direction:rtl}#side>*{direction:ltr}
+.round{width:58px;height:58px;border-radius:18px;background:#fff;box-shadow:var(--shadow);display:grid;place-items:center;position:relative}
+.round svg{width:32px;height:32px}
+.round span{position:absolute;bottom:-2px;left:0;right:0;font-size:11px;text-align:center}
+.round.pets{background:#ffd23f}
+.round .dot{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#ff4f6d;border:3px solid #fff}
+@media (max-width:640px),(max-height:500px){.round{width:46px;height:46px;border-radius:14px}.round svg{width:25px;height:25px}.round span{font-size:9px}}
+
+#toasts{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:60;pointer-events:none;width:min(440px,calc(100vw - 24px))}
+.toast{background:#1d2433;color:#fff;padding:10px 18px;border-radius:14px;font-size:16px;font-weight:600;line-height:1.3;text-align:center;animation:tin .25s ease-out;box-shadow:0 6px 0 rgba(0,0,0,.18),0 10px 28px rgba(0,0,0,.35);border:2px solid #fff}
+.toast.good{background:#1f8a3b}.toast.bad{background:#c8283f}.toast.gold{background:#b86e00}
+@keyframes tin{from{transform:translateY(-10px);opacity:0}}
+
+#floaters{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.fl{position:absolute;left:0;top:0;font-size:22px;font-weight:700;color:#ffd21a;-webkit-text-stroke:1.5px #7a4a00;paint-order:stroke;white-space:nowrap;will-change:transform}
+.fl.crit{color:#ff5a7a;-webkit-text-stroke-color:#5a0018;font-size:28px}
+.fl.dmg{font-size:15px;color:#fff;-webkit-text-stroke:1px #1d2433}
+.fl.me{font-size:19px;color:#C6FF3D;-webkit-text-stroke:1.5px #1d2433}
+#quest{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(430px,calc(100vw - 24px));background:rgba(255,255,255,.96);border-radius:18px;box-shadow:var(--shadow);padding:10px 14px 12px;z-index:5}
+#quest.bump{animation:qb .45s ease-out}
+@keyframes qb{0%{transform:translateX(-50%) scale(.9)}60%{transform:translateX(-50%) scale(1.04)}}
+#qStep{font-size:12px;color:#7a5cd6}
+#qTitle{display:block;font-size:19px;margin:1px 0 2px}
+#qText{margin:0;font-size:14px;font-weight:500;color:#4a5264;line-height:1.35}
+#qSkip{position:absolute;top:8px;right:10px;background:#eef1f6;border-radius:10px;padding:5px 9px;font-size:12px;min-height:32px}
+@media (pointer:coarse){#quest{left:12px;right:112px;width:auto;transform:none}#quest.bump{animation:none}}
+@media (max-width:640px),(max-height:500px){#qTitle{font-size:16px}#qText{font-size:13px}}
+.round.glow{animation:gl 1s ease-in-out infinite}
+@keyframes gl{50%{box-shadow:0 0 0 6px rgba(198,255,61,.9),var(--shadow)}}
+#warp{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0;background:radial-gradient(circle,#fff 0,#e6d6ff 40%,#a552ff 100%)}
+#warp.go{animation:warp .9s ease-out}
+@keyframes warp{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.pill.gemp{pointer-events:auto;cursor:pointer;position:relative;text-align:left}
+.pill.gemp .plus{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#2fc24a;color:#fff;font-style:normal;display:grid;place-items:center;font-size:17px;line-height:1}
+#boosts{display:flex;flex-direction:column;gap:4px}
+#boosts .chip{color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;box-shadow:var(--shadow);width:max-content}
+.round.shop{background:#5fe8d0}.round.boost{background:#fff3b0}
+.tabs{display:flex;gap:8px;padding:10px 16px 0}
+.tab{flex:1;min-height:44px;border-radius:14px;background:#eef1f6;font-size:16px}
+.tab.on{background:#2f8cff;color:#fff}
+.test{background:#fff3b0;color:#6a5200;border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 10px}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.pack{position:relative;border-radius:18px;background:linear-gradient(#eafffb,#c8f5ec);border:3px solid #8fe6d6;padding:22px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:160px}
+.pack b{font-size:24px}.pack .pn{font-size:13px;color:#4a5264}
+.pack .price{margin-top:6px;background:#2fc24a;color:#fff;border-radius:12px;padding:6px 16px;font-size:17px;box-shadow:0 3px 0 #1f8a33}
+.ptag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#5a4000;border-radius:10px;padding:2px 10px;font-size:12px;white-space:nowrap}
+.ptag.best{background:#a552ff;color:#fff}
+.spend{display:flex;flex-direction:column;gap:8px}
+.sitem{display:flex;align-items:center;gap:12px;background:#f2f5fa;border-radius:14px;padding:10px 12px}
+.sitem>div{flex:1}.sitem .btn{flex:none;min-width:116px}
+.sitem:first-child{background:#fff3b0}
+.adtag{background:#1d2433;color:#fff;border-radius:6px;padding:1px 5px;font-size:11px}
+.card .gdt{position:absolute;bottom:64px;left:6px;background:#ffc61a;color:#5a4000;font-size:10px;padding:2px 6px;border-radius:8px}
+.card img.gold{filter:sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.1)}
+#fakead{position:fixed;inset:0;z-index:40;background:rgba(10,14,24,.92);display:grid;place-items:center;color:#fff;text-align:center;padding:20px}
+#fakead h3{font-size:30px;margin:8px 0}
+#onlineChip{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2f8cff;color:#fff;border-radius:12px;padding:6px 14px;font-size:14px;z-index:5;pointer-events:none;box-shadow:var(--shadow)}
+.code{font-size:48px;letter-spacing:.2em;text-align:center;background:#eef6ff;border-radius:18px;padding:10px;margin:4px 0;color:#1e5fb3}
+#joinCode{margin-top:6px;width:9em;min-height:44px;border-radius:12px;border:2px solid #b9c6d8;font:600 20px Fredoka,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:0 10px}
+#joinCode:focus{outline:3px solid #2f8cff}
+.bar{height:10px;border-radius:6px;background:#dfe5ee;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:#2fc24a}
+.round.daily{background:#ffd9e8}
+#hpbar{position:fixed;left:0;top:0;width:110px;height:14px;border-radius:8px;background:rgba(20,30,50,.7);border:2px solid #fff;overflow:hidden;z-index:4;pointer-events:none}
+#hpbar i{display:block;height:100%;background:linear-gradient(#8dff6a,#2fc24a);width:100%}
+
+/* touch controls */
+#stick{position:fixed;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.7);z-index:6;pointer-events:none;transform:translate(-50%,-50%)}
+#stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 4px 10px rgba(0,0,0,.2)}
+#jump{position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:var(--shadow);z-index:6;font-size:15px;display:grid;place-items:center}
+#jump svg{width:36px;height:36px}
+#hint{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(22,30,48,.78);color:#fff;border-radius:12px;padding:7px 14px;font-size:14px;z-index:5;pointer-events:none;text-align:center;max-width:80vw}
+
+/* panels */
+.veil{position:fixed;inset:0;background:rgba(15,25,45,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:14px}
+.panel{background:#fff;border-radius:24px;box-shadow:0 10px 0 rgba(20,30,60,.2),0 20px 50px rgba(0,0,0,.3);width:min(680px,100%);max-height:min(86vh,720px);display:flex;flex-direction:column;overflow:hidden;animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.phead{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;background:#ffd23f}
+.phead h2{margin:0;font-size:24px;flex:1}
+.x{width:44px;height:44px;border-radius:14px;background:#fff;font-size:22px;display:grid;place-items:center}
+.pbody{padding:14px 16px 16px;overflow:auto}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;background:#2fc24a;color:#fff;font-size:18px;box-shadow:0 4px 0 #1f8a33;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1f8a33}
+.btn.blue{background:#2f8cff;box-shadow:0 4px 0 #1e5fb3}.btn.red{background:#ef4d68;box-shadow:0 4px 0 #a52c40}.btn.grey{background:#e6e9ef;color:var(--ink);box-shadow:0 4px 0 #b9bfca}.btn.gold{background:#ffb300;box-shadow:0 4px 0 #b87a00}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:12px}
+.card{border-radius:16px;background:#f2f5fa;padding:6px 6px 8px;text-align:center;position:relative;border:3px solid transparent}
+.card.eq{border-color:#2fc24a;background:#eafbe9}
+.card.sel{outline:3px solid var(--blue)}
+.card img{width:100%;aspect-ratio:1;display:block;border-radius:12px}
+.card .nm{font-size:14px;line-height:1.15}
+.card .rr{font-size:11px}
+.card .pw{font-size:13px;color:#6b7385}
+.card .tag{position:absolute;top:6px;left:6px;background:#2fc24a;color:#fff;font-size:10px;padding:2px 6px;border-radius:8px}
+.card .sh{position:absolute;top:6px;right:6px;font-size:10px;background:#fff3a8;color:#7a5a00;padding:2px 6px;border-radius:8px}
+.detail{display:flex;gap:14px;align-items:center;background:#f2f5fa;border-radius:18px;padding:10px;margin-top:10px}
+.detail img{width:110px;height:110px;border-radius:14px;flex:none}
+.detail .st{font-size:14px;color:#4a5264}
+.eggs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.odds{flex:1 1 90px;background:#f2f5fa;border-radius:14px;padding:6px;text-align:center;font-size:13px}
+.odds img{width:70px;height:70px;display:block;margin:0 auto}
+.muted{color:#6b7385;font-size:14px;font-weight:500}
+
+/* hatch */
+#hatch{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.6),rgba(20,30,60,.75) 65%);gap:10px;text-align:center;color:#fff}
+#hatch .egg{width:160px;height:200px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;box-shadow:inset -18px -20px 0 rgba(0,0,0,.12),0 20px 40px rgba(0,0,0,.3)}
+#hatch .egg.shake{animation:shake .14s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-6px)}}
+#hatch .flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#hatch .flash.go{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+#hatch .res{display:flex;flex-direction:column;align-items:center;gap:4px;animation:pop .3s ease-out}
+#hatch .res canvas{width:min(260px,60vw);height:min(260px,60vw)}
+#hatch .multi{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#hatch .multi div{background:rgba(255,255,255,.95);color:var(--ink);border-radius:16px;padding:6px;width:120px}
+#hatch .multi img{width:100%;border-radius:12px}
+#hatch h3{margin:0;font-size:34px;-webkit-text-stroke:2px rgba(0,0,0,.35);paint-order:stroke}
+#hatch .rar{font-size:20px;padding:4px 16px;border-radius:20px;color:#fff}
+
+/* title */
+#title{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:linear-gradient(180deg,rgba(143,211,255,.2),rgba(143,211,255,.75));text-align:center;padding:20px}
+#title h1{margin:0;font-size:clamp(46px,11vw,96px);line-height:.95;color:#fff;-webkit-text-stroke:5px #23407a;paint-order:stroke;text-shadow:0 8px 0 #23407a}
+#title h1 em{font-style:normal;color:var(--lime)}
+#title p{margin:0;font-size:18px;color:#23407a;background:rgba(255,255,255,.85);padding:6px 14px;border-radius:12px}
+#title .btn{font-size:26px;min-height:64px;padding:0 44px;border-radius:20px}
+#title .by{display:flex;align-items:center;gap:8px;background:rgba(14,18,28,.82);color:#fff;border-radius:14px;padding:6px 14px 6px 8px;font-size:16px;letter-spacing:.01em}
+#title .by svg{width:28px;height:28px}
+#title .by b{font-weight:600}#title .by i{font-style:normal;color:var(--lime);font-weight:600}#title .by small{font-size:12px;color:#b9bec4;letter-spacing:.2em;text-transform:uppercase;margin-left:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<script src="glowmite-splash.js"></script>
+<canvas id="game" tabindex="0" aria-label="Glowpaw Tycoon game view"></canvas>
+
+<div id="stats" aria-live="polite">
+  <div class="pill"><svg viewBox="0 0 32 32"><circle cx="16" cy="20" r="7" fill="#3b3f4a"/><circle cx="8" cy="12" r="3.6" fill="#3b3f4a"/><circle cx="13" cy="7" r="3.6" fill="#3b3f4a"/><circle cx="19.5" cy="7" r="3.6" fill="#3b3f4a"/><circle cx="24.5" cy="12" r="3.6" fill="#3b3f4a"/></svg><div><small>Pets</small><b id="sPets">1/3</b></div></div>
+  <div class="pill"><svg viewBox="0 0 32 32"><path d="M6 26 22 6l4 4L6 26z" fill="#9aa5b8"/><path d="M26 26 10 6l-4 4 20 16z" fill="#c5ced9"/><circle cx="16" cy="16" r="3" fill="#f5b400"/></svg><div><small>Power</small><b id="sPow">5</b></div></div>
+  <div class="pill"><svg viewBox="0 0 32 32"><path d="M16 2l3 8 8-3-4 8 7 4-8 2 2 8-8-5-8 5 2-8-8-2 7-4-4-8 8 3z" fill="#ff4f4f"/><circle cx="16" cy="16" r="4" fill="#ffd23f"/></svg><div><small>Crit</small><b id="sCrit">+0%</b></div></div>
+  <div class="pill"><svg viewBox="0 0 32 32"><path d="M4 8l8 8-8 8h6l8-8-8-8z" fill="#2f8cff"/><path d="M14 8l8 8-8 8h6l8-8-8-8z" fill="#6fb6ff"/></svg><div><small>Pet speed</small><b id="sSpd">x1.0</b></div></div>
+  <div class="pill"><svg viewBox="0 0 32 32"><g fill="#2fae4a"><circle cx="11" cy="11" r="6"/><circle cx="21" cy="11" r="6"/><circle cx="11" cy="21" r="6"/><circle cx="21" cy="21" r="6"/></g><path d="M16 17l6 12" stroke="#1f7a33" stroke-width="3" stroke-linecap="round"/></svg><div><small>Luck</small><b id="sLuck">+0%</b></div></div>
+  <div class="pill gold"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ffc21a" stroke="#d48a00" stroke-width="3"/><circle cx="16" cy="16" r="7" fill="none" stroke="#fff3b0" stroke-width="3"/></svg><div><small>Gold <span class="rate" id="sRate"></span></small><b id="sGold">0</b></div></div>
+  <button class="pill gemp" id="gemPill" aria-label="Gems, open the shop"><svg viewBox="0 0 32 32"><path d="M8 4h16l6 8-14 17L2 12z" fill="#5fe8d0"/><path d="M8 4l4 8h8l4-8M2 12h28M12 12l4 17 4-17" fill="none" stroke="#1f9e8a" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7l2 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><div><small>Gems</small><b id="sGems">0</b></div><i class="plus">+</i></button>
+  <div id="boosts"></div>
+</div>
+
+<div id="side">
+  <button class="round pets" id="bPets" aria-label="Open pets"><svg viewBox="0 0 32 32"><circle cx="16" cy="20" r="7" fill="#3b3f4a"/><circle cx="8" cy="12" r="3.6" fill="#3b3f4a"/><circle cx="13" cy="7" r="3.6" fill="#3b3f4a"/><circle cx="19.5" cy="7" r="3.6" fill="#3b3f4a"/><circle cx="24.5" cy="12" r="3.6" fill="#3b3f4a"/></svg><span>Pets</span><i class="dot hidden" id="petDot"></i></button>
+  <button class="round daily" id="bDaily" aria-label="Daily gift and quests"><svg viewBox="0 0 32 32"><rect x="5" y="13" width="22" height="15" rx="3" fill="#ff5a8a"/><rect x="3" y="9" width="26" height="6" rx="2" fill="#ff7eb0"/><rect x="14" y="9" width="4" height="19" fill="#ffd23f"/><path d="M16 9c-2-5-8-5-7-1 1 2 5 1 7 1zm0 0c2-5 8-5 7-1-1 2-5 1-7 1z" fill="#ffd23f"/></svg><span>Daily</span><i class="dot hidden" id="dailyDot"></i></button>
+  <button class="round" id="bFriends" aria-label="Play online with friends"><svg viewBox="0 0 32 32"><circle cx="11" cy="11" r="5" fill="#2f8cff"/><circle cx="22" cy="12" r="4" fill="#ff9a3d"/><path d="M2 27c0-6 4-9 9-9s9 3 9 9z" fill="#2f8cff"/><path d="M16 27c1-5 3-8 6-8s7 3 7 8z" fill="#ff9a3d"/></svg><span>Friends</span></button>
+  <button class="round" id="bHome" aria-label="Go back to your plot"><svg viewBox="0 0 32 32"><path d="M4 16 16 5l12 11" fill="none" stroke="#2f8cff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 15v12h16V15" fill="#cfe6ff" stroke="#2f8cff" stroke-width="3"/></svg><span>Home</span></button>
+  <button class="round shop" id="bShop" aria-label="Open the gem shop"><svg viewBox="0 0 32 32"><path d="M8 4h16l6 8-14 17L2 12z" fill="#5fe8d0"/><path d="M8 4l4 8h8l4-8M2 12h28M12 12l4 17 4-17" fill="none" stroke="#1f9e8a" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 7l2 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span>Shop</span></button>
+  <button class="round boost" id="bBoost" aria-label="Watch an ad for a boost"><svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="6" fill="#ff4f6d"/><path d="M13 11v10l9-5z" fill="#fff"/></svg><span>2x gold</span></button>
+  <button class="round" id="bHelp" aria-label="Show the tutorial again"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#7a5cd6"/><path d="M12 12.5a4 4 0 1 1 5.6 3.7c-1 .5-1.6 1.2-1.6 2.3v.8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="23.5" r="1.9" fill="#fff"/></svg><span>Help</span></button>
+  <button class="round" id="bSound" aria-label="Sound on or off"><svg viewBox="0 0 32 32"><path d="M5 12h6l7-6v20l-7-6H5z" fill="#3b3f4a"/><path id="sndWaves" d="M22 11c2 2 2 8 0 10M25 8c4 4 4 12 0 16" fill="none" stroke="#3b3f4a" stroke-width="2.6" stroke-linecap="round"/></svg><span>Sound</span></button>
+</div>
+
+<div id="toasts"></div>
+<div id="onlineChip" class="hidden" role="status"></div>
+<div id="floaters"></div>
+<div id="hpbar" class="hidden"><i></i></div>
+<div id="stick" class="hidden"><i></i></div>
+<button id="jump" class="hidden" aria-label="Jump"><svg viewBox="0 0 32 32"><path d="M16 5 6 17h6v10h8V17h6z" fill="#2f8cff"/></svg></button>
+<div id="hint" class="hidden"></div>
+<div id="quest" class="hidden" role="status"><div id="qStep"></div><b id="qTitle"></b><p id="qText"></p><button id="qSkip">Skip tutorial</button></div>
+<div id="warp"></div>
+
+<div id="title">
+  <h1>Glow<em>paw</em><br>Tycoon</h1>
+  <p>Collect gold, hatch pets, build the brightest plot</p>
+  <button class="btn" id="bPlay">Play</button>
+  <div class="by" aria-label="GlowMite Games"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M92 36 A40 40 0 1 0 100 64 L82 64" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="62" r="12" fill="#C6FF3D"/></svg><span><b>Glow</b><i>Mite</i> <small>Games</small></span></div>
+</div>
+
+<div class="veil hidden" id="vPets"><div class="panel" role="dialog" aria-label="Your pets">
+  <div class="phead"><h2>Your pets <span class="muted" id="petCount"></span></h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="pbody">
+    <div class="row"><button class="btn" id="bBest">Equip best</button><button class="btn blue" id="bMergeAll">Merge all</button><span class="muted" id="slotInfo"></span></div>
+    <div id="petDetail"></div>
+    <div class="grid" id="petGrid"></div>
+  </div>
+</div></div>
+
+<div class="veil hidden" id="vEgg"><div class="panel" role="dialog" aria-label="Hatch an egg">
+  <div class="phead"><h2 id="eggTitle">Egg</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="pbody">
+    <div class="muted" id="eggNote"></div>
+    <div class="eggs" id="eggOdds"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="bHatch1">Hatch 1</button><button class="btn blue" id="bHatch3">Hatch 3</button></div>
+  </div>
+</div></div>
+
+<div class="veil hidden" id="vReb"><div class="panel" role="dialog" aria-label="Rebirth">
+  <div class="phead" style="background:#b98cff"><h2>Rebirth</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="pbody" id="rebBody"></div>
+</div></div>
+
+<div class="veil hidden" id="vAsk"><div class="panel" role="dialog" aria-label="Are you sure" style="width:min(420px,100%)">
+  <div class="pbody"><p id="askText" style="font-size:18px;margin:6px 0 16px"></p><div class="row"><button class="btn red" id="askYes">Yes</button><button class="btn grey" id="askNo">Cancel</button></div></div>
+</div></div>
+
+<div class="veil hidden" id="vWelcome"><div class="panel" role="dialog" aria-label="Welcome back" style="width:min(440px,100%)">
+  <div class="phead"><h2>Welcome back!</h2></div>
+  <div class="pbody"><p id="welcomeText" style="font-size:18px;margin:4px 0 16px"></p><button class="btn gold" data-close>Nice</button></div>
+</div></div>
+
+<div class="veil hidden" id="vShop"><div class="panel" role="dialog" aria-label="Gem shop">
+  <div class="phead" style="background:#5fe8d0"><h2>Gem shop <span class="muted" id="gemCount"></span></h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="tabs"><button class="tab" data-tab="buy">Get gems</button><button class="tab" data-tab="spend">Spend gems</button></div>
+  <div class="pbody" id="shopBody"></div>
+</div></div>
+<div class="veil hidden" id="vBoost"><div class="panel" role="dialog" aria-label="Free boosts">
+  <div class="phead" style="background:#ffb300"><h2>Free boosts</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="pbody"><p style="margin:0 0 8px">Watch a short ad to get a boost. It's always optional.</p><div id="boostBody"></div></div>
+</div></div>
+<div class="veil hidden" id="vFriends"><div class="panel" role="dialog" aria-label="Play with friends">
+  <div class="phead" style="background:#8fd3ff"><h2>Play with friends</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="pbody" id="friendsBody"></div>
+</div></div>
+<div class="veil hidden" id="vDaily"><div class="panel" role="dialog" aria-label="Daily gift and quests">
+  <div class="phead" style="background:#ff9ec7"><h2>Daily</h2><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="pbody" id="dailyBody"></div>
+</div></div>
+<div id="fakead" class="hidden" role="dialog" aria-label="Test ad"><div><span class="adtag">AD</span><h3>Test ad</h3><p>On glowmitegames.com a short video ad plays here. Your boost starts in <b id="fakeT">5</b>.</p></div></div>
+<div id="hatch" class="hidden"><div class="flash"></div><div id="hatchStage"></div></div>
+
+<script src="/lib/three-r128.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
