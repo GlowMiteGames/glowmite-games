@@ -2060,9 +2060,9 @@ function updateOnlineChip() {
 }
 
 // ------------------------------------------------------------------ merging pets
-// 3 of the same pet at the same level become one pet a level higher (up to 5). 5 copies at level 5 make it golden for free.
+// 2 of the same pet at the same level become one pet a level higher (up to 5). 3 copies at level 5 make it golden for free.
 function sameAs(p, lv) { return S.pets.filter(function (q) { return q.sp === p.sp && (q.lv || 1) === lv && !q.gd; }); }
-function mergeNeed(p) { var lv = p.lv || 1; return p.gd ? 0 : lv < 5 ? 3 : 5; }
+function mergeNeed(p) { var lv = p.lv || 1; return p.gd ? 0 : lv < 5 ? 2 : 3; }
 function canMerge(p) { var n = mergeNeed(p); return n && sameAs(p, p.lv || 1).length >= n; }
 function mergePet(p, quiet) {
   var need = mergeNeed(p); if (!need) return false;
@@ -2082,7 +2082,7 @@ function mergePet(p, quiet) {
 function mergeAll() {
   var n = 0, again = true;
   while (again) { again = false; for (var i = 0; i < S.pets.length; i++) { var p = S.pets[i]; if (canMerge(p)) { mergePet(p, true); n++; again = true; break; } } }
-  if (!n) { toast('No pets to merge yet. You need 3 of the same pet at the same level.', 'bad'); return; }
+  if (!n) { toast('No pets to merge yet. You need 2 of the same pet at the same level.', 'bad'); return; }
   while (S.eq.length < slots() && S.pets.length > S.eq.length) { var best = S.pets.filter(function (q) { return S.eq.indexOf(q.id) < 0; }).sort(function (a, b) { return petPower(b) - petPower(a); })[0]; if (!best) break; S.eq.push(best.id); }
   SFX.hatch(); toast('Merged ' + n + (n === 1 ? ' time' : ' times'), 'gold'); save(); rebuildPets(); renderPets();
 }
@@ -2190,7 +2190,7 @@ function showPetPop() {
     '<div class="st">Level ' + lv + ' · Power ' + fmt(s.power * m) + '</div>' + (extra ? '<div class="st">' + extra + '</div>' : '') + '</div></div>' +
     '<div class="main"><button class="btn ' + (eq ? 'grey' : '') + '" id="bEq">' + (eq ? 'Unequip' : 'Equip') + '</button>' +
     (need && same >= need ? '<button class="btn blue" id="bMerge">' + (lv < 5 ? 'Merge to Lv ' + (lv + 1) : 'Make golden') + '</button>' : '') + '</div>' +
-    (need && same > 1 && same < need ? '<p class="muted hint">' + same + ' of ' + need + ' at level ' + lv + ' to merge</p>' : '') +
+    (need && same >= 1 && same < need ? '<p class="muted hint">' + same + ' of ' + need + ' at level ' + lv + ' to merge</p>' : '') +
     '<div class="sec">' +
       (lv < 5 ? '<button class="sbtn" id="bLv">Level up · ' + gemSvg(14) + ' ' + lvCost(p) + '</button>' : '<span class="sbtn" aria-disabled="true">Max level</span>') +
       (!p.gd ? '<button class="sbtn gold" id="bGd">Make golden · ' + gemSvg(14) + ' ' + GOLD_COST + '</button>' : '') + '</div>';
