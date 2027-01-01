@@ -298,7 +298,7 @@ function addCol(x, z, r, tag) { colliders.push({ x: x, z: z, r: r, tag: tag }); 
   var plot = mesh(G.box, mat('#dde4ec', { r: .85 }), 0, .06, 0, 44, .12, 44); plot.castShadow = false; scene.add(plot);
   // road ring like a city block
   var road = mat('#a9ccf2', { r: .85 }), line = mat('#ffffff');
-  [[0, -24.5, 52, 5], [0, 24.5, 52, 5], [-24.5, 0, 5, 44], [24.5, 0, 5, 44], [33, 0, 12, 5]].forEach(function (r) {
+  [[0, -24.5, 52, 5], [0, 24.5, 52, 5], [-24.5, 0, 5, 44], [24.5, 0, 5, 44], [28, 0, 2, 5]].forEach(function (r) {
     var m = mesh(G.box, road, r[0], .05, r[1], r[2], .1, r[3]); m.castShadow = false; scene.add(m);
   });
   for (var i = -24; i <= 24; i += 4) {
@@ -1408,7 +1408,7 @@ function padPos(id) { return function () { if (pads[id]) return pads[id].g.posit
 var TUT = [
   { t: 'Walk around', d: TOUCH ? 'Drag on the left side of the screen to walk. Drag on the right side to turn the camera.' : 'Walk with WASD or the arrow keys. Drag with the mouse to turn the camera, and use Space to jump.', ok: function () { return tutMoved > 6; } },
   { t: 'Collect your gold', d: 'Your dropper puts gold on the belt, and it rolls into the vault. Step on the green Collect pad to take it.', at: function () { return COLLECT; }, ok: function () { return tutCollected; } },
-  { t: 'Dig in Meadow Field', d: 'Follow the arrow east. Stand by a gold pile and you and your pets dig it. Tap a pile to pick which one.', at: function () { return { x: 34, z: 0 }; }, ok: function () { return tutBroke >= 2; } },
+  { t: 'Dig in Meadow Field', d: 'Follow the arrow east. Stand next to any gold pile or crystal and you and your pets dig it. Tap one to pick it.', at: function () { return { x: 34, z: 0 }; }, ok: function () { return tutBroke >= 1; } },
   { t: 'Build Dropper II', d: 'Walk onto the glowing green pad once you have 50 gold. More droppers means more gold in your vault.', at: padPos('d2'), ok: function () { return has('d2'); } },
   { t: 'Build the Pet Hatchery', d: 'Save 500 gold. Its pad is in the Hatch Garden, out the south gate of your plot. Turbo Belt and Dropper III are good buys on the way.', at: padPos('hatch'), ok: function () { return has('hatch'); } },
   { t: 'Hatch a Meadow Egg', d: 'Walk up to the green egg in the Hatch Garden and tap Hatch. New pets follow you and help you dig.', at: function () { return { x: -10, z: 37 }; }, ok: function () { return S.hatched >= 1; } },
