@@ -71,7 +71,7 @@
   // Daily and weekly lists are safe here because every bit of progress on them also moves a total that is compared (kills, items sold, cash).
   const IDLE = {
     'bug-basher': ['set', 'mute', 'wp', 'skin', 'hat', 'hair', 'body', 'gsel', 'title', 'tsy', 'pnSeen', 'tips', 'khint', 'stt', 'sset', 'orbT', 'fh', 'anew', 'cfo', 'rch', 'ns', 'lkn', 'lo', 'mseen', 'cq', 'cw', 'mq', 'mwq', 'wq', 'pt', 'fxf', 'fxd', 'fxt', 'svw', 'rec', 'xsp'],
-    'fresh-out': ['v', 'gv', 't', 'ev', 'evp', 'next', 'nextp', 'evs', 'ph', 'sp', 'mk', 'fwk', 'fly', 'spills', 'broken', 'regs', 'hp', 'dy', 'wk', 'card', 'd', 'cm', 'late', 'pip', 'coffee', 'fd', 'tut', 'boxes', 'pend', 'store', 'sl', 'vd', 'hx', 'hc', 'hist', 'star', 'usual']
+    'fresh-out': ['v', 'gv', 't', 'ev', 'evp', 'next', 'nextp', 'evs', 'ph', 'sp', 'mk', 'fwk', 'fly', 'spills', 'broken', 'regs', 'hp', 'dy', 'wk', 'card', 'd', 'cm', 'late', 'pip', 'coffee', 'fd', 'tut', 'boxes', 'pend', 'store', 'sl', 'vd', 'hx', 'hc', 'hist', 'star', 'usual', 'frn']
   };
   // Stock moves between the road, boxes and racks, so only the total of each item counts, and how much of it is on the shelves.
   function stock(s) {

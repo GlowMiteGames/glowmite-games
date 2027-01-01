@@ -167,6 +167,27 @@ async function visit(env, friend) {
   return save ? { name: cafe.name, ...look(save) } : null;
 }
 
+// Fresh Out stores down the street. A SaveBox named "shop:FRIEND-CODE" holds the owner, the store's name (two numbers from the game's lists,
+// so there is no player text) and, while the owner has it open to friends, the room code to join. Friends see only what shopLook() lists.
+const FRESH = 'fresh-out', FO_NAMES = 16, FO_LIVE = 3 * 60e3, FO_ID = /^[a-z0-9_]{1,24}$/;
+const num = (v, lo, hi) => Math.max(lo, Math.min(hi, +v || 0));
+function shopLook(save) {
+  const s = JSON.parse(save.data), o = {}, ints = (x, max) => Object.fromEntries(Object.entries(x || {}).filter(([k, v]) => FO_ID.test(k) && Number.isFinite(+v)).slice(0, 80).map(([k, v]) => [k, num(v, 0, max) | 0]));
+  o.lv = num(s.lv, 1, 999) | 0; o.day = num(s.day, 1, 1e6) | 0; o.rating = Math.round(num(s.rating, 0, 5) * 100) / 100; o.paint = num(s.paint, 0, 99) | 0; o.bk = num(s.bk, 0, 20) | 0;
+  o.fx = ints(s.fx, 60); o.style = ints(s.style, 999); o.up = Object.fromEntries(Object.keys(s.up || {}).filter(k => FO_ID.test(k) && s.up[k]).slice(0, 80).map(k => [k, 1]));
+  o.pos = Object.fromEntries(Object.entries(s.pos || {}).filter(([k, v]) => FO_ID.test(k) && Array.isArray(v)).slice(0, 120).map(([k, v]) => [k, v.slice(0, 4).map(n => Math.round(num(n, -999, 999) * 1000) / 1000)]));
+  o.sl = Object.fromEntries(Object.entries(s.sl || {}).filter(([k, v]) => FO_ID.test(k) && v && (v.p == null || FO_ID.test(v.p))).slice(0, 400).map(([k, v]) => [k, { p: v.p || null, e: (Array.isArray(v.e) ? v.e : []).slice(0, 80).map(n => num(n, 0, 1e7)) }]));
+  o.deal = ints(s.deal, 9);
+  return o;
+}
+const shopCard = async (env, friend) => (await (await boxOf(env, 'shop:' + friend).fetch('https://box/_shop')).json()).shop;
+const liveRoom = c => c && c.room && Date.now() - (c.rt || 0) < FO_LIVE ? c.room : null;
+async function shopVisit(env, friend) {
+  const c = await shopCard(env, friend); if (!c) return null;
+  const { save } = await (await boxOf(env, c.owner).fetch('https://box/' + FRESH)).json();
+  return save ? { name: c.name, live: liveRoom(c), ...shopLook(save) } : null;
+}
+
 // Live co-op. A SaveBox named "live:FRIEND-CODE" passes messages between the owner and up to three friends they let in. It stores nothing.
 // All of it shares the free daily allowance with the cloud saves, so "live:meter" stops new live play at LIVE_MIN minutes a day (UTC).
 const MATES = 3, LIVE_MIN = 900;
@@ -227,6 +248,13 @@ const site = {
         const all = await Promise.all(list.map(async c => { const x = await visit(env, c); return [c, x && { name: x.name, lvl: x.lvl, served: x.served, live: await liveNow(env, c) }]; }));
         return json({ cafes: Object.fromEntries(all) });
       }
+      if (url.pathname === '/api/fo/stores' && req.method === 'GET') {
+        const list = [...new Set((url.searchParams.get('c') || '').split(','))].filter(c => FRIEND.test(c)).slice(0, 8);
+        const all = await Promise.all(list.map(async c => { const x = await shopVisit(env, c); return [c, x && { name: x.name, lv: x.lv, day: x.day, live: x.live }]; }));
+        return json({ stores: Object.fromEntries(all) });
+      }
+      const fv = /^\/api\/fo\/store\/([^/]+)$/.exec(url.pathname);
+      if (fv && req.method === 'GET') return FRIEND.test(fv[1]) ? json({ store: await shopVisit(env, fv[1]) }) : json({ error: 'code' }, 400);
       const rm = /^\/api\/room\/([^/]+)$/.exec(url.pathname);
       if (rm) { const fo = url.searchParams.get('g') === 'fo'; return ROOM.test(rm[1]) && req.headers.get('upgrade') === 'websocket' ? boxOf(env, (fo ? 'fo:' : 'bb:') + rm[1]).fetch(new Request('https://box/_room' + (fo ? '?m=' + FO_MATES : ''), req)) : json({ error: 'code' }, 400); }
       const lv = /^\/api\/live\/([^/]+)$/.exec(url.pathname);
@@ -241,6 +269,29 @@ const site = {
       if (url.pathname === '/api/cafe/gifts' && req.method === 'DELETE') {
         const upto = count(url.searchParams.get('upto'), 1e9);
         return json(await ask(boxOf(env, 'cafe:' + await friendCode(code)), '_gifts', { owner: code, upto }));
+      }
+      if (url.pathname === '/api/fo/store' || url.pathname === '/api/fo/room') {
+        const friend = await friendCode(code), mine = boxOf(env, 'shop:' + friend), card = await shopCard(env, friend), own = !!card && card.owner === code;
+        if (url.pathname === '/api/fo/room') {
+          if (req.method !== 'POST') return json({ error: 'method' }, 405);
+          if (!own) return json({ error: 'closed' }, 404);
+          let r; try { r = JSON.parse((await req.text()).slice(0, 100)).room; } catch (e) {}
+          if (r != null && !ROOM.test(r)) return json({ error: 'room' }, 400);
+          await mine.fetch('https://box/_shop', { method: 'POST', body: JSON.stringify({ owner: code, room: r || null }) });
+          return json({ ok: 1 });
+        }
+        if (req.method === 'GET') return json({ friend, open: own, name: own ? card.name : null });
+        if (req.method === 'PUT') {
+          if (+req.headers.get('content-length') > 200) return json({ error: 'too big' }, 413);
+          let n; try { n = JSON.parse((await req.text()).slice(0, 200)).name; } catch (e) {}
+          if (!Array.isArray(n) || n.length !== 2 || !n.every(i => Number.isInteger(i) && i >= 0 && i < FO_NAMES)) return json({ error: 'name' }, 400);
+          const { save } = await (await boxOf(env, code).fetch('https://box/' + FRESH)).json();
+          if (!save) return json({ error: 'no save' }, 404);
+          const r = await mine.fetch('https://box/_shop', { method: 'PUT', body: JSON.stringify({ owner: code, name: n }) });
+          return r.ok ? json({ friend, open: true, name: n }) : json({ error: 'taken' }, 409);
+        }
+        if (req.method === 'DELETE') { await mine.fetch('https://box/_shop', { method: 'DELETE', body: JSON.stringify({ owner: code }) }); return json({ friend, open: false, name: null }); }
+        return json({ error: 'method' }, 405);
       }
       if (url.pathname === '/api/cafe') {
         const friend = await friendCode(code), mine = boxOf(env, 'cafe:' + friend);
@@ -472,6 +523,16 @@ export class SaveBox {
         await this.s.put('orders', list);
       }
       return json({ list });
+    }
+    if (game === '_shop') {
+      const shop = (await this.s.get('shop')) || null;
+      if (req.method === 'GET') return json({ shop });
+      const b = await req.json();
+      if (shop && shop.owner !== b.owner) return json({ error: 'taken' }, 409);
+      if (req.method === 'DELETE') await this.s.delete('shop');
+      else if (req.method === 'POST') { if (shop) await this.s.put('shop', { ...shop, room: b.room || null, rt: Date.now() }); }
+      else await this.s.put('shop', { owner: b.owner, name: b.name, room: shop && shop.room || null, rt: shop && shop.rt || 0 });
+      return json({ ok: 1 });
     }
     if (game === '_cafe') {
       const cafe = (await this.s.get('cafe')) || null;

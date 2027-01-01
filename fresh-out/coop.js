@@ -31,7 +31,7 @@ function rudeNm(s){s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');const lee
 const safeNm=s=>{s=String(s||'').slice(0,16);return !s||rudeNm(s)?'Fresh Out':s;};
 
 const NET={on:0,host:1,guest:0,code:'',uid:'',id:0,links:[],mates:[],ws:null,tries:0,q:0,lastQ:0,msg:'',earn:0,hnk:0,dir:[0,0,-1],parts:{}};
-const coGuest=()=>NET.on&&NET.guest, coHost=()=>NET.on&&!NET.guest, coIn=()=>NET.on;
+const coGuest=()=>(NET.on&&NET.guest)||!!NET.vis, coHost=()=>NET.on&&!NET.guest, coIn=()=>NET.on;
 const nkOf=q=>FNICK[q&&q.nk>=0?q.nk:0]||'Friend', mate=id=>NET.mates.find(q=>q.id==id);
 const rid=()=>{let s='';for(let i=0;i<12;i++)s+='abcdefghjkmnpqrstuvwxyz23456789'[rnd1()*31|0];return s;}, newCode=()=>{let s='';for(let i=0;i<5;i++)s+=RC[rnd1()*RC.length|0];return s;};
 const now2=()=>performance.now()/1000;
@@ -75,8 +75,8 @@ function onPart(l,m){ if(!m||typeof m!=='object')return; if(m.k!=='pc')return on
 
 /* ---------- starting and ending ---------- */
 function coReset(){ Object.assign(NET,{on:0,host:1,guest:0,id:0,links:[],mates:[],ws:null,tries:0,q:0,lastQ:0,parts:{},full:0,snapT:0}); }
-function coStart(host,code){ coEnd(true); Object.assign(NET,{on:1,host,guest:0,code:code||newCode(),uid:rid(),id:host?0:9,ok:0,mates:[],links:[],ws:null,tries:0,q:0,lastQ:0,parts:{},full:0,earn:0,msg:''}); wsOpen(); coPanel(); }
-function coEnd(quiet){ const n=NET;if(!n.on)return; if(n.host){toAll({k:'bye'});for(const q of n.mates.slice())mateGone(q);}else toHost({k:'bye'}); n.on=0;clearTimeout(n.rt);const w=n.ws,L=n.links;n.ws=null;
+function coStart(host,code){ coEnd(true); if(host)setTimeout(()=>frRoom(NET.code),500); Object.assign(NET,{on:1,host,guest:0,code:code||newCode(),uid:rid(),id:host?0:9,ok:0,mates:[],links:[],ws:null,tries:0,q:0,lastQ:0,parts:{},full:0,earn:0,msg:''}); wsOpen(); coPanel(); }
+function coEnd(quiet){ const n=NET;if(!n.on)return; if(n.host){frRoom(null);toAll({k:'bye'});for(const q of n.mates.slice())mateGone(q);}else toHost({k:'bye'}); n.on=0;clearTimeout(n.rt);const w=n.ws,L=n.links;n.ws=null;
   setTimeout(()=>{try{if(w)w.close();}catch(e){}for(const l of L)try{if(l.pc)l.pc.close();}catch(e){}},150);
   const was=n.guest; n.links=[];n.mates=[];n.host=1;n.guest=0;n.id=0; coTagsClear(); coHud(); if(was)guestHome(quiet); }
 function coLost(msg){ const g=NET.guest; NET.msg=msg; coEnd(); if(!g&&playing)UI.toast(msg,'warn'); if(g)setTimeout(()=>UI.toast(msg,'warn'),400); if(ovKind==='friends')coPanel(); }
@@ -231,6 +231,33 @@ function chatOpen(){ if(!NET.on)return; let e=$('cop'); if(!e){ e=document.creat
 function chatSend(){ const i=$('cot'); if(!i)return; const t=chatClean(i.value); if(i.value.trim()&&!t){UI.toast('That message can\'t be sent','warn');return;} if(t)chatSay(t); chatClose(); }
 function chatClose(){ const e=$('cop'); if(e&&!e.hidden){e.hidden=true;if(playing&&!paused&&!ovKind)Ctl.lock();} chatLog(); }
 addEventListener('keydown',e=>{ if(!NET.on||!playing||paused||ovKind||P.reg)return; const c=$('cop'); if(c&&!c.hidden)return; if(e.key==='Enter'||(e.key==='/'&&!e.repeat)){e.preventDefault();chatOpen();} },true);
+
+/* ---------- friends' stores down the street ----------
+   A player can put their store on the street with a name picked from two lists (no typed text). Friends add its store code, the same friend code
+   as Mochi's café, and the store shows up on one of the shop fronts east and west of yours. Walk in: if its owner has it open to friends you
+   join them live, and otherwise you look around a copy of it (shelves, style and layout only, never money or the save code) */
+const SN1=['Sunny','Corner','Maple','Happy','Lucky','Cozy','Golden','Little','Fresh','Green','Berry','Harbour','Rocket','Cloud','Pine','Star'], SN2=['Market','Grocer','Pantry','Basket','Corner Shop','Mart','Food Hall','Trading Co.','General Store','Greens','Groceries','Shop','Larder','Emporium','Deli','Stop']; /* positions are saved: only add at the end */
+const stName=n=>Array.isArray(n)&&SN1[n[0]]&&SN2[n[1]]?SN1[n[0]]+' '+SN2[n[1]]:'A friend\'s store', FRX=[31.5,42,-26.5,-37], FR_MAX=FRX.length, FCODE=/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
+const myCode=()=>{try{return window.GlowCloud&&GlowCloud.code&&GlowCloud.code()||'';}catch(e){return '';}};
+const api=async(path,o={})=>{ const h={}; const c=myCode(); if(o.me){if(!c)throw new Error('nocode');h['x-save-code']=c;} if(o.body)h['content-type']='application/json'; const r=await fetch(path,{method:o.method||'GET',headers:h,body:o.body&&JSON.stringify(o.body)}); let j={};try{j=await r.json();}catch(e){} if(!r.ok){const e=new Error(j.error||'http');e.status=r.status;throw e;} return j; };
+const FR={list:{},me:null,t:0,busy:0};
+const frs=()=>(HOME||S).frs||[];
+async function frPoll(force){ if(!COOP||NET.vis||coGuest()||!playing)return; const l=frs(); if(!l.length&&!force)return; if(FR.busy)return; FR.busy=1;
+  try{ const j=await api('/api/fo/stores?c='+l.join(',')); FR.list=j.stores||{}; FR.t=now2(); frPaint(); }catch(e){} FR.busy=0; }
+setInterval(()=>{ if(playing&&!paused&&now2()-FR.t>60)frPoll(); },5000);
+async function frMe(){ try{ FR.me=await api('/api/fo/store',{me:1}); }catch(e){ FR.me={err:e.message==='nocode'?'nocode':'net'}; } coPanelUp(); }
+function frPaint(){ if(!Atlas.px||!Atlas.px.frs0)return; const l=frs(); for(let k=0;k<FR_MAX;k++){ const c=l[k],x=c&&FR.list[c]; Atlas.redraw('frs'+k,(g,w,h)=>{ g.fillStyle=x&&x.live?'#1f6b45':'#3a2f2a';g.fillRect(0,0,w,h); txt(g,x?stName(x.name):c?'Opening soon':'',w/2,h*.56,40,'#fff6e3',0,w*.9); }); } Atlas.upload(); townDirty=true; }
+const frAt=k=>{const c=frs()[k];return c&&FR.list[c]?{c,...FR.list[c]}:null;};
+async function frGo(k){ const f=frAt(k); if(!f){UI.toast('This store isn\'t open right now','warn');return;} if(f.live&&COOP){ if(NET.on){UI.toast('Close your own shop to friends first','warn');return;} UI.toast('Walking into '+stName(f.name)+'…'); guestJoin(f.live); return; }
+  let j; try{ j=await api('/api/fo/store/'+f.c); }catch(e){ UI.toast('Could not reach that store. Try again in a moment','warn'); return; } if(!j.store){UI.toast('That store isn\'t on the street any more','warn');return;} visitIn(j.store); }
+/* a look around a friend's store while they're away: nothing runs and nothing can change */
+function visitIn(o){ save(); HOME=loadSave()||S; const n=newGame(); for(const k of['lv','day','rating','paint','bk','fx','style','up','pos','deal'])if(o[k]!=null)n[k]=o[k]; n.sl={}; for(const k in o.sl||{}){const v=o.sl[k];if(v&&(v.p==null||PR[v.p]))n.sl[k]={p:v.p,e:(v.e||[]).filter(Number.isFinite)};} n.boxes=[];n.name=stName(o.name);n.phase='open';n.t=720;n.cash=0; n.own=Object.fromEntries(Object.keys(n.style).map(k=>[k,[0,n.style[k]|0]]));
+  S=n; NET.vis=1; NET.vnm=n.name; zoneReset();MV.on=false;MV.f=null;refreshSeason();UI.close();ovKind=null;people=[];clearTills();truck=null;orders=[];staff={};buildColliders();dvReset();dvCols();resetTown();try{applyStyle();}catch(e){}
+  P.x=-3.3;P.z=6.6;P.yaw=PI;P.pitch=-.05;P.vx=P.vz=0;P.hold=null;P.reg=false;playing=true;paused=false;$('hud').classList.add('on');UI.mode();UI.reg();dirty=townDirty=true;coHud();UI.banner(n.name,'Your friend is away. Have a look around!');Ctl.lock(); }
+function visitHome(){ if(!NET.vis)return; NET.vis=0; S=HOME;HOME=null; MV.on=false;MV.f=null;zoneReset();refreshSeason();applyStyle();P.hold=null;P.reg=false;resetWorld();P.x=-1.2;P.z=7.5;P.yaw=PI;P.pitch=-.12;playing=true;paused=false;$('hud').classList.add('on');UI.mode();UI.reg();dirty=townDirty=true;coHud();save();UI.banner('Back in your shop','Your shop waited for you'); frPoll(1); }
+/* the host tells the street which room to join while friends can come in */
+async function frRoom(room){ if(!COOP||!FR.me||!FR.me.open)return; try{ await api('/api/fo/room',{me:1,method:'POST',body:{room}}); }catch(e){} }
+setInterval(()=>{ if(NET.on&&NET.host)frRoom(NET.code); },60000);
 /* ---------- drawing the other players ---------- */
 function coDraw(){ if(!NET.on||!playing)return; const b=R.b.dyn,cu=isUp(R.cam.x); const list=NET.host?NET.mates.filter(q=>q.v&&!q.away).map(q=>({id:q.id,x:q.x,z:q.z,yaw:q.yaw,ph:q.ph,sp:q.sp,hold:q.p.hold&&q.p.hold.p})):Object.values(NET.others||{});
   for(const q of list){ if(isUp(q.x)!==cu||q.reg||zoneOfX(q.x))continue; T.at(q.x,0,q.z,q.yaw); drawPerson(b,FLOOK[q.id%4],{ph:q.ph,sp:q.sp,t:clock,carry:!!q.hold,far:Math.hypot(q.x-R.cam.x,q.z-R.cam.z)>13}); if(q.hold){T.at(q.x,.92,q.z,q.yaw).tr(0,0,.38);drawBox(b,q.hold);} } T.at(0,0,0,0); }
@@ -239,18 +266,25 @@ const tags=[]; function coTagsClear(){ for(const e of tags)e.hidden=true; }
 function coTags(){ let i=0; if(playing&&!paused){ const list=NET.host?NET.mates.filter(q=>q.v&&!q.away).map(q=>({id:q.id,nk:q.nk,x:q.x,z:q.z})):Object.values(NET.others||{}); for(const q of list){ if(isUp(q.x)!==isUp(R.cam.x))continue; const p=R.project(q.x,2.06,q.z); if(!p||p[2]>18)continue; let e=tags[i]; if(!e){e=document.createElement('div');e.className='bb nm cot';$('pops').append(e);tags.push(e);} const w=NET.says[q.id],sy=w&&now2()-w.at<5&&!NET.mute.has(q.id),s=sy?w.t:(q.id===0&&!NET.host?'\u2605 ':'')+nkOf(q); if(e.textContent!==s)e.textContent=s; e.className='bb cot'+(sy?'':' nm'); e.style.borderColor=FCOL[q.id%4]; e.hidden=false; e.style.transform=`translate(${clamp(p[0]*VW,40,VW-40)}px,${clamp(p[1]*VH,(VW<VH?150:92)*U,VH)}px) translate(-50%,-100%)`; i++; } } for(;i<tags.length;i++)tags[i].hidden=true; }
 
 /* ---------- the small bar and the Friends card ---------- */
-function coHud(){ const e=$('cob'),c=$('bChat'); if(!e)return; const n=NET; if(c)c.hidden=!(n.on&&playing&&(n.host?n.mates.some(q=>q.v):n.full)); if(!n.on||!playing){e.hidden=true;chatClose();return;} e.hidden=false;
+function coHud(){ const e=$('cob'),c=$('bChat'); if(!e)return; const n=NET; if(c)c.hidden=!(n.on&&playing&&(n.host?n.mates.some(q=>q.v):n.full)); if(n.vis&&playing){e.hidden=false;const v='Visiting <b>'+n.vnm+'</b> · pause to go back';if(e.innerHTML!==v)e.innerHTML=v;return;} if(!n.on||!playing){e.hidden=true;chatClose();return;} e.hidden=false;
   const s=n.guest?(n.full?`In a friend's shop · you earned <b>${$m(n.earn)}</b>${n.hpaused?' · your friend paused':''}`:'Walking over to your friend\'s shop…'):`Friends: <b>${n.mates.filter(q=>q.v).length}/${CO_MAX-1}</b> · code <b>${n.code}</b>`; if(e.innerHTML!==s)e.innerHTML=s; }
 let coPT=0; const coPanelUp=()=>{ if(ovKind==='friends'){clearTimeout(coPT);coPT=setTimeout(()=>{if(ovKind==='friends')coPanel();},60);} coHud(); };
+
+function frCard(){ const m=FR.me,l=frs(),nm=(HOME||S).frn||[0,0];
+  const mine=!m?'<p>Checking your store…</p>':m.err==='nocode'?'<p>Your shop needs to be saved online first. Play for a minute on glowmitegames.com, then open this again.</p>':m.err?'<p>Could not reach the street. Try again in a moment.</p>':m.open?`<div class="ur"><div><b>${stName(m.name)}</b><small>Your store code for friends: <b>${m.friend}</b></small></div><button class="btn w" data-frclose>Take it off</button></div>`:
+    `<p>Pick a name, then share your store code so friends see your store on their street.</p><div class="ur"><div><b>${stName(nm)}</b><small>Tap the words to change them</small></div></div><div class="cocode"><button class="btn w" data-frn="0">${SN1[nm[0]]}</button><button class="btn w" data-frn="1">${SN2[nm[1]]}</button></div><button class="btn g" data-fropen>Put my store on the street</button>`;
+  const rows=l.map((c,i)=>{const x=FR.list[c];return `<div class="ur"><div><b>${x?stName(x.name):c}</b><small>${x?(x.live?'Open now: walk in to help':'Level '+x.lv+' · walk in to look around'):'Not on the street right now'}</small></div><button class="btn w" data-frdel="${i}">Remove</button></div>`;}).join('');
+  return `<h3>Your store on the street</h3>${mine}<h3>Friends' stores (${l.length} of ${FR_MAX})</h3>${rows||'<p>None yet. Their stores show up on the shop fronts down your street.</p>'}${l.length<FR_MAX?`<div class="cocode"><input id="frin" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" aria-label="Friend's store code"><button class="btn g" data-fradd>Add</button></div>`:''}`; }
 function coPanel(){ if(!COOP){UI.open('friends','<div class="card"><h2>Play with friends</h2><p>Playing with friends works on glowmitegames.com.</p><button class="btn g" data-x>OK</button></div>');return;} const n=NET,me=`<div class="ur"><div><b>Your name</b><small>Friends see you as <b style="color:${FCOL[n.on&&!n.host?n.id%4:0]}">${FNICK[cfg.nk]}</b></small></div><button class="btn w" data-conk>Change</button></div>`;
-  let h; if(!n.on){ h=`<h2>Play with friends</h2><p>Open your shop and up to 3 friends can come in to help you stock shelves, mop spills and catch thieves. You keep your shop and they keep theirs.</p>${n.msg?`<p class="bad">${n.msg}</p>`:''}${me}
-      <button class="btn g" data-cohost ${playing?'':'disabled'}>Open my shop to friends</button><h3>Help a friend</h3><p>Type the code from their screen. You earn a share for your own shop.</p><div class="cocode"><input id="coin" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Friend's code"><button class="btn g" data-cojoin>Join</button></div><button class="btn w" data-x>Close</button>`; }
+  let h; if(n.vis){ h=`<h2>Visiting ${n.vnm}</h2><p>Your friend is away, so you can look around. Nothing here changes their store.</p><button class="btn g" data-x>Keep looking</button><button class="btn w" data-coleave>Go back to my shop</button>`; }
+  else if(!n.on){ h=`<h2>Play with friends</h2><p>Open your shop and up to 3 friends can come in to help you stock shelves, mop spills and catch thieves. You keep your shop and they keep theirs.</p>${n.msg?`<p class="bad">${n.msg}</p>`:''}${me}
+      <button class="btn g" data-cohost ${playing?'':'disabled'}>Open my shop to friends</button>${frCard()}<h3>Help a friend</h3><p>Type the code from their screen. You earn a share for your own shop.</p><div class="cocode"><input id="coin" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Friend's code"><button class="btn g" data-cojoin>Join</button></div><button class="btn w" data-x>Close</button>`; }
   else if(n.host){ const L=n.mates.filter(q=>q.v); h=`<h2>Your shop is open to friends</h2><p>Friends type this code in Play with friends:</p><div class="cobig">${n.code.split('').map(c=>`<span>${c}</span>`).join('')}</div>${me}<h3>In your shop (${L.length+1} of ${CO_MAX})</h3>
       <div class="ur"><div><b style="color:${FCOL[0]}">${FNICK[cfg.nk]}</b><small>You, the owner</small></div></div>${L.map(q=>`<div class="ur"><div><b style="color:${FCOL[q.id%4]}">${nkOf(q)}</b><small>${q.away?'Not answering':'Helping'} · earned ${$m(q.earn)}</small></div><button class="btn w" data-cokick="${q.id}">Send home</button></div>`).join('')}${L.length?'':'<p>Nobody yet. Send your friends the code.</p>'}
       <p>While friends are in, your shop keeps going when you open the tablet or pause.</p><button class="btn g" data-x>Back to work</button><button class="btn w" data-coend>Close to friends</button>`; }
   else { h=`<h2>${n.full?'Helping in '+safeNm(S.name):'Joining…'}</h2><p>${n.full?'You earn a share of everything you stock, and a little for mopping, fixing and catching thieves. It goes into your own shop when you leave.':'Walking over to shop '+n.code+'.'}</p>${me}${n.full?`<div class="ur"><div><b>You earned ${$m(n.earn)}</b><small>Up to ${$m(coCap(HOME))} a day</small></div></div>`:''}
       <button class="btn g" data-x>Back to work</button><button class="btn w" data-coend>Go back to my shop</button>`; }
-  UI.open('friends',`<div class="card co">${h}</div>`); const i=$('coin'); if(i){i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^2-9A-HJKMNP-Z]/g,'').slice(0,5);};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ov').querySelector('[data-cojoin]').click();}};} }
+  UI.open('friends',`<div class="card co">${h}</div>`); if(!n.on&&!FR.me&&!FR.ask){FR.ask=1;frMe().then(()=>{FR.ask=0;});} const fi=$('frin'); if(fi)fi.oninput=()=>{let v=fi.value.toUpperCase().replace(/[^2-9A-HJKMNP-Z]/g,'').slice(0,8);if(v.length>4)v=v.slice(0,4)+'-'+v.slice(4);fi.value=v;}; const i=$('coin'); if(i){i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^2-9A-HJKMNP-Z]/g,'').slice(0,5);};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ov').querySelector('[data-cojoin]').click();}};} }
 $('ov').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled)return; const D=b.dataset;
   if('cohost' in D){ e.stopImmediatePropagation(); coStart(true); }
   else if('cojoin' in D){ e.stopImmediatePropagation(); const v=($('coin').value||'').toUpperCase(); if(!/^[2-9A-HJKMNP-Z]{5}$/.test(v)){Snd.err();UI.toast('A code has 5 letters and numbers','warn');return;} NET.msg=''; UI.close(); guestJoin(v); }
@@ -258,7 +292,12 @@ $('ov').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b|
   else if('cokick' in D){ e.stopImmediatePropagation(); coKick(+D.cokick); coPanel(); }
   else if('conk' in D){ e.stopImmediatePropagation(); cfg.nk=(cfg.nk+1)%FNICK.length; saveCfg(); if(NET.on){if(NET.host)roster();else toHost({k:'nm',nk:cfg.nk,v:CO_V});} coPanel(); }
   else if('friends' in D){ e.stopImmediatePropagation(); coPanel(); }
-  else if('coleave' in D){ e.stopImmediatePropagation(); coEnd(); UI.close(); } },true);
+  else if('frn' in D){ e.stopImmediatePropagation(); const w=HOME||S,q=w.frn||[0,0],k=+D.frn; q[k]=(q[k]+1)%(k?SN2.length:SN1.length); w.frn=q; coPanel(); }
+  else if('fropen' in D){ e.stopImmediatePropagation(); b.disabled=true; api('/api/fo/store',{me:1,method:'PUT',body:{name:(HOME||S).frn||[0,0]}}).then(j=>{FR.me={friend:j.friend,open:1,name:j.name};save();Snd.goal();coPanel();}).catch(x=>{UI.toast(x.message==='no save'?'Your shop is still saving online. Try again in a minute':'Could not put your store on the street. Try again in a moment','warn');coPanel();}); }
+  else if('frclose' in D){ e.stopImmediatePropagation(); api('/api/fo/store',{me:1,method:'DELETE'}).then(j=>{FR.me={friend:j.friend,open:0};coPanel();}).catch(()=>UI.toast('Could not reach the street. Try again in a moment','warn')); }
+  else if('fradd' in D){ e.stopImmediatePropagation(); const v=($('frin').value||'').toUpperCase(),w=HOME||S; if(!FCODE.test(v)){Snd.err();UI.toast('A store code looks like ABCD-EFGH','warn');return;} if(FR.me&&FR.me.friend===v){UI.toast('That is your own store','warn');return;} w.frs=[...new Set([...(w.frs||[]),v])].slice(0,FR_MAX); save(); frPoll(1).then(()=>{coPanel();const x=FR.list[v];UI.toast(x?stName(x.name)+' is now down your street':'Added. It shows up once your friend puts their store on the street',x?'good':'');}); coPanel(); }
+  else if('frdel' in D){ e.stopImmediatePropagation(); const w=HOME||S; w.frs=(w.frs||[]).filter((_,i)=>i!==+D.frdel); save(); frPaint(); coPanel(); }
+  else if('coleave' in D){ e.stopImmediatePropagation(); if(NET.vis)visitHome(); else coEnd(); UI.close(); } },true);
 
 /* ---------- hooks into the rest of the game ---------- */
 { /* sounds and messages made while acting for a friend go to that friend */
@@ -273,7 +312,7 @@ $('ov').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b|
   const tk0=takeStep; takeStep=function(t,first,dt){ if(!coGuest())return tk0(t,first,dt); if(first)coAct('tf'); };
   const dr0=drop; drop=function(){ if(!coGuest())return dr0(); if(P.hold)coAct('dr'); };
   const ds0=describe; describe=function(t){ if(coGuest()&&t&&!CO_OK.has(t.k)&&!CO_HERE.has(t.k))return null; return ds0(t); };
-  const tb0=UI.tablet.bind(UI); UI.tablet=function(...a){ if(coGuest()){UI.toast('The tablet belongs to your friend. Help them stock up!');return;} return tb0(...a); };
+  const tb0=UI.tablet.bind(UI); UI.tablet=function(...a){ if(coGuest()){UI.toast(NET.vis?'You are visiting. Pause to go back to your shop':'The tablet belongs to your friend. Help them stock up!');return;} return tb0(...a); };
   for(const f of['moveStart','quickMove','openShop','enterReg']){ const o=window[f]; if(typeof o!=='function')continue; window[f]=function(...a){ if(coGuest())return; return o.apply(this,a); }; }
   const bs0=buildStatic; buildStatic=function(){ bs0(); NET.wd=1; };
   const dd0=drawDyn; drawDyn=function(dt){ dd0(dt); coDraw(); };
@@ -281,10 +320,19 @@ $('ov').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b|
   const tt0=toTitle; toTitle=function(){ if(NET.on)coEnd(true); return tt0(); };
   const bg0=begin; begin=function(...a){ if(NET.on&&NET.guest)coEnd(true); return bg0(...a); };
 }
+/* the street: name boards over four shop fronts, and their doors */
+{ const a0=dvAtlas; dvAtlas=function(){ a0(); for(let k=0;k<FR_MAX;k++)Atlas.add('frs'+k,500,74,()=>{}); };
+  const bt0=buildTown; buildTown=function(){ bt0(); if(!COOP)return; const b=R.b.town,A=Atlas.r; for(let k=0;k<FR_MAX;k++){ const f=frAt(k); if(!f||!A['frs'+k])continue; const x=FRX[k]; T.at(x,0,5.1,0); b.add('box',0,3.0,.2,3.4,.56,.06,f.live?0x1f6b45:0x3a2f2a,{b:.015}); b.add('box',0,3.0,.235,3.2,.48,.006,0xffffff,{t:A['frs'+k],f:2,b:0,e:.35}); if(f.live){b.add('box',0,2.6,.22,.9,.2,.04,0x4ad06a,{e:1.2,b:.01});} } T.at(0,0,0,0); };
+  const tt0=townTargets; townTargets=function(t){ tt0(t); if(!COOP||coGuest())return; for(let k=0;k<FR_MAX;k++)if(frAt(k)){const x=FRX[k];t([x-.7,0,5.0,x+.7,2.6,5.45],3.4,{k:'frs',i:k});} };
+  const td0=townDescribe; townDescribe=function(t){ if(t&&t.k==='frs'){const f=frAt(t.i);return f?[stName(f.name),f.live?'Open now. Go in to help your friend':'Your friend is away. Go in and look around','Go in']:null;} return td0(t); };
+  const tu0=townUse; townUse=function(t){ if(t&&t.k==='frs'){frGo(t.i);return;} return tu0(t); };
+  const dsc=describe; describe=function(t){ if(NET.vis&&t&&t.k!=='lift')return null; return dsc(t); };
+  const bg1=begin; begin=function(...a){ if(NET.vis){NET.vis=0;HOME=null;} const r=bg1(...a); setTimeout(()=>frPoll(),1500); return r; };
+}
 /* the Friends button in the pause menu, and "Save and exit" takes a friend home first */
 { const m0=UI.menu.bind(UI); UI.menu=function(){ m0(); const c=$('ov').querySelector('.pzt'); if(!c||!COOP)return; const b=document.createElement('button');b.className='pt';b.dataset.friends='';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.400 3-5 6-5s5.400 1.600 6 5"/><circle cx="17" cy="9" r="2.500"/><path d="M15.500 14.300c2.700-.3 4.800 1.100 5.500 4.200"/></svg><b>Friends</b>'+(NET.on?'<i class="cod"></i>':'');c.prepend(b);
     if(coGuest()){ const h=$('ov').querySelector('.pz header p');if(h)h.textContent='Helping in a friend\'s shop'; const q=$('ov').querySelector('[data-quit]');if(q){q.removeAttribute('data-quit');q.dataset.coleave='';q.textContent='Go back to my shop';} const e=$('ov').querySelector('[data-early]');if(e)e.remove(); const p=$('ov').querySelector('[data-photo]');if(p)p.remove(); } }; }
 
 { const c=$('bChat'); if(c)c.onclick=()=>{Snd.init();const e=$('cop');e&&!e.hidden?chatClose():chatOpen();}; }
-if(window.__test)window.__co={NET,coStart,guestJoin,coEnd,chatSay,chatClean,mate,coPanel,coKick};
+if(window.__test)window.__co={frRoom,api,FR,frPoll,frGo,visitIn,visitHome,frPaint,NET,coStart,guestJoin,coEnd,chatSay,chatClean,mate,coPanel,coKick};
 })();
