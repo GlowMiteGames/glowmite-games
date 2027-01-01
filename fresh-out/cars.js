@@ -80,7 +80,8 @@ function drawCar(b,col,ty,ph,on,near=true,g=R.b.vglass,drv=true){
   {const x=-wx-.02,y=h-.16;b.add('box',x,y,Z(x,y)-.002,.14,.13,.012,dim(c,.84),{b:.012});}twig(b,[r1+.1,C.r+.02,.3],[r1-.02,C.r+.24,.3],.008,VDK); }
 
 /* the lights on the front say where it goes. On New Year's Day they say something nicer, every year, then it is the 29 again */
-const BUSTO='Harbourfront', busSign=()=>{const t=today();return t.getMonth()===0&&t.getDate()===1;};
+/* on New Year's Eve and New Year's Day the sign takes turns: Happy New Year for 4 seconds, then the route for 4 (the owner's choice) */
+const BUSTO='Harbourfront', busSign=()=>{const t=today(),q=(t.getMonth()+1)*100+t.getDate();return (q===1231||q===101)&&Math.floor(clock/4)%2===0;};
 /* the Crunchwave ad: a bag bursting open and chips riding the wave. Squeezed flat on the sheet, stretched back on the bus */
 function chipAd(g,w,h){ const chip=(x,y,r,a,k=1)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(1,k*.78);const p=()=>{g.beginPath();for(let i=0;i<=40;i++){const t=i*Math.PI/20,q=r*(1+Math.sin(t*3+a*2)*.05);g.lineTo(Math.cos(t)*q,Math.sin(t)*q);}g.closePath();};
     g.save();g.translate(3,5);p();g.fillStyle='#5a1f0a55';g.fill();g.restore();p();const l=g.createRadialGradient(-r*.3,-r*.35,r*.1,0,0,r*1.1);l.addColorStop(0,'#fff0a6');l.addColorStop(.55,'#ffcb45');l.addColorStop(1,'#e8932a');g.fillStyle=l;g.fill();g.save();p();g.clip();g.lineWidth=r*.09;for(let i=-3;i<4;i++){g.strokeStyle=i%2?'#d9862688':'#fff3b8aa';g.beginPath();g.moveTo(-r*1.1,i*r*.29);g.quadraticCurveTo(0,i*r*.29+r*.17,r*1.1,i*r*.29);g.stroke();}g.restore();p();g.lineWidth=2.4;g.strokeStyle='#7a3410';g.stroke();g.fillStyle='#b5581c';for(let i=0;i<4;i++){g.beginPath();g.arc(Math.cos(i*1.9+a)*r*.5,Math.sin(i*2.3)*r*.5,r*.045,0,7);g.fill();}g.restore();};
