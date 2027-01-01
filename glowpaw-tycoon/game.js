@@ -35,7 +35,7 @@ var EGGS = [
   { id: 'golden', name: 'Golden Egg', cost: 60000, color: '#ffc61a', spot: '#fff3b0', need: 'shrine', x: 10, z: 37,
     pool: [['sunmane', 60], ['starhorn', 32], ['nebulakit', 7.5], ['glowmite', .5]] }
 ];
-var SHINY = 40; // one in 40 is shiny (double stats)
+var SHINY = 40, PET_MAX = 200; // pet bag size; a full bag merges copies by itself before hatching // one in 40 is shiny (double stats)
 
 // builds, bought in order; the next three show as pads
 var BUILDS = [
@@ -1734,7 +1734,7 @@ function adReward(b) {
   if (b.egg) {
     var e = EGGS.slice().reverse().find(function (x) { return has(x.need); });
     if (!e) { toast('Build the Pet Hatchery first, then your free egg is waiting', 'bad'); S.adT[b.id] = 0; return; }
-    if (S.pets.length >= 100) { toast('Your pet list is full. Release a few first.', 'bad'); S.adT[b.id] = 0; return; }
+    if (!makeRoom(1)) { toast('Your pet bag is full. Merge matching pets to make room.', 'bad'); S.adT[b.id] = 0; return; }
     curEgg = e; S.gold += e.cost; hatch(1);
   }
   SFX.buy(); save();
@@ -2165,7 +2165,7 @@ var selPet = null;
 function openPets() { tutPets = true; selPet = null; popMore = false; openVeil('vPets'); renderPets(); }
 function renderPets() {
   var list = S.pets.slice().sort(function (a, b) { var ea = S.eq.indexOf(a.id) >= 0, eb = S.eq.indexOf(b.id) >= 0; return (eb - ea) || petPower(b) - petPower(a); });
-  $('petCount').textContent = S.pets.length + '/100';
+  $('petCount').textContent = S.pets.length + '/' + PET_MAX;
   $('slotInfo').textContent = S.eq.length + ' of ' + slots() + ' with you';
   $('bMergeAll').disabled = !S.pets.some(canMerge);
   $('petGrid').innerHTML = list.map(function (p) {
@@ -2191,14 +2191,11 @@ function showPetPop() {
     '<div class="main"><button class="btn ' + (eq ? 'grey' : '') + '" id="bEq">' + (eq ? 'Unequip' : 'Equip') + '</button>' +
     (need && same >= need ? '<button class="btn blue" id="bMerge">' + (lv < 5 ? 'Merge to Lv ' + (lv + 1) : 'Make golden') + '</button>' : '') + '</div>' +
     (need && same > 1 && same < need ? '<p class="muted hint">' + same + ' of ' + need + ' at level ' + lv + ' to merge</p>' : '') +
-    '<button class="more" id="bMore" aria-expanded="' + popMore + '">' + (popMore ? 'Less' : 'More options') + '</button>' +
-    (popMore ? '<div class="sec">' +
-      (lv < 5 ? '<button class="sbtn" id="bLv">Level up · ' + gemSvg(14) + ' ' + lvCost(p) + '</button>' : '') +
-      (!p.gd ? '<button class="sbtn" id="bGd">Golden · ' + gemSvg(14) + ' ' + GOLD_COST + '</button>' : '') +
-      '<button class="sbtn red" id="bRel"' + (eq ? ' disabled title="Unequip it first"' : '') + '>Release</button></div>' : '');
+    '<div class="sec">' +
+      (lv < 5 ? '<button class="sbtn" id="bLv">Level up · ' + gemSvg(14) + ' ' + lvCost(p) + '</button>' : '<span class="sbtn" aria-disabled="true">Max level</span>') +
+      (!p.gd ? '<button class="sbtn gold" id="bGd">Make golden · ' + gemSvg(14) + ' ' + GOLD_COST + '</button>' : '') + '</div>';
   box.classList.remove('hidden'); $('petBack').classList.remove('hidden');
   $('popX').onclick = closePetPop; $('petBack').onclick = closePetPop;
-  $('bMore').onclick = function () { popMore = !popMore; showPetPop(); };
   $('bEq').onclick = function () {
     if (eq) S.eq = S.eq.filter(function (id) { return id !== p.id; });
     else { if (S.eq.length >= slots()) { toast('All ' + slots() + ' pet slots are full. Unequip one first, or build a Pet Lounge.', 'bad'); return; } S.eq.push(p.id); }
@@ -2207,11 +2204,16 @@ function showPetPop() {
   if ($('bMerge')) $('bMerge').onclick = function () { mergePet(p); };
   if ($('bLv')) $('bLv').onclick = function () { upgradePet(p); };
   if ($('bGd')) $('bGd').onclick = function () { goldenPet(p); };
-  if ($('bRel')) $('bRel').onclick = function () {
-    ask('Release ' + s.name + '? It goes back to the wild and you cannot get this one back.', function () {
-      S.pets = S.pets.filter(function (q) { return q.id !== p.id; }); selPet = null; dirty = true; save(); openPets();
-    }, function () { openPets(); });
-  };
+}
+function makeRoom(n) {
+  if (S.pets.length + n <= PET_MAX) return true;
+  var again = true;
+  while (S.pets.length + n > PET_MAX && again) {
+    again = false;
+    for (var i = 0; i < S.pets.length; i++) { var p = S.pets[i]; if (canMerge(p)) { mergePet(p, true); again = true; break; } }
+  }
+  if (S.pets.length + n <= PET_MAX) { toast('Your pet bag was full, so matching pets were merged to make room', 'gold'); rebuildPets(); return true; }
+  return false;
 }
 function closePetPop() { selPet = null; popMore = false; showPetPop(); }
 $('bBest').addEventListener('click', function () { equipBest(); renderPets(); });
@@ -2251,8 +2253,8 @@ function openEgg(e) {
     var s = SP[o.sp], r = RAR[s.r];
     return '<div class="odds"><img alt="" src="' + petImg(o.sp) + '"><div>' + esc(s.name) + '</div><div style="color:' + r.c + '">' + r.n + '</div><b>' + (o.p * 100 < 1 ? (o.p * 100).toFixed(2) : (o.p * 100).toFixed(1)) + '%</b></div>';
   }).join('');
-  $('bHatch1').disabled = S.gold < e.cost || S.pets.length >= 100;
-  $('bHatch3').disabled = S.gold < e.cost * 3 || S.pets.length > 97;
+  $('bHatch1').disabled = S.gold < e.cost;
+  $('bHatch3').disabled = S.gold < e.cost * 3 || false;
   $('bHatch3').textContent = 'Hatch 3 · ' + fmt(e.cost * 3);
   $('bHatch1').textContent = 'Hatch 1 · ' + fmt(e.cost);
 }
@@ -2267,7 +2269,7 @@ $('bHatch1').addEventListener('click', function () { hatch(1); });
 $('bHatch3').addEventListener('click', function () { hatch(3); });
 function hatch(n) {
   var e = curEgg; if (!e || S.gold < e.cost * n) return;
-  if (S.pets.length + n > 100) { toast('Your pet list is full. Release a few first.', 'bad'); return; }
+  if (!makeRoom(n)) { toast('Your pet bag is full. Merge matching pets to make room.', 'bad'); return; }
   S.gold -= e.cost * n; dirty = true; questAdd('hatch', n);
   var got = []; for (var i = 0; i < n; i++) got.push(roll(e));
   // bring it along if there is room or it is stronger
