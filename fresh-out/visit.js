@@ -258,8 +258,9 @@ const BOOKS={
   {h:'Everybody got a new face',p:'We redrew every person in town. The first smiles looked like kisses, and Santa hats bent the wrong way. It is much safer to shop here now.'},
   {h:'Look out for friends',p:"Mochi's café, this bookshop and the arcade all come from our other games. The magazine you can sell is Wordwillow, and the controller is ours too."}]},
  zfacts:{n:'Tiny Glowing Facts',c:'#5b3f8c',a:'#c6ff3d',pages:[
-  {h:'By the numbers',l:[['5','games so far, and we do not stick to one kind.'],['240','Bug Basher had been updated more than 240 times by Christmas 2026.'],['10','maps in Bug Basher, all the way to the Spider Hive.']]},
+  {h:'By the numbers',l:[['4','games so far, and we do not stick to one kind.'],['6','maps in Bug Basher FPS, each with a boss at the end.'],['30','ranks to climb in Bug Basher FPS, with coins at every one.']]},
   {h:'More numbers',l:[['60','rounds in the Wordwillow journey, plus ten winter ones and ten by the willow.'],['16','treats on the menu at Mochi\'s café.'],['250','dollars is all you start with in Fresh Out.']]},
+  {h:'Better together',l:[['4','players can run one Fresh Out shop together.'],['4','players can share one café in Mochi\'s Cozy Café, cats included.'],['2','bug hunters can team up in Bug Basher FPS.']]},
   {h:'Did you know?',l:[['No wifi? No problem','All our games can be saved to play offline.'],['Every device','Each one works on a phone, a tablet and a computer.'],['Safe and sound','A save code lets you carry on somewhere else.']]},
   {h:'One more thing',p:'There is a Fresh Out machine in the arcade, which is inside Fresh Out. If you stare at it long enough, nothing happens. We checked.'}]}
 };
