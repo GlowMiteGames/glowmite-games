@@ -27,10 +27,10 @@
 
   // ---------- save ----------
   var KEY = 'glowmite_hub1';
-  function fresh() { return { v: 1, name: '', col: 0, x: 0, z: 11, f: Math.PI, cy: 0, been: {}, mute: 0, met: 0 }; }
+  function fresh() { return { v: 1, name: '', col: 0, x: 0, z: 13.5, f: Math.PI, cy: 0, been: {}, mute: 0, met: 0 }; }
   var S = fresh();
   try { var got = JSON.parse(localStorage.getItem(KEY) || 'null'); if (got && typeof got === 'object') for (var k in got) S[k] = got[k]; } catch (e) {}
-  if (!isFinite(S.x) || !isFinite(S.z) || Math.hypot(S.x, S.z) > 90) { S.x = 0; S.z = 11; }
+  if (!isFinite(S.x) || !isFinite(S.z) || Math.hypot(S.x, S.z) > 90) { S.x = 0; S.z = 13.5; }
   if (!S.been || typeof S.been !== 'object') S.been = {};
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
@@ -94,7 +94,7 @@
   }
   function flat(par, geo, mat, x, y, z, ry) { var m = new T.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; if (ry) m.rotation.z = ry; m.position.set(x, y, z); par.add(m); return m; }
   var REDRAW = [];
-  function canvasTex(w, h, draw) { var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); var t = new T.CanvasTexture(c); t.anisotropy = 4; REDRAW.push(function () { var x = c.getContext('2d'); x.clearRect(0, 0, w, h); draw(x, w, h); t.needsUpdate = true; }); return t; }
+  function canvasTex(w, h, draw) { var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); var t = new T.CanvasTexture(c); t.anisotropy = 4; if ((w & (w - 1)) || (h & (h - 1))) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } REDRAW.push(function () { var x = c.getContext('2d'); x.clearRect(0, 0, w, h); draw(x, w, h); t.needsUpdate = true; }); return t; }
   var FONT = 'Gabarito, "Lilita One", system-ui, sans-serif';
 
   // colliders (circles on the ground)
@@ -141,14 +141,14 @@
   })();
 
   // ---------- lights ----------
-  scene.add(new T.HemisphereLight(0x8d80ff, 0x1a3428, 0.85));
+  scene.add(new T.HemisphereLight(0x8d80ff, 0x1a3428, 0.7));
   var moonL = new T.DirectionalLight(0xc8ccff, 0.55); moonL.position.set(-40, 80, -60); scene.add(moonL);
-  var plazaL = new T.PointLight(0xc6ff3d, 1.3, 30, 1.6); plazaL.position.set(0, 6, 0); scene.add(plazaL);
+  var plazaL = new T.PointLight(0xc6ff3d, 0.9, 26, 1.8); plazaL.position.set(0, 6, 0); scene.add(plazaL);
 
   // ---------- plaza and the G ----------
   var G_MON;
   (function plaza() {
-    flat(scene, new T.CircleGeometry(15, 72), M(0x3a3468, 0x0c0a22), 0, 0.03, 0);
+    flat(scene, new T.RingGeometry(0.01, 15, 72, 14), M(0x2c2752, 0x0a081c), 0, 0.03, 0);
     flat(scene, new T.RingGeometry(14.5, 15, 72), GL(0xc6ff3d, 0.8), 0, 0.05, 0);
     flat(scene, new T.RingGeometry(9.3, 9.6, 72), GL(0x8d7bff, 0.55), 0, 0.05, 0);
     flat(scene, new T.RingGeometry(5.2, 5.5, 64), GL(0xc6ff3d, 0.5), 0, 0.05, 0);
@@ -158,7 +158,7 @@
     C(scene, 1.2, 1.6, M(0x3a3470, 0x0e0b2a), 0, 0.6, 0);
     col(scene, 0, 0, 4.4);
     // the G (from the Clean Glow logo): arc from the upper right all the way round to the middle right, then a bar inward
-    var g = new T.Group(); g.position.set(0, 5.4, 0); scene.add(g); G_MON = g;
+    var g = new T.Group(); g.position.set(0, 5.2, 0); g.scale.set(0.82, 0.82, 0.82); scene.add(g); G_MON = g;
     var lime = GL(0xc6ff3d);
     var arc = new T.Mesh(new T.TorusGeometry(2.3, 0.36, 18, 80, Math.PI * 2 * (320 / 360)), lime); arc.rotation.z = 40 * Math.PI / 180; g.add(arc);
     mesh(g, G.box, lime, 1.78, 0, 0, 1.05, 0.72, 0.72);
@@ -166,7 +166,7 @@
     mesh(g, G.sph, lime, 2.3, 0, 0, 0.36);
     var dot = mesh(g, G.sph, lime, 0, -0.1, 0, 0.62); g.userData.dot = dot;
     var dg = glow(g, 0xc6ff3d, 5.5, 0, -0.1, 0, 0.9), big = glow(g, 0xc6ff3d, 16, 0, 0, -0.5, 0.35);
-    anims.push(function (t) { g.rotation.y = Math.sin(t * 0.25) * 0.45; g.position.y = 5.4 + Math.sin(t * 1.1) * 0.15; var s = 0.62 * (1 + Math.sin(t * 2.2) * 0.08); dot.scale.set(s, s, s); dg.material.opacity = 0.7 + Math.sin(t * 2.2) * 0.2; });
+    anims.push(function (t) { g.rotation.y = Math.sin(t * 0.25) * 0.45; g.position.y = 5.2 + Math.sin(t * 1.1) * 0.15; var s = 0.62 * (1 + Math.sin(t * 2.2) * 0.08); dot.scale.set(s, s, s); dg.material.opacity = 0.7 + Math.sin(t * 2.2) * 0.2; });
     // words on the ground in front
     var word = canvasTex(1024, 192, function (x, w, h) { x.font = '800 104px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = '#c6ff3d'; x.shadowBlur = 24; x.fillStyle = '#efffd0'; x.fillText('GLOWMITE WORLD', w / 2, h / 2); });
     var wm = flat(scene, new T.PlaneGeometry(9, 1.7), new T.MeshBasicMaterial({ map: word, transparent: true, depthWrite: false }), 0, 0.06, 7.2);
@@ -239,17 +239,17 @@
     var c = new T.Color(g.col);
     // path from the plaza
     var len = PR - 17, mid = 15 + len / 2;
-    var path = flat(scene, new T.PlaneGeometry(3.8, len), M(0x3d3570, 0x0d0a26), Math.sin(a) * mid, 0.035, Math.cos(a) * mid); path.rotation.z = a;
-    [-2.05, 2.05].forEach(function (o) { var e = flat(scene, new T.PlaneGeometry(0.16, len), GL(c.getHex(), 0.75), Math.sin(a) * mid + Math.cos(a) * o, 0.045, Math.cos(a) * mid - Math.sin(a) * o); e.rotation.z = a; });
-    flat(scene, new T.PlaneGeometry(0.5, 4), GL(c.getHex(), 0.6), Math.sin(a) * 12.6, 0.06, Math.cos(a) * 12.6).rotation.z = a;
+    var path = flat(scene, new T.PlaneGeometry(3.8, len, 2, Math.ceil(len / 2)), M(0x2e2858, 0x0a0820), Math.sin(a) * mid, 0.035, Math.cos(a) * mid); path.rotation.z = a;
+    [-2.05, 2.05].forEach(function (o) { var e = flat(scene, new T.PlaneGeometry(0.12, len), GL(c.getHex(), 0.55), Math.sin(a) * mid + Math.cos(a) * o, 0.045, Math.cos(a) * mid - Math.sin(a) * o); e.rotation.z = a; });
+    flat(scene, new T.PlaneGeometry(0.4, 3.4), GL(c.getHex(), 0.4), Math.sin(a) * 12.6, 0.06, Math.cos(a) * 12.6).rotation.z = a;
     // lamps along the path
     for (var l = 0; l < 3; l++) {
-      var d = 20 + l * 8.5, side = l % 2 ? 1 : -1, lx = Math.sin(a) * d + Math.cos(a) * 3.2 * side, lz = Math.cos(a) * d - Math.sin(a) * 3.2 * side;
-      C(scene, 0.09, 3.2, M(0x2a2548), lx, 0, lz); mesh(scene, G.sph, GL(0xfff2c8), lx, 3.3, lz, 0.22); glow(scene, c.getHex(), 2.4, lx, 3.3, lz, 0.8);
+      var d = 20 + l * 8.5, side = l % 2 ? 1 : -1, lx = Math.sin(a) * d + Math.cos(a) * 3.6 * side, lz = Math.cos(a) * d - Math.sin(a) * 3.6 * side;
+      C(scene, 0.09, 3.2, M(0x2a2548), lx, 0, lz); mesh(scene, G.sph, GL(0xfff2c8), lx, 3.3, lz, 0.15); glow(scene, c.getHex(), 2, lx, 3.3, lz, 0.7);
       COLL.push({ x: lx, z: lz, r: 0.35 });
     }
     // the portal
-    flat(z, new T.CircleGeometry(4.2, 48), M(0x2b2556, 0x0b0920), 0, 0.05, 0);
+    flat(z, new T.RingGeometry(0.01, 4.2, 48, 4), M(0x2b2556, 0x0b0920), 0, 0.05, 0);
     flat(z, new T.RingGeometry(3.3, 3.7, 48), GL(c.getHex(), 0.85), 0, 0.07, 0);
     var tex = new T.CanvasTexture(document.createElement('canvas'));
     var disc = new T.Mesh(new T.CircleGeometry(2.42, 48), new T.ShaderMaterial({ uniforms: { map: { value: tex }, col: { value: c }, t: tU }, vertexShader: discVS, fragmentShader: discFS, side: T.DoubleSide, fog: false }));
@@ -514,7 +514,7 @@
   };
 
   // ---------- trees and fireflies ----------
-  (function trees() {
+  function trees() {
     var n = 0, spots = [], tries = 0;
     while (spots.length < 150 && tries++ < 4000) {
       var r = 18 + Math.random() * 72, ang = Math.random() * Math.PI * 2, x = Math.sin(ang) * r, z = Math.cos(ang) * r, ok = true;
@@ -536,7 +536,7 @@
     });
     scene.add(trunk, top1, top2);
     particles(scene, touch ? 160 : 260, [180, 180, 0, 0], 0xe6ff7a, 5, 0, 4);
-  })();
+  }
 
   // ---------- the player's Mite ----------
   var me = new T.Group(); scene.add(me);
@@ -554,10 +554,10 @@
   mesh(antL, G.cyl, M(0x221c40), 0, 0.22, 0, 0.025, 0.45, 0.025); mesh(antR, G.cyl, M(0x221c40), 0, 0.22, 0, 0.025, 0.45, 0.025);
   antL.rotation.z = 0.35; antR.rotation.z = -0.35; antL.rotation.x = antR.rotation.x = -0.2;
   mesh(antL, G.sph, glowM, 0, 0.47, 0, 0.08); mesh(antR, G.sph, glowM, 0, 0.47, 0, 0.08);
-  var tailG = mesh(rig, G.sph, glowM, 0, 0.5, -0.5, 0.26);
-  var myGlow = glow(rig, myCol.getHex(), 2.6, 0, 0.5, -0.62, 0.85);
+  var tailG = mesh(rig, G.sph, glowM, 0, 0.46, -0.5, 0.17);
+  var myGlow = glow(rig, myCol.getHex(), 1.3, 0, 0.46, -0.6, 0.6);
   var footL = mesh(rig, G.sph, M(0x221c40), -0.22, 0.1, 0.05, 0.16, 0.1, 0.22), footR = mesh(rig, G.sph, M(0x221c40), 0.22, 0.1, 0.05, 0.16, 0.1, 0.22);
-  var myLight = new T.PointLight(myCol.getHex(), 0.9, 7, 1.8); myLight.position.set(0, 1, -0.4); me.add(myLight);
+  var myLight = new T.PointLight(myCol.getHex(), 0.6, 6, 2); myLight.position.set(0, 1, -0.4); me.add(myLight);
   var shadow = flat(scene, new T.CircleGeometry(0.6, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.07, 0);
   var tagMat = new T.SpriteMaterial({ transparent: true, depthWrite: false, fog: false }), tag = new T.Sprite(tagMat); tag.position.set(0, 1.75, 0); me.add(tag);
   function setTag() {
@@ -574,9 +574,10 @@
 
   // ---------- build the world ----------
   GAMES.forEach(makeZone);
+  trees(); // after the portals, so no tree stands on a path or in a game's area
   setCol(S.col | 0);
   var P = { x: S.x, y: 0, z: S.z, vy: 0, f: S.f || Math.PI, ground: true, spd: 0 };
-  var camYaw = isFinite(S.cy) ? S.cy : 0, camPitch = 0.32, camDist = touch ? 7.5 : 7, lookT = 0;
+  var camYaw = isFinite(S.cy) ? S.cy : 0, camPitch = 0.3, camDist = touch ? 8.6 : 8.2, lookT = 0;
   me.position.set(P.x, 0, P.z);
 
   // ---------- input ----------
@@ -681,7 +682,7 @@
   $('cPlay').addEventListener('click', function (e) { e.preventDefault(); if (near) enter(near.g); });
   // a spot just outside a portal, facing the portal or facing back toward the plaza
   function spotFor(g, facePortal) {
-    var z = ZONES.filter(function (x) { return x.g === g; })[0], v = zw(z, 0, 6.5), f = facePortal ? z.a : z.a + Math.PI;
+    var z = ZONES.filter(function (x) { return x.g === g; })[0], v = zw(z, 0, facePortal ? 9.5 : 6.5), f = facePortal ? z.a : z.a + Math.PI;
     return { x: +v.x.toFixed(2), z: +v.z.toFixed(2), f: +f.toFixed(3), cy: +(f + Math.PI).toFixed(3) };
   }
   function teleport(g) { var s = spotFor(g, true); P.x = s.x; P.z = s.z; P.y = 0; P.vy = 0; P.f = s.f; camYaw = s.cy; keepSpot(); }
@@ -778,13 +779,13 @@
     footL.position.z = 0.05 + Math.sin(ph) * 0.18 * Math.min(1, walk); footR.position.z = 0.05 - Math.sin(ph) * 0.18 * Math.min(1, walk);
     antL.rotation.x = antR.rotation.x = -0.2 - Math.sin(ph * 0.5) * 0.15 * walk - (P.ground ? 0 : 0.4);
     var sq = P.ground ? 1 : 1.08; torso.scale.set(0.56 / Math.sqrt(sq), 0.5 * sq, 0.56 / Math.sqrt(sq));
-    myGlow.material.opacity = 0.7 + Math.sin(t * 3) * 0.15;
+    myGlow.material.opacity = 0.5 + Math.sin(t * 3) * 0.12;
     shadow.position.set(P.x, 0.07, P.z); var ss = 1 / (1 + P.y * 0.35); shadow.scale.set(ss, ss, ss);
     // camera
     var cp = Math.cos(camPitch), spp = Math.sin(camPitch);
     cam.position.set(P.x + Math.sin(camYaw) * camDist * cp, P.y + 1.3 + spp * camDist, P.z + Math.cos(camYaw) * camDist * cp);
     if (cam.position.y < 0.5) cam.position.y = 0.5;
-    tmp.set(P.x, P.y + 1.15, P.z); cam.lookAt(tmp);
+    tmp.set(P.x, P.y + 1.6, P.z); cam.lookAt(tmp);
     for (var a = 0; a < anims.length; a++) anims[a](t);
     R.render(scene, cam);
     if (frame++ % 4 === 0) drawMap();

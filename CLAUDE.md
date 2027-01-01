@@ -132,3 +132,9 @@ Site layout: every page shares the same header (4 links; on phones they sit in a
 - "Latest news" on the homepage shows the three newest worth showing. Update it with each news.html post.
 - Bug Basher (top-down) is hidden, not removed (the owner's choice, Dec 29, 2026; it was the first test game): no links to it on the site, but /bug-basher/, its info page (noindex), its saves, files.json entry and ads all still work. Never delete them.
 - bug-basher-fps perks: add one to `PK` (name, icon, text for level l, levels, rarity) and put what it does in the "perk effects" block. Perks only change the local player and that player's own hits (`wHit`; extra damage through `pkHit`). When `hitBy` is set the hit came from a friend, so no perk may act. On-kill effects go in `pkKill`. Slow bugs only through `slowBug`.
+
+GlowMite World (hub/, test on branch `hub`; the homepage's hero button "Enter the GlowMite World" leads there): a three.js world where each game is a portal (`GAMES` in hub/hub.js, one themed area each in `THEMES`).
+- Its only save is `glowmite_hub1` (name, glow colour, where the player stands). It never reads or writes a game's save and is not in cloud.js.
+- A game with `url` is on this site. A game with only `test` opens its claude.ai build on test copies; on glowmitegames.com it shows "Coming soon" with no link, so those links never reach players.
+- Walking through a portal, its Play button or E enters the game. The player comes back standing just outside that portal.
+- Not offline yet: it has no files.json entry or #offl row.
