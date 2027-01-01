@@ -65,15 +65,18 @@ h1,h2,h3,.num{font-family:"Lilita One","Baloo 2",Poppins,sans-serif;font-weight:
 #coc[hidden]{display:none}
 #coc p{margin:0 0 calc(var(--u)*4);background:#fffaf0e6;color:var(--ink);border-radius:calc(var(--u)*7);padding:calc(var(--u)*3) calc(var(--u)*9);font-size:calc(var(--u)*14);line-height:1.25;overflow-wrap:anywhere}
 #coc b{font-family:"Lilita One",sans-serif;font-weight:400;-webkit-text-stroke:.5px #20281f}
-#cop{position:fixed;left:50%;bottom:calc(var(--u)*16);transform:translateX(-50%);width:min(94vw,calc(var(--u)*460));background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*12);padding:calc(var(--u)*10);z-index:60;box-shadow:0 calc(var(--u)*4) calc(var(--u)*18) #0005}
+#cop{position:fixed;left:50%;bottom:calc(var(--u)*10 + var(--sb,0px));transform:translateX(-50%);width:min(88vw,calc(var(--u)*330));background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*10);padding:calc(var(--u)*7) calc(var(--u)*8);z-index:60;box-shadow:0 calc(var(--u)*3) calc(var(--u)*12) #0005}
 #cop[hidden]{display:none}
-#cop header{display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(var(--u)*6)}
-#cop header .ib{width:calc(var(--u)*38);height:calc(var(--u)*38);font-size:calc(var(--u)*18)}
-#cop .cq{display:flex;flex-wrap:wrap;gap:calc(var(--u)*6)}
-#cop .cq button,#cop .cm button{border:var(--ln);border-radius:calc(var(--u)*16);background:#fff;color:var(--ink);padding:calc(var(--u)*6) calc(var(--u)*10);font-size:calc(var(--u)*13);font-weight:600;min-height:calc(var(--u)*36)}
-#cop .ct{display:flex;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
-#cop .ct input{flex:1;min-width:0;border:var(--ln);border-radius:calc(var(--u)*8);padding:calc(var(--u)*8);font-size:max(16px,calc(var(--u)*15));background:#fff;color:var(--ink)}
-#cop .cm{display:flex;flex-wrap:wrap;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
+#cop header{display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(var(--u)*5)}
+#cop header b{font-size:calc(var(--u)*14)}
+#cop header .ib{width:calc(var(--u)*28);height:calc(var(--u)*28);font-size:calc(var(--u)*13)}
+#cop .cq{display:flex;flex-wrap:nowrap;gap:calc(var(--u)*5);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--u)*2)}
+#cop .cq::-webkit-scrollbar{display:none}
+#cop .cq button,#cop .cm button{flex:none;white-space:nowrap;border:calc(var(--u)*1.5) solid var(--ink);border-radius:calc(var(--u)*14);background:#fff;color:var(--ink);padding:calc(var(--u)*3) calc(var(--u)*9);font-size:calc(var(--u)*11.5);font-weight:600;min-height:calc(var(--u)*26)}
+#cop .ct{display:flex;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)}
+#cop .ct input{flex:1;min-width:0;border:calc(var(--u)*1.5) solid var(--ink);border-radius:calc(var(--u)*7);padding:calc(var(--u)*4) calc(var(--u)*7);font-size:max(16px,calc(var(--u)*12));height:calc(var(--u)*30);background:#fff;color:var(--ink)}
+#cop .ct .btn{flex:none;width:auto;height:calc(var(--u)*30);min-height:0;padding:0 calc(var(--u)*12);font-size:calc(var(--u)*13);margin:0}
+#cop .cm{display:flex;flex-wrap:wrap;gap:calc(var(--u)*5);margin-top:calc(var(--u)*6)}
 #cop .cm button.on{background:#f3c3c3}
 </style>
 </head>
