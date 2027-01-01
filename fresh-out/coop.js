@@ -6,6 +6,7 @@
    While a friend helps, their own save is never written (save() does nothing). What they earn goes into it when they go back to their own shop.
    The room code is the only way in, so strangers never meet. Public servers could use the same messages later, with a list of open rooms instead of a code. */
 'use strict';
+(()=>{ /* everything here is private, so no name can clash with the rest of the game */
 const COOP=/(^|\.)glowmitegames\.com$|\.workers\.dev$|^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&'WebSocket'in window;
 const CO_MAX=4, CO_V=1; /* players in one shop (the server's FO_MATES is CO_MAX-1). CO_V: both sides need the same version of the messages */
 /* friends are shown by a name from this list, never typed text. Sent as a number: only add at the end */
@@ -199,6 +200,8 @@ const norm3=d=>{const l=Math.hypot(...d)||1;return d.map(v=>v/l);};
 /* every frame while friends are connected */
 function coTick(dt){ const n=NET; if(!n.on)return; const t=now2();
   for(const l of n.links.slice())if(l.dropT>0&&(l.dropT-=dt)<=0){ if(n.host)dropLink(l.s); else return coGone(); }
+  /* the shop doesn't stop for one player's menu or tablet while friends are in it */
+  if(paused&&playing){ if(n.guest){if(n.full)guestStep(dt);} else if(n.mates.some(q=>q.v))step(dt); }
   if(n.host)hostTick(dt); else guestTick(dt); coTags(); }
 
 
@@ -238,13 +241,13 @@ function coTags(){ let i=0; if(playing&&!paused){ const list=NET.host?NET.mates.
 /* ---------- the small bar and the Friends card ---------- */
 function coHud(){ const e=$('cob'),c=$('bChat'); if(!e)return; const n=NET; if(c)c.hidden=!(n.on&&playing&&(n.host?n.mates.some(q=>q.v):n.full)); if(!n.on||!playing){e.hidden=true;chatClose();return;} e.hidden=false;
   const s=n.guest?(n.full?`In a friend's shop · you earned <b>${$m(n.earn)}</b>${n.hpaused?' · your friend paused':''}`:'Walking over to your friend\'s shop…'):`Friends: <b>${n.mates.filter(q=>q.v).length}/${CO_MAX-1}</b> · code <b>${n.code}</b>`; if(e.innerHTML!==s)e.innerHTML=s; }
-let coPT=0; const coPanelUp=()=>{ if(ovKind==='friends'){clearTimeout(coPT);coPT=setTimeout(coPanel,60);} coHud(); };
+let coPT=0; const coPanelUp=()=>{ if(ovKind==='friends'){clearTimeout(coPT);coPT=setTimeout(()=>{if(ovKind==='friends')coPanel();},60);} coHud(); };
 function coPanel(){ if(!COOP){UI.open('friends','<div class="card"><h2>Play with friends</h2><p>Playing with friends works on glowmitegames.com.</p><button class="btn g" data-x>OK</button></div>');return;} const n=NET,me=`<div class="ur"><div><b>Your name</b><small>Friends see you as <b style="color:${FCOL[n.on&&!n.host?n.id%4:0]}">${FNICK[cfg.nk]}</b></small></div><button class="btn w" data-conk>Change</button></div>`;
   let h; if(!n.on){ h=`<h2>Play with friends</h2><p>Open your shop and up to 3 friends can come in to help you stock shelves, mop spills and catch thieves. You keep your shop and they keep theirs.</p>${n.msg?`<p class="bad">${n.msg}</p>`:''}${me}
       <button class="btn g" data-cohost ${playing?'':'disabled'}>Open my shop to friends</button><h3>Help a friend</h3><p>Type the code from their screen. You earn a share for your own shop.</p><div class="cocode"><input id="coin" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" aria-label="Friend's code"><button class="btn g" data-cojoin>Join</button></div><button class="btn w" data-x>Close</button>`; }
   else if(n.host){ const L=n.mates.filter(q=>q.v); h=`<h2>Your shop is open to friends</h2><p>Friends type this code in Play with friends:</p><div class="cobig">${n.code.split('').map(c=>`<span>${c}</span>`).join('')}</div>${me}<h3>In your shop (${L.length+1} of ${CO_MAX})</h3>
       <div class="ur"><div><b style="color:${FCOL[0]}">${FNICK[cfg.nk]}</b><small>You, the owner</small></div></div>${L.map(q=>`<div class="ur"><div><b style="color:${FCOL[q.id%4]}">${nkOf(q)}</b><small>${q.away?'Not answering':'Helping'} · earned ${$m(q.earn)}</small></div><button class="btn w" data-cokick="${q.id}">Send home</button></div>`).join('')}${L.length?'':'<p>Nobody yet. Send your friends the code.</p>'}
-      <button class="btn g" data-x>Back to work</button><button class="btn w" data-coend>Close to friends</button>`; }
+      <p>While friends are in, your shop keeps going when you open the tablet or pause.</p><button class="btn g" data-x>Back to work</button><button class="btn w" data-coend>Close to friends</button>`; }
   else { h=`<h2>${n.full?'Helping in '+safeNm(S.name):'Joining…'}</h2><p>${n.full?'You earn a share of everything you stock, and a little for mopping, fixing and catching thieves. It goes into your own shop when you leave.':'Walking over to shop '+n.code+'.'}</p>${me}${n.full?`<div class="ur"><div><b>You earned ${$m(n.earn)}</b><small>Up to ${$m(coCap(HOME))} a day</small></div></div>`:''}
       <button class="btn g" data-x>Back to work</button><button class="btn w" data-coend>Go back to my shop</button>`; }
   UI.open('friends',`<div class="card co">${h}</div>`); const i=$('coin'); if(i){i.oninput=()=>{i.value=i.value.toUpperCase().replace(/[^2-9A-HJKMNP-Z]/g,'').slice(0,5);};i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('ov').querySelector('[data-cojoin]').click();}};} }
@@ -283,3 +286,5 @@ $('ov').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b|
     if(coGuest()){ const h=$('ov').querySelector('.pz header p');if(h)h.textContent='Helping in a friend\'s shop'; const q=$('ov').querySelector('[data-quit]');if(q){q.removeAttribute('data-quit');q.dataset.coleave='';q.textContent='Go back to my shop';} const e=$('ov').querySelector('[data-early]');if(e)e.remove(); const p=$('ov').querySelector('[data-photo]');if(p)p.remove(); } }; }
 
 { const c=$('bChat'); if(c)c.onclick=()=>{Snd.init();const e=$('cop');e&&!e.hidden?chatClose():chatOpen();}; }
+if(window.__test)window.__co={NET,coStart,guestJoin,coEnd,chatSay,chatClean,mate,coPanel,coKick};
+})();
