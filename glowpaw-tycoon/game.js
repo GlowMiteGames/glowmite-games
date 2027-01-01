@@ -1632,7 +1632,8 @@ function addBoost(kind, mins) {
   S.boost = S.boost || {}; var now = Date.now(), cur = Math.max(now, S.boost[kind] || 0);
   S.boost[kind] = Math.min(now + 30 * 60000, cur + mins * 60000); dirty = true; save(); updateBoostChips();
 }
-function petMult(p) { return (p.sh ? 2 : 1) * (1 + .25 * ((p.lv || 1) - 1)) * (p.gd ? 1.5 : 1); }
+var LV_MAX = 10, LV_STEP = .15; // each level adds 15% power, up to level 10
+function petMult(p) { return (p.sh ? 2 : 1) * (1 + LV_STEP * ((p.lv || 1) - 1)) * (p.gd ? 1.5 : 1); }
 function gemsAdd(n, why) { S.gems = (S.gems || 0) + n; dirty = true; if (why) toast('+' + n + ' gems ' + why, 'gold'); updateHUD(true); }
 function gemsSpend(n) {
   if ((S.gems || 0) < n) { SFX.no(); toast('You need ' + (n - (S.gems || 0)) + ' more gems. Daily quests, chests and free boosts give gems too.', 'bad'); return false; }
@@ -1688,10 +1689,10 @@ function spendOn(it) {
   SFX.buy(); save(); renderShop(); updateHUD(true);
 }
 // pet upgrades with gems
-function lvCost(p) { return 20 * (p.lv || 1); }
+function lvCost(p) { return 15 * (p.lv || 1); }
 var GOLD_COST = 150;
 function upgradePet(p) {
-  if ((p.lv || 1) >= 5) return;
+  if ((p.lv || 1) >= LV_MAX) return;
   if (!gemsSpend(lvCost(p))) return;
   p.lv = (p.lv || 1) + 1; SFX.buy(); toast(SP[p.sp].name + ' is now level ' + p.lv, 'good'); dirty = true; save(); rebuildPets(); renderPets();
 }
@@ -2060,9 +2061,9 @@ function updateOnlineChip() {
 }
 
 // ------------------------------------------------------------------ merging pets
-// 2 of the same pet at the same level become one pet a level higher (up to 5). 3 copies at level 5 make it golden for free.
+// 2 of the same pet at the same level become one pet a level higher (up to LV_MAX). 3 copies at max level make it golden for free.
 function sameAs(p, lv) { return S.pets.filter(function (q) { return q.sp === p.sp && (q.lv || 1) === lv && !q.gd; }); }
-function mergeNeed(p) { var lv = p.lv || 1; return p.gd ? 0 : lv < 5 ? 2 : 3; }
+function mergeNeed(p) { var lv = p.lv || 1; return p.gd ? 0 : lv < LV_MAX ? 2 : 3; }
 function canMerge(p) { var n = mergeNeed(p); return n && sameAs(p, p.lv || 1).length >= n; }
 function mergePet(p, quiet) {
   var need = mergeNeed(p); if (!need) return false;
@@ -2074,7 +2075,7 @@ function mergePet(p, quiet) {
   if (used.some(function (q) { return q.sh; })) p.sh = 1;
   S.pets = S.pets.filter(function (q) { return ids.indexOf(q.id) < 0; });
   S.eq = S.eq.filter(function (id) { return ids.indexOf(id) < 0; });
-  if (lv < 5) p.lv = lv + 1; else p.gd = 1;
+  if (lv < LV_MAX) p.lv = lv + 1; else p.gd = 1;
   dirty = true; questAdd('merge', 1);
   if (!quiet) { SFX.hatch(); toast(SP[p.sp].name + (p.gd ? ' is golden now!' : ' merged to level ' + p.lv + '!'), 'gold'); save(); rebuildPets(); renderPets(); }
   return true;
@@ -2189,10 +2190,10 @@ function showPetPop() {
     '<div class="ph"><img alt="" src="' + petImg(p.sp) + '"' + (p.gd ? ' class="gold"' : '') + '><div><b>' + esc(s.name) + '</b><div style="color:' + r.c + '">' + r.n + (p.sh ? ' · Shiny' : '') + (p.gd ? ' · Golden' : '') + '</div>' +
     '<div class="st">Level ' + lv + ' · Power ' + fmt(s.power * m) + '</div>' + (extra ? '<div class="st">' + extra + '</div>' : '') + '</div></div>' +
     '<div class="main"><button class="btn ' + (eq ? 'grey' : '') + '" id="bEq">' + (eq ? 'Unequip' : 'Equip') + '</button>' +
-    (need && same >= need ? '<button class="btn blue" id="bMerge">' + (lv < 5 ? 'Merge to Lv ' + (lv + 1) : 'Make golden') + '</button>' : '') + '</div>' +
+    (need && same >= need ? '<button class="btn blue" id="bMerge">' + (lv < LV_MAX ? 'Merge to Lv ' + (lv + 1) : 'Make golden') + '</button>' : '') + '</div>' +
     (need && same >= 1 && same < need ? '<p class="muted hint">' + same + ' of ' + need + ' at level ' + lv + ' to merge</p>' : '') +
     '<div class="sec">' +
-      (lv < 5 ? '<button class="sbtn" id="bLv">Level up · ' + gemSvg(14) + ' ' + lvCost(p) + '</button>' : '<span class="sbtn" aria-disabled="true">Max level</span>') +
+      (lv < LV_MAX ? '<button class="sbtn" id="bLv">Level up · ' + gemSvg(14) + ' ' + lvCost(p) + '</button>' : '<span class="sbtn" aria-disabled="true">Max level</span>') +
       (!p.gd ? '<button class="sbtn gold" id="bGd">Make golden · ' + gemSvg(14) + ' ' + GOLD_COST + '</button>' : '') + '</div>';
   box.classList.remove('hidden'); $('petBack').classList.remove('hidden');
   $('popX').onclick = closePetPop; $('petBack').onclick = closePetPop;
