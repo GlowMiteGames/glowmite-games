@@ -75,13 +75,13 @@ function onPart(l,m){ if(!m||typeof m!=='object')return; if(m.k!=='pc')return on
 
 /* ---------- starting and ending ---------- */
 function coReset(){ Object.assign(NET,{on:0,host:1,guest:0,id:0,links:[],mates:[],ws:null,tries:0,q:0,lastQ:0,parts:{},full:0,snapT:0}); }
-function coStart(host,code){ coEnd(true); if(host)setTimeout(()=>frRoom(NET.code),500); Object.assign(NET,{on:1,host,guest:0,code:code||newCode(),uid:rid(),id:host?0:9,ok:0,mates:[],links:[],ws:null,tries:0,q:0,lastQ:0,parts:{},full:0,earn:0,msg:''}); wsOpen(); coPanel(); }
+function coStart(host,code){ coEnd(true); if(host)setTimeout(()=>{frRoom(NET.code);},500); Object.assign(NET,{on:1,host,guest:0,code:code||newCode(),uid:rid(),id:host?0:9,ok:0,mates:[],links:[],ws:null,tries:0,q:0,lastQ:0,parts:{},full:0,earn:0,msg:''}); wsOpen(); coPanel(); }
 function coEnd(quiet){ const n=NET;if(!n.on)return; if(n.host){frRoom(null);toAll({k:'bye'});for(const q of n.mates.slice())mateGone(q);}else toHost({k:'bye'}); n.on=0;clearTimeout(n.rt);const w=n.ws,L=n.links;n.ws=null;
   setTimeout(()=>{try{if(w)w.close();}catch(e){}for(const l of L)try{if(l.pc)l.pc.close();}catch(e){}},150);
   const was=n.guest; n.links=[];n.mates=[];n.host=1;n.guest=0;n.id=0; coTagsClear(); coHud(); if(was)guestHome(quiet); }
 function coLost(msg){ const g=NET.guest; NET.msg=msg; coEnd(); if(!g&&playing)UI.toast(msg,'warn'); if(g)setTimeout(()=>UI.toast(msg,'warn'),400); if(ovKind==='friends')coPanel(); }
 function coGone(){ coLost('Your friend closed their shop.'); }
-function dropLink(s){ const n=NET,i=n.links.findIndex(l=>l.s===s);if(i<0)return;const l=n.links[i];n.links.splice(i,1);try{if(l.pc)l.pc.close();}catch(e){} const q=mate(s);if(q){mateGone(q);n.mates.splice(n.mates.indexOf(q),1);if(playing)UI.toast(nkOf(q)+' went back to their shop');} roster();coPanelUp(); }
+function dropLink(s){ const n=NET,i=n.links.findIndex(l=>l.s===s);if(i<0)return;const l=n.links[i];n.links.splice(i,1);try{if(l.pc)l.pc.close();}catch(e){} const q=mate(s);if(q){mateGone(q);n.mates.splice(n.mates.indexOf(q),1);if(playing)coNote(nkOf(q)+' went back to their shop',FCOL[q.id%4]);} roster();coPanelUp(); }
 function coKick(s){ if(!NET.host)return; const l=NET.links.find(q=>q.s===s);if(l)send(l,{k:'bye',why:'kick'});wsSend({t:'kick',s});dropLink(s); }
 
 /* ---------- the host: friends in your shop ---------- */
@@ -183,7 +183,7 @@ function guestHome(quiet){ const e=Math.max(0,Math.min(NET.earn|0,1e7)); NET.ful
 /* ---------- messages ---------- */
 function onNet(l,m){ const n=NET; l.seen=now2(); l.dropT=0;
   if(n.host){ const q=mate(l.s); if(!q)return; q.seen=now2();
-    if(m.k==='nm'){ if(m.v!==CO_V){send(l,{k:'bye',why:'old'});return;} q.nk=m.nk>=0&&m.nk<FNICK.length?m.nk|0:0; if(!q.v){q.v=1;if(playing){Snd.ding();UI.toast(nkOf(q)+' came in to help');}} roster(); coPanelUp(); }
+    if(m.k==='nm'){ if(m.v!==CO_V){send(l,{k:'bye',why:'old'});return;} q.nk=m.nk>=0&&m.nk<FNICK.length?m.nk|0:0; if(!q.v){q.v=1;if(playing){Snd.ding();coNote(nkOf(q)+' joined your shop',FCOL[q.id%4]);}} roster(); coPanelUp(); }
     else if(m.k==='u'&&Array.isArray(m.a)&&q.v){ const a=m.a.map(Number); if(a.some(v=>!isFinite(v)))return; q.x=a[0]/50;q.z=a[1]/50;q.yaw=a[2]/200;q.pitch=clamp(a[3]/200,-1.4,1.3);q.in.dir=norm3([a[4],a[5],a[6]]);q.in.d=a[7]&1;q.in.tk=a[7]&2?1:0;q.sp=clamp(a[8]/100,0,1);q.ph+=q.sp*.5; const o={x:q.x,z:q.z};collide(o);q.x=o.x;q.z=o.z; }
     else if(m.k==='a'&&q.v){ if(Array.isArray(m.a))q.in.dir=norm3(m.a.map(Number)); if(isFinite(m.x)){q.x=m.x/50;q.z=m.z/50;} if(m.e==='f')q.in.f=1;else if(m.e==='tf')q.in.tf=1;else if(m.e==='dr')q.in.dr=1; }
     else if((m.k==='ch'||m.k==='qc')&&q.v){ if(!chatRate(q))return; const o=chatIn(q.id,m); if(o)for(const k of NET.links)if(k.s!==l.s)send(k,o); }
@@ -193,7 +193,7 @@ function onNet(l,m){ const n=NET; l.seen=now2(); l.dropT=0;
   if(m.k==='full')guestIn(m); else if(m.k==='w')guestWorld(m); else if(m.k==='s')guestSnap(m);
   else if(m.k==='fx'&&Array.isArray(m.a))for(const f of m.a){ if(f[0]==='s'&&typeof Snd[f[1]]==='function'&&!/^(init|load|music|p)$/.test(f[1]))Snd[f[1]](...(Array.isArray(f[2])?f[2].filter(v=>typeof v==='number'):[])); else if(f[0]==='t'&&typeof f[1]==='string'&&!rudeNm(f[1]))UI.toast(f[1].slice(0,90),f[2]==='good'||f[2]==='warn'?f[2]:''); }
   else if((m.k==='ch'||m.k==='qc')&&Number.isInteger(m.id)&&m.id!==n.id)chatIn(m.id,m);
-  else if(m.k==='ro'&&Array.isArray(m.pl)){ n.ro=m.pl.filter(a=>Array.isArray(a)).map(([id,nk])=>({id:id|0,nk:nk>=0&&nk<FNICK.length?nk|0:0})); coPanelUp(); }
+  else if(m.k==='ro'&&Array.isArray(m.pl)){ const was=new Set((n.ro||[]).map(q=>q.id)),had=!!n.ro; n.ro=m.pl.filter(a=>Array.isArray(a)).map(([id,nk])=>({id:id|0,nk:nk>=0&&nk<FNICK.length?nk|0:0})); if(had)for(const q of n.ro)if(!was.has(q.id)&&q.id!==n.id)coNote(nkOf(q)+' joined the shop',FCOL[q.id%4]); coPanelUp(); }
   else if(m.k==='bye'){ if(m.why==='kick')coLost('Your friend closed your spot.');else if(m.why==='old')coLost('Your friend has a newer version of Fresh Out. Reload the page and try again.');else coGone(); } }
 const norm3=d=>{const l=Math.hypot(...d)||1;return d.map(v=>v/l);};
 
@@ -268,8 +268,9 @@ const tags=[]; function coTagsClear(){ for(const e of tags)e.hidden=true; }
 function coTags(){ let i=0; if(playing&&!paused){ const list=NET.host?NET.mates.filter(q=>q.v&&!q.away).map(q=>({id:q.id,nk:q.nk,x:q.x,z:q.z})):Object.values(NET.others||{}); for(const q of list){ if(isUp(q.x)!==isUp(R.cam.x))continue; const p=R.project(q.x,2.06,q.z); if(!p||p[2]>18)continue; let e=tags[i]; if(!e){e=document.createElement('div');e.className='bb nm cot';$('pops').append(e);tags.push(e);} const w=NET.says[q.id],sy=w&&now2()-w.at<5&&!NET.mute.has(q.id),s=sy?w.t:(q.id===0&&!NET.host?'\u2605 ':'')+nkOf(q); if(e.textContent!==s)e.textContent=s; e.className='bb cot'+(sy?'':' nm'); e.style.borderColor=FCOL[q.id%4]; e.hidden=false; e.style.transform=`translate(${clamp(p[0]*VW,40,VW-40)}px,${clamp(p[1]*VH,(VW<VH?150:92)*U,VH)}px) translate(-50%,-100%)`; i++; } } for(;i<tags.length;i++)tags[i].hidden=true; }
 
 /* ---------- the small bar and the Friends card ---------- */
-function coHud(){ const e=$('cob'),c=$('bChat'); if(!e)return; const n=NET; if(c)c.hidden=!(n.on&&playing&&(n.host?n.mates.some(q=>q.v):n.full)); if(n.vis&&playing){e.hidden=false;const v='Visiting <b>'+n.vnm+'</b> · pause to go back';if(e.innerHTML!==v)e.innerHTML=v;return;} if(!n.on||!playing){e.hidden=true;chatClose();return;} e.hidden=false;
-  const s=n.guest?(n.full?`In a friend's shop · you earned <b>${$m(n.earn)}</b>${n.hpaused?' · your friend paused':''}`:'Walking over to your friend\'s shop…'):`Friends: <b>${n.mates.filter(q=>q.v).length}/${CO_MAX-1}</b> · code <b>${n.code}</b>`; if(e.innerHTML!==s)e.innerHTML=s; }
+function coHud(){ const e=$('cob'),c=$('bChat'),n=NET; if(e)e.hidden=true; if(c)c.hidden=!(n.on&&playing&&(n.host?n.mates.some(q=>q.v):n.full)); if(!n.on||!playing)chatClose(); }
+/* a small card that slides in on the right, under the tablet, when someone comes or goes (the owner's choice: nothing stays in the middle) */
+let noteT=0; function coNote(t,col){ const e=$('con'); if(!e||!playing)return; e.innerHTML=`<i style="background:${col||FCOL[0]}"></i><span></span>`; e.lastChild.textContent=t; e.hidden=false; void e.offsetWidth; e.classList.add('in'); clearTimeout(noteT); noteT=setTimeout(()=>{e.classList.remove('in');noteT=setTimeout(()=>{e.hidden=true;},400);},3600); }
 let coPT=0; const coPanelUp=()=>{ if(ovKind==='friends'){clearTimeout(coPT);coPT=setTimeout(()=>{if(ovKind==='friends')coPanel();},60);} coHud(); };
 
 function frCard(){ const m=FR.me,l=frs(),nm=m&&m.open?stName(m.name):((HOME||S).frnm||shopName());
