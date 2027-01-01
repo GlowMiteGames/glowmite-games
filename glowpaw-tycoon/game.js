@@ -2162,39 +2162,58 @@ document.querySelectorAll('.veil').forEach(function (v) {
   v.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', closeAll); });
 });
 var selPet = null;
-function openPets() { tutPets = true; openVeil('vPets'); renderPets(); }
+function openPets() { tutPets = true; selPet = null; popMore = false; openVeil('vPets'); renderPets(); }
 function renderPets() {
   var list = S.pets.slice().sort(function (a, b) { var ea = S.eq.indexOf(a.id) >= 0, eb = S.eq.indexOf(b.id) >= 0; return (eb - ea) || petPower(b) - petPower(a); });
   $('petCount').textContent = S.pets.length + '/100';
-  $('slotInfo').textContent = 'Bringing ' + S.eq.length + ' of ' + slots() + ' pets';
+  $('slotInfo').textContent = S.eq.length + ' of ' + slots() + ' with you';
+  $('bMergeAll').disabled = !S.pets.some(canMerge);
   $('petGrid').innerHTML = list.map(function (p) {
-    var s = SP[p.sp], r = RAR[s.r], eq = S.eq.indexOf(p.id) >= 0;
-    return '<button class="card' + (eq ? ' eq' : '') + (selPet === p.id ? ' sel' : '') + '" data-id="' + p.id + '">' + (eq ? '<span class="tag">With you</span>' : '') + (p.sh ? '<span class="sh">Shiny</span>' : '') + (p.gd ? '<span class="gdt">Golden</span>' : '') +
-      '<img alt="" src="' + petImg(p.sp) + '"' + (p.gd ? ' class="gold"' : '') + '><div class="nm">' + esc(s.name) + ((p.lv || 1) > 1 ? ' · Lv ' + p.lv : '') + '</div><div class="rr" style="color:' + r.c + '">' + r.n + '</div><div class="pw">Power ' + fmt(petPower(p)) + '</div></button>';
+    var s = SP[p.sp], r = RAR[s.r], eq = S.eq.indexOf(p.id) >= 0, lv = p.lv || 1;
+    return '<button class="card' + (eq ? ' eq' : '') + '" data-id="' + p.id + '" style="--rc:' + r.c + '" aria-label="' + esc(s.name) + ', level ' + lv + (eq ? ', with you' : '') + '">' +
+      (eq ? '<span class="tag">With you</span>' : '') + (canMerge(p) ? '<span class="mg">Merge</span>' : '') +
+      '<img alt="" src="' + petImg(p.sp) + '"' + (p.gd ? ' class="gold"' : '') + '><div class="nm">' + esc(s.name) + '</div>' +
+      '<div class="pw"><span class="lv">Lv ' + lv + '</span>' + (p.sh ? ' ✦' : '') + ' ' + fmt(petPower(p)) + '</div></button>';
   }).join('');
-  $('petGrid').querySelectorAll('.card').forEach(function (c) { c.addEventListener('click', function () { selPet = +c.dataset.id; renderPets(); }); });
-  var p = S.pets.find(function (q) { return q.id === selPet; });
-  if (!p) { $('petDetail').innerHTML = '<p class="muted">Tap a pet to see it. Pets with you mine gold crystals and boost your stats.</p>'; return; }
-  var s = SP[p.sp], r = RAR[s.r], m = petMult(p), eq = S.eq.indexOf(p.id) >= 0, lv = p.lv || 1;
-  $('petDetail').innerHTML = '<div class="detail"><img alt="" src="' + petImg(p.sp) + '"><div style="flex:1"><div style="font-size:22px">' + esc(s.name) + (p.sh ? ' ✦ Shiny' : '') + '</div><div style="color:' + r.c + '">' + r.n + '</div>' +
-    '<div class="st">Level ' + lv + ' of 5' + (p.gd ? ' · Golden' : '') + ' · Power ' + fmt(s.power * m) + ' · Crit +' + Math.round(s.crit * m) + '% · Speed +' + Math.round(s.spd * m * 100) + '% · Luck +' + Math.round(s.luck * m) + '%</div>' +
-    (mergeNeed(p) ? '<div class="row" style="margin-top:8px"><button class="btn" id="bMerge"' + (canMerge(p) ? '' : ' disabled') + '>' + (lv < 5 ? 'Merge 3 to level ' + (lv + 1) : 'Merge 5 to golden') + '</button><span class="muted">You have ' + sameAs(p, lv).length + ' at level ' + lv + '</span></div>' : '') +
-    '<div class="row" style="margin-top:8px"><button class="btn blue" id="bLv"' + (lv >= 5 ? ' disabled' : '') + '>' + (lv >= 5 ? 'Max level' : 'Level up · ' + gemSvg(18) + ' ' + lvCost(p)) + '</button><button class="btn gold" id="bGd"' + (p.gd ? ' disabled' : '') + '>' + (p.gd ? 'Golden' : 'Make golden · ' + gemSvg(18) + ' ' + GOLD_COST) + '</button></div>' +
-    '<div class="row" style="margin-top:8px"><button class="btn ' + (eq ? 'grey' : '') + '" id="bEq">' + (eq ? 'Leave home' : 'Bring along') + '</button><button class="btn red" id="bRel"' + (eq ? ' disabled' : '') + '>Release</button></div></div></div>';
-  $('bLv').addEventListener('click', function () { upgradePet(p); });
-  if ($('bMerge')) $('bMerge').addEventListener('click', function () { mergePet(p); });
-  $('bGd').addEventListener('click', function () { goldenPet(p); });
-  $('bEq').addEventListener('click', function () {
+  $('petGrid').querySelectorAll('.card').forEach(function (c) { c.addEventListener('click', function () { selPet = +c.dataset.id; showPetPop(); }); });
+  showPetPop();
+}
+// tapping a pet opens a small card: equip and merge up front, the rest under More
+var popMore = false;
+function showPetPop() {
+  var box = $('petDetail'), p = S.pets.find(function (q) { return q.id === selPet; });
+  if (!p) { box.classList.add('hidden'); $('petBack').classList.add('hidden'); return; }
+  var s = SP[p.sp], r = RAR[s.r], m = petMult(p), eq = S.eq.indexOf(p.id) >= 0, lv = p.lv || 1, same = mergeNeed(p) ? sameAs(p, lv).length : 0, need = mergeNeed(p);
+  var extra = [Math.round(s.crit * m) ? 'Crit +' + Math.round(s.crit * m) + '%' : '', s.spd ? 'Speed +' + Math.round(s.spd * m * 100) + '%' : '', s.luck ? 'Luck +' + Math.round(s.luck * m) + '%' : ''].filter(Boolean).join(' · ');
+  box.innerHTML = '<button class="x px" id="popX" aria-label="Close">✕</button>' +
+    '<div class="ph"><img alt="" src="' + petImg(p.sp) + '"' + (p.gd ? ' class="gold"' : '') + '><div><b>' + esc(s.name) + '</b><div style="color:' + r.c + '">' + r.n + (p.sh ? ' · Shiny' : '') + (p.gd ? ' · Golden' : '') + '</div>' +
+    '<div class="st">Level ' + lv + ' · Power ' + fmt(s.power * m) + '</div>' + (extra ? '<div class="st">' + extra + '</div>' : '') + '</div></div>' +
+    '<div class="main"><button class="btn ' + (eq ? 'grey' : '') + '" id="bEq">' + (eq ? 'Unequip' : 'Equip') + '</button>' +
+    (need && same >= need ? '<button class="btn blue" id="bMerge">' + (lv < 5 ? 'Merge to Lv ' + (lv + 1) : 'Make golden') + '</button>' : '') + '</div>' +
+    (need && same > 1 && same < need ? '<p class="muted hint">' + same + ' of ' + need + ' at level ' + lv + ' to merge</p>' : '') +
+    '<button class="more" id="bMore" aria-expanded="' + popMore + '">' + (popMore ? 'Less' : 'More options') + '</button>' +
+    (popMore ? '<div class="sec">' +
+      (lv < 5 ? '<button class="sbtn" id="bLv">Level up · ' + gemSvg(14) + ' ' + lvCost(p) + '</button>' : '') +
+      (!p.gd ? '<button class="sbtn" id="bGd">Golden · ' + gemSvg(14) + ' ' + GOLD_COST + '</button>' : '') +
+      '<button class="sbtn red" id="bRel"' + (eq ? ' disabled title="Unequip it first"' : '') + '>Release</button></div>' : '');
+  box.classList.remove('hidden'); $('petBack').classList.remove('hidden');
+  $('popX').onclick = closePetPop; $('petBack').onclick = closePetPop;
+  $('bMore').onclick = function () { popMore = !popMore; showPetPop(); };
+  $('bEq').onclick = function () {
     if (eq) S.eq = S.eq.filter(function (id) { return id !== p.id; });
-    else { if (S.eq.length >= slots()) { toast('All ' + slots() + ' pet slots are full. Build a Pet Lounge for more.', 'bad'); return; } S.eq.push(p.id); }
-    dirty = true; rebuildPets(); renderPets(); save();
-  });
-  $('bRel').addEventListener('click', function () {
+    else { if (S.eq.length >= slots()) { toast('All ' + slots() + ' pet slots are full. Unequip one first, or build a Pet Lounge.', 'bad'); return; } S.eq.push(p.id); }
+    dirty = true; rebuildPets(); save(); selPet = null; renderPets();
+  };
+  if ($('bMerge')) $('bMerge').onclick = function () { mergePet(p); };
+  if ($('bLv')) $('bLv').onclick = function () { upgradePet(p); };
+  if ($('bGd')) $('bGd').onclick = function () { goldenPet(p); };
+  if ($('bRel')) $('bRel').onclick = function () {
     ask('Release ' + s.name + '? It goes back to the wild and you cannot get this one back.', function () {
       S.pets = S.pets.filter(function (q) { return q.id !== p.id; }); selPet = null; dirty = true; save(); openPets();
     }, function () { openPets(); });
-  });
+  };
 }
+function closePetPop() { selPet = null; popMore = false; showPetPop(); }
 $('bBest').addEventListener('click', function () { equipBest(); renderPets(); });
 $('bMergeAll').addEventListener('click', function () { mergeAll(); });
 function equipBest() {

@@ -89,6 +89,29 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #joinCode:focus{outline:3px solid #2f8cff}
 .bar{height:10px;border-radius:6px;background:#dfe5ee;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:#2fc24a}
 .round.daily{background:#ffd9e8}
+.ptools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn.small{min-height:40px;font-size:15px;padding:0 14px;border-radius:12px}
+#vPets .grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+#vPets .card{padding:6px 4px 6px;border:3px solid var(--rc,#e0e5ee);background:#f6f8fb}
+#vPets .card.eq{background:#eafbe9}
+#vPets .card .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vPets .card .pw{font-size:12px}
+#vPets .card .lv{background:#1d2433;color:#fff;border-radius:6px;padding:0 5px;font-size:11px}
+#vPets .card .mg{position:absolute;top:6px;right:6px;background:#2f8cff;color:#fff;font-size:10px;padding:2px 6px;border-radius:8px}
+#petBack{position:fixed;inset:0;background:rgba(15,25,45,.35);z-index:21}
+#petDetail{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92vw);background:#fff;border-radius:22px;box-shadow:0 10px 0 rgba(20,30,60,.2),0 20px 50px rgba(0,0,0,.35);z-index:22;padding:16px;animation:pop .18s ease-out}
+#petDetail .px{position:absolute;top:10px;right:10px;width:40px;height:40px;background:#eef1f6}
+#petDetail .ph{display:flex;gap:12px;align-items:center;padding-right:40px}
+#petDetail .ph img{width:84px;height:84px;border-radius:14px;background:#f2f5fa;flex:none}
+#petDetail .ph b{font-size:21px}
+#petDetail .st{font-size:13px;color:#4a5264}
+#petDetail .main{display:flex;gap:8px;margin-top:14px}
+#petDetail .main .btn{flex:1}
+#petDetail .hint{margin:8px 0 0;text-align:center}
+#petDetail .more{display:block;margin:12px auto 0;background:none;color:#2f8cff;font-size:14px;min-height:36px;padding:0 10px}
+#petDetail .sec{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.sbtn{min-height:38px;border-radius:10px;background:#eef1f6;font-size:13px;padding:0 10px;display:inline-flex;align-items:center;gap:4px}
+.sbtn.red{color:#c8283f}.sbtn[disabled]{opacity:.45}
 #hpbar{position:fixed;left:0;top:0;width:110px;height:14px;border-radius:8px;background:rgba(20,30,50,.7);border:2px solid #fff;overflow:hidden;z-index:4;pointer-events:none}
 #hpbar i{display:block;height:100%;background:linear-gradient(#8dff6a,#2fc24a);width:100%}
 
@@ -204,9 +227,10 @@ button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <div class="veil hidden" id="vPets"><div class="panel" role="dialog" aria-label="Your pets">
   <div class="phead"><h2>Your pets <span class="muted" id="petCount"></span></h2><button class="x" data-close aria-label="Close">✕</button></div>
   <div class="pbody">
-    <div class="row"><button class="btn" id="bBest">Equip best</button><button class="btn blue" id="bMergeAll">Merge all</button><span class="muted" id="slotInfo"></span></div>
-    <div id="petDetail"></div>
+    <div class="ptools"><button class="btn small" id="bBest">Equip best</button><button class="btn blue small" id="bMergeAll">Merge all</button><span class="muted" id="slotInfo"></span></div>
     <div class="grid" id="petGrid"></div>
+    <div id="petBack" class="hidden"></div>
+    <div id="petDetail" class="hidden" role="dialog" aria-label="Pet"></div>
   </div>
 </div></div>
 
