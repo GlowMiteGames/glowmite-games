@@ -188,6 +188,19 @@ function shopLook(save) {
   return o;
 }
 const shopCard = async (env, friend) => (await (await boxOf(env, 'shop:' + friend).fetch('https://box/_shop')).json()).shop;
+// Each street store also gets a short 5-letter code, the one players share. "fosc:CODE" remembers which store it belongs to, and the store keeps it when it closes.
+const SHORT = /^[2-9A-HJKMNP-Z]{5}$/, ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const shortOf = async (env, friend) => (await (await boxOf(env, 'shop:' + friend).fetch('https://box/_shop')).json()).sc || null;
+async function shortFor(env, friend) {
+  const had = await shortOf(env, friend); if (had) return had;
+  for (let i = 0; i < 8; i++) {
+    const r = crypto.getRandomValues(new Uint8Array(5)), c = [...r].map(x => ABC[x % 31]).join('');
+    const ok = await boxOf(env, 'fosc:' + c).fetch('https://box/_fosc', { method: 'PUT', body: JSON.stringify({ f: friend }) });
+    if (ok.ok) { await boxOf(env, 'shop:' + friend).fetch('https://box/_shop', { method: 'PATCH', body: JSON.stringify({ sc: c }) }); return c; }
+  }
+  return null;
+}
+const storeOf = async (env, c) => FRIEND.test(c) ? c : SHORT.test(c) ? (await (await boxOf(env, 'fosc:' + c).fetch('https://box/_fosc')).json()).f || null : null;
 const liveRoom = c => c && c.room && Date.now() - (c.rt || 0) < FO_LIVE ? c.room : null;
 async function shopVisit(env, friend) {
   const c = await shopCard(env, friend); if (!c) return null;
@@ -255,12 +268,12 @@ const site = {
         return json({ cafes: Object.fromEntries(all) });
       }
       if (url.pathname === '/api/fo/stores' && req.method === 'GET') {
-        const list = [...new Set((url.searchParams.get('c') || '').split(','))].filter(c => FRIEND.test(c)).slice(0, 8);
-        const all = await Promise.all(list.map(async c => { const x = await shopVisit(env, c); return [c, x && { name: x.name, lv: x.lv, day: x.day, live: x.live }]; }));
+        const list = [...new Set((url.searchParams.get('c') || '').split(','))].filter(c => FRIEND.test(c) || SHORT.test(c)).slice(0, 8);
+        const all = await Promise.all(list.map(async c => { const f = await storeOf(env, c), x = f && await shopVisit(env, f); return [c, x && { name: x.name, lv: x.lv, day: x.day, live: x.live }]; }));
         return json({ stores: Object.fromEntries(all) });
       }
       const fv = /^\/api\/fo\/store\/([^/]+)$/.exec(url.pathname);
-      if (fv && req.method === 'GET') return FRIEND.test(fv[1]) ? json({ store: await shopVisit(env, fv[1]) }) : json({ error: 'code' }, 400);
+      if (fv && req.method === 'GET') { if (!FRIEND.test(fv[1]) && !SHORT.test(fv[1])) return json({ error: 'code' }, 400); const f = await storeOf(env, fv[1]); return json({ store: f ? await shopVisit(env, f) : null }); }
       const rm = /^\/api\/room\/([^/]+)$/.exec(url.pathname);
       if (rm) { const fo = url.searchParams.get('g') === 'fo'; return ROOM.test(rm[1]) && req.headers.get('upgrade') === 'websocket' ? boxOf(env, (fo ? 'fo:' : 'bb:') + rm[1]).fetch(new Request('https://box/_room' + (fo ? '?m=' + FO_MATES : ''), req)) : json({ error: 'code' }, 400); }
       const lv = /^\/api\/live\/([^/]+)$/.exec(url.pathname);
@@ -286,7 +299,7 @@ const site = {
           await mine.fetch('https://box/_shop', { method: 'POST', body: JSON.stringify({ owner: code, room: r || null }) });
           return json({ ok: 1 });
         }
-        if (req.method === 'GET') return json({ friend, open: own, name: own ? card.name : null });
+        if (req.method === 'GET') return json({ friend, short: own ? await shortOf(env, friend) : null, open: own, name: own ? card.name : null });
         if (req.method === 'PUT') {
           if (+req.headers.get('content-length') > 200) return json({ error: 'too big' }, 413);
           let n; try { n = JSON.parse((await req.text()).slice(0, 200)).name; } catch (e) {}
@@ -294,7 +307,7 @@ const site = {
           const { save } = await (await boxOf(env, code).fetch('https://box/' + FRESH)).json();
           if (!save) return json({ error: 'no save' }, 404);
           const r = await mine.fetch('https://box/_shop', { method: 'PUT', body: JSON.stringify({ owner: code, name: n }) });
-          return r.ok ? json({ friend, open: true, name: n }) : json({ error: 'taken' }, 409);
+          return r.ok ? json({ friend, short: await shortFor(env, friend), open: true, name: n }) : json({ error: 'taken' }, 409);
         }
         if (req.method === 'DELETE') { await mine.fetch('https://box/_shop', { method: 'DELETE', body: JSON.stringify({ owner: code }) }); return json({ friend, open: false, name: null }); }
         return json({ error: 'method' }, 405);
@@ -527,12 +540,22 @@ export class SaveBox {
     }
     if (game === '_shop') {
       const shop = (await this.s.get('shop')) || null;
-      if (req.method === 'GET') return json({ shop });
+      if (req.method === 'GET') return json({ shop, sc: (await this.s.get('sc')) || null });
       const b = await req.json();
+      if (req.method === 'PATCH') { if (SHORT.test(b.sc || '') && !(await this.s.get('sc'))) await this.s.put('sc', b.sc); return json({ ok: 1 }); }
       if (shop && shop.owner !== b.owner) return json({ error: 'taken' }, 409);
       if (req.method === 'DELETE') await this.s.delete('shop');
       else if (req.method === 'POST') { if (shop) await this.s.put('shop', { ...shop, room: b.room || null, rt: Date.now() }); }
       else await this.s.put('shop', { owner: b.owner, name: b.name, room: shop && shop.room || null, rt: shop && shop.rt || 0 });
+      return json({ ok: 1 });
+    }
+    if (game === '_fosc') {
+      const f = (await this.s.get('f')) || null;
+      if (req.method === 'GET') return json({ f });
+      const b = await req.json();
+      if (!FRIEND.test(b.f || '')) return json({ error: 'code' }, 400);
+      if (f && f !== b.f) return json({ error: 'taken' }, 409);
+      if (!f) await this.s.put('f', b.f);
       return json({ ok: 1 });
     }
     if (game === '_cafe') {
