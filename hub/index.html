@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>GlowMite World | GlowMite Games</title>
+<meta name="description" content="Walk around the GlowMite World and step through a portal into any GlowMite game.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120f26"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/img/app-180.png">
+<link rel="stylesheet" href="/fonts/games.css">
+<style>
+@font-face{font-family:Gabarito;src:url(/fonts/gabarito.woff) format("woff");font-weight:400 900;font-display:swap}
+:root{--lime:#c6ff3d;--ink:#1d1838;--panel:rgba(22,18,48,.86);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#120f26;color:#fff;font:500 16px/1.4 Figtree,system-ui,sans-serif;overscroll-behavior:none}
+body{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+button,a.b{font:inherit;color:inherit;border:0;cursor:pointer;text-decoration:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.hud{position:fixed;z-index:5;display:flex;gap:10px;align-items:center}
+.tl{top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+.tr{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));flex-direction:column;align-items:flex-end}
+.tr .row{display:flex;gap:10px}
+.chip{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px 0 8px;border-radius:99px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:700 16px Gabarito,system-ui,sans-serif}
+.chip i{width:30px;height:30px;border-radius:50%;background:var(--me,#c6ff3d);box-shadow:0 0 14px var(--me,#c6ff3d)}
+.ib{width:46px;height:46px;min-height:46px;padding:0;justify-content:center}
+.ib svg{width:22px;height:22px}
+.chip.wide{padding:0 18px}
+.chip:hover{background:rgba(44,36,92,.92)}
+#map{width:132px;height:132px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line),0 6px 20px rgba(0,0,0,.35);cursor:pointer}
+#where{font:700 12px Gabarito,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#cfc8ef;text-align:center;width:132px;text-shadow:0 1px 4px #000}
+#hint{position:fixed;z-index:4;left:max(16px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));font-size:14px;color:#d8d2f2;background:rgba(18,15,38,.6);padding:8px 14px;border-radius:10px;max-width:calc(100% - 32px)}
+#hint b{color:#fff;font-weight:700}
+/* portal card */
+#card{position:fixed;z-index:6;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;width:min(430px,calc(100% - 24px));background:var(--panel);border-radius:18px;box-shadow:inset 0 0 0 1px var(--line),0 0 0 2px var(--gc,#c6ff3d),0 10px 40px rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:16px 18px 18px}
+#card.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#card small{display:block;font:700 12px Gabarito,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gc,#c6ff3d)}
+#card h2{font:800 28px/1.05 Gabarito,system-ui,sans-serif;margin:4px 0 2px}
+#card p{color:#d6d1ea;font-size:15px;margin:0 0 14px}
+#card .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:12px;font:800 18px Gabarito,system-ui,sans-serif}
+.play{background:var(--gc,#c6ff3d);color:#120f26}
+.play:hover{filter:brightness(1.1)}
+.ghost{box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);color:#fff}
+.ghost:hover{box-shadow:inset 0 0 0 2px #fff}
+.key{font:700 13px Figtree,system-ui,sans-serif;color:#cfc8ef}
+.key kbd{display:inline-block;min-width:24px;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.14);font:inherit;color:#fff;text-align:center}
+/* touch controls */
+#stick{position:fixed;z-index:4;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);pointer-events:none;opacity:0;transition:opacity .15s}
+#stick.on{opacity:1}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(198,255,61,.85);box-shadow:0 0 18px rgba(198,255,61,.7)}
+#jump{position:fixed;z-index:5;right:max(22px,env(safe-area-inset-right));bottom:max(26px,calc(env(safe-area-inset-bottom) + 10px));width:76px;height:76px;border-radius:50%;background:rgba(22,18,48,.7);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);font:800 14px Gabarito,system-ui,sans-serif;letter-spacing:.06em}
+#jump:active{background:rgba(198,255,61,.35)}
+.touch #hint{display:none}
+/* panels */
+.over{position:fixed;inset:0;z-index:20;background:rgba(10,8,26,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));touch-action:pan-y}
+.sheet{width:min(980px,100%);max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:#1b1640;border-radius:22px;box-shadow:inset 0 0 0 1px var(--line),0 20px 60px rgba(0,0,0,.5);padding:24px;user-select:text;-webkit-user-select:text}
+.sheet.small{width:min(460px,100%)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.sheet h2{font:800 clamp(26px,4vw,36px)/1.05 Gabarito,system-ui,sans-serif}
+.sheet .lead{color:#d6d1ea;margin:-8px 0 18px}
+.x{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.08);flex:none}
+.x:hover{background:rgba(255,255,255,.16)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;list-style:none;padding:0}
+.gc{background:#241e52;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column}
+.gc .pic{aspect-ratio:16/10;background:#120f26 center/cover no-repeat;position:relative}
+.gc .tag{position:absolute;left:10px;top:10px;font:800 11px Gabarito,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:5px 9px;border-radius:99px;background:rgba(18,15,38,.82);color:#fff}
+.gc .in{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px;flex:1}
+.gc small{font:700 11px Gabarito,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gc)}
+.gc h3{font:800 20px/1.1 Gabarito,system-ui,sans-serif;margin-bottom:10px}
+.gc .acts{display:flex;gap:8px;margin-top:auto}
+.gc .btn{min-height:44px;padding:0 16px;font-size:16px;flex:1}
+.gc .btn.dis{opacity:.5;pointer-events:none}
+.foot{margin-top:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;color:#bdb6e0;font-size:14px}
+.foot a{color:#fff}
+label.f{display:block;font:700 14px Gabarito,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#cfc8ef;margin:16px 0 8px}
+input#nm{width:100%;min-height:52px;border-radius:12px;border:0;background:#2a2360;color:#fff;font:700 20px Gabarito,system-ui,sans-serif;padding:0 16px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);user-select:text;-webkit-user-select:text}
+input#nm:focus{outline:none;box-shadow:inset 0 0 0 2px var(--lime)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:46px;height:46px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+.sw button[aria-pressed=true]{outline:3px solid #fff;outline-offset:3px}
+.ctr{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:6px;color:#d6d1ea;font-size:15px}
+.ctr b{color:#fff}
+.sheet .go{width:100%;margin-top:20px;background:var(--lime);color:#120f26}
+#fade{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .55s ease;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:radial-gradient(circle at 50% 50%,var(--gc,#c6ff3d) 0,#120f26 70%)}
+#fade.on{opacity:1;pointer-events:auto}
+#fade small{font:700 13px Gabarito,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#120f26;opacity:.8}
+#fade b{font:800 clamp(30px,6vw,56px) Gabarito,system-ui,sans-serif;color:#120f26;text-align:center;padding:0 20px}
+#nogl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+@media (max-width:560px){#map{width:104px;height:104px}#where{width:104px;font-size:11px}.chip{min-height:44px}.ib{width:44px;height:44px}.chip.wide span{display:none}.chip.wide{width:44px;padding:0;justify-content:center}#card h2{font-size:24px}.sheet{padding:18px}}
+@media (max-height:480px){#map{width:92px;height:92px}#where{display:none}#card{width:min(400px,calc(100% - 200px))}}
+</style>
+</head>
+<body>
+<script src="splash.js"></script>
+<canvas id="c" tabindex="0" aria-label="The GlowMite World. Walk to a portal to play a game."></canvas>
+
+<div class="hud tl"><button class="chip" id="me" aria-label="Change your name and glow"><i></i><span id="meName">Player</span></button></div>
+<div class="hud tr">
+  <div class="row">
+    <button class="chip wide" id="openMenu" aria-label="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg><span>All games</span></button>
+    <button class="chip ib" id="snd" aria-label="Sound on" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="sndI" fill="currentColor" d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
+  </div>
+  <canvas id="map" width="264" height="264" aria-label="Map. Opens the list of all games." role="button" tabindex="0"></canvas>
+  <div id="where">GlowMite Plaza</div>
+</div>
+<div id="hint"><b>WASD</b> or arrows to move · <b>drag</b> to look · <b>Shift</b> run · <b>Space</b> jump · <b>M</b> all games</div>
+
+<div id="card" role="region" aria-live="polite" aria-label="Portal">
+  <small id="cGenre"></small><h2 id="cName"></h2><p id="cNote"></p>
+  <div class="acts"><a class="btn play b" id="cPlay" href="#">Play</a><a class="btn ghost b" id="cInfo" href="#">How to play</a><span class="key" id="cKey">or press <kbd>E</kbd></span></div>
+</div>
+
+<div id="stick"><i></i></div>
+<button id="jump" aria-label="Jump" hidden>JUMP</button>
+
+<div class="over" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="sheet">
+  <div class="top"><h2 id="mTitle">All GlowMite games</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+  <p class="lead">Play one now, or walk there to see its portal.</p>
+  <ul class="grid" id="list"></ul>
+  <div class="foot"><span>Your progress in each game is saved as usual.</span><a href="/">GlowMite Games website</a></div>
+</div></div>
+
+<div class="over" id="prof" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle"><div class="sheet small">
+  <div class="top"><h2 id="pTitle">Welcome to the GlowMite World</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+  <p class="lead" id="pLead">Every GlowMite game has a portal here. Pick a name and a glow for your Mite.</p>
+  <label class="f" for="nm">Your name</label>
+  <input id="nm" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Player">
+  <label class="f" id="swL">Your glow</label>
+  <div class="sw" id="sw" role="group" aria-labelledby="swL"></div>
+  <ul class="ctr" id="ctr"></ul>
+  <button class="btn go" id="pGo">Start exploring</button>
+</div></div>
+
+<div id="fade" aria-live="assertive"><small>Entering</small><b id="fName"></b></div>
+<script src="/lib/three-r128.min.js"></script>
+<script src="hub.js"></script>
+</body></html>
