@@ -101,7 +101,7 @@ function busAtlas(){ Atlas.add('chipad',660,96,(g,w,h)=>{g.scale(1,h/143);chipAd
 /* the 29: folding doors on the curb side, a bike rack in front, and lights on inside after dark */
 /* the bus up close is hollow: panels, glass, two doors that open, and everything you would find inside.
    DR: where the doors are on the curb side. PAX: who is on board, picked once */
-const BDR=[4.02,-1.52], BSEAT=[[-1,2.35],[-1,1.5],[-1,.65],[-1,-.2],[-1,-1.05],[-1,-2.6],[-1,-3.42],[-1,-4.22],[1,2.35],[1,1.5],[1,.65],[1,-2.75],[1,-3.5],[1,-4.22]]; const BUSCO={s:0xe6b48f,h:0x5a3020,t:0x32506b,l:0x1f2430,st:'pony',wo:1,k:1}; let busPax=null;
+const BDR=[4.02,-1.52], BSEAT=[[-1,2.35],[-1,1.5],[-1,.65],[-1,-.2],[-1,-1.05],[-1,-2.6],[-1,-3.42],[-1,-4.22],[1,2.35],[1,1.5],[1,.65],[1,-2.75],[1,-3.5],[1,-4.22]]; const MAYA={s:0xc68a60,h:0x2a1810,t:0x2b6cb0,l:0x1f3154,st:'cap',top:'shirt',hat:0x1f3154,uni:1,wo:1,k:1,nw:.045}; let busPax=null;
 function busBody(b,on,op,c,cr){ const g=R.b.vglass,E=on?.45:.06,I=0xe7e6dd,Y=0xf2c43a,G={g:.7,b:.02},GL=0xbfe0ea; if(!busPax)busPax=[2,4,6,9,11,13].map(i=>({i,l:Object.assign(randLook(),snowy()?{tuque:pickR(TOPS),coat:true}:{})}));
   const vc=Math.hypot(T.m[9]-R.cam.x,T.m[11]-R.cam.z)<8.5,seg=(s,f)=>(s<0?[[-4.7,4.7]]:[[-4.7,-2.08],[-.96,3.46],[4.58,4.7]]).forEach(([p,q])=>f((p+q)/2,q-p,p,q));
   /* outside */
@@ -116,9 +116,9 @@ function busBody(b,on,op,c,cr){ const g=R.b.vglass,E=on?.45:.06,I=0xe7e6dd,Y=0xf
   /* yellow poles, rails and hanging straps */
   const pole=(x,z,y0=.63)=>b.add('cyl',x,(y0+2.57)/2,z,.038,2.57-y0,.038,Y,{g:.7,e:E*.5});for(const [x,z]of[[-.92,.42],[-2.12,.42],[3.4,.42],[2.0,-.36],[.2,-.36],[-1.5,-.36]])pole(x,z);pole(-3.1,.36,.82);for(const s of[-1,1]){T.push().tr(.1,2.36,s*.36).rz(PI/2);b.add('cyl',0,0,0,.034,6.6,.034,Y,{g:.7,e:E*.5});T.pop();for(let i=0;i<7;i++){const x=-2.7+i*.85;b.add('box',x,2.27,s*.36,.02,.16,.012,0x24282c,{b:0});T.push().tr(x,2.15,s*.36).rz(PI/2);b.add('tyre',0,0,0,.12,.02,.12,0x24282c);T.pop();}}
   for(const x of[-.98,-2.06])b.add('box',x,1.05,.82,.03,.8,.56,0xcfd6d8,{b:.01,e:E*.5});b.add('box',-.92,1.5,.42,.06,.11,.06,0xd6382c,{b:.015,e:.3});
-  /* the driver behind the wheel: Marcel, if he isn't shopping at yours */
+  /* the driver behind the wheel: Maya Torres from Bug Basher FPS, in her navy route cap with the gold badge */
   b.add('box',3.22,1.35,-.68,.04,1.44,.9,0x5a646b,{b:.01});b.add('box',3.62,1.0,-.62,.42,.1,.5,0x2b2f34,{b:.03});b.add('box',3.41,1.36,-.62,.1,.72,.5,0x2b2f34,{b:.04});b.add('box',4.42,1.1,0,.36,.3,2.1,0x2b2f34,{b:.05});b.add('box',4.25,1.3,-.62,.03,.12,.4,0x5fb4c9,{b:.01,e:.3});T.push().tr(4.12,1.32,-.62).rz(.5);b.add('tyre',0,0,0,.5,.04,.5,0x121416,{g:.4});b.add('box',0,0,0,.46,.018,.045,0x2f3236);T.pop();
-  {const m=FOLK.find(f=>f.id==='marcel');if(m&&m.look){const off=people.some(p=>p.reg===m);T.push().tr(3.66,.64,-.62).ry(PI/2);drawPerson(b,off?BUSCO:m.look,{sit:1,carry:true,t:clock,far:!vc});T.pop();}} b.add('box',3.78,1.0,.02,.22,.74,.2,0x8d989a,{b:.02,g:.6});b.add('box',3.7,1.42,.02,.05,.14,.17,0x5fd08a,{b:.01,e:.5});
+  {T.push().tr(3.66,.64,-.62).ry(PI/2);drawPerson(b,MAYA,{sit:1,carry:true,t:clock,far:!vc});T.pop();} b.add('box',3.78,1.0,.02,.22,.74,.2,0x8d989a,{b:.02,g:.6});b.add('box',3.7,1.42,.02,.05,.14,.17,0x5fd08a,{b:.01,e:.5});
   busPax.forEach((q,n)=>{const [s,x]=BSEAT[q.i],y=x<-2.3?.82:.63;T.push().tr(x+.02,y+.03,s*(.72+(n%2?-.2:.2))).ry(PI/2);drawPerson(b,q.l,{sit:1,t:clock+n,far:!vc});T.pop();});
   /* one door next to the driver and one in the middle, just ahead of the back wheels. Glass leaves that swing out at the stop */
   for(const x of BDR){ for(const q of[-1,1])b.add('box',x+q*.54,1.5,1.175,.05,2.1,.09,VDK,{b:.008});b.add('box',x,2.55,1.175,1.12,.07,.09,VDK,{b:.008});b.add('box',x,.44,1.175,1.12,.26,.08,VDK,{b:.008});b.add('box',x,.585,1.205,1.04,.04,.05,Y,{b:.008});b.add('box',x,2.68,1.206,.16,.05,.03,op>.03?0x7fe07a:0x3a4a3c,{b:.01,e:op>.03?.9:0});
