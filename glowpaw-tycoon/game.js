@@ -442,9 +442,25 @@ function hatchGarden() {
   });
   zoneSign('Hatch Garden', -4.2, 29.5, '#ff5a8a');
 }
-function zoneSign(txt, x, z, col) {
-  var sp = label(640, 150, 6.5); drawLabel(sp, txt, '', '', col); sp.position.set(x, 3.2, z); scene.add(sp);
-  scene.add(mesh(G.cyl, mat('#ffffff'), x, 1.1, z, .15, 2.2, .15)); return sp;
+// no pole signs: each place shows its name on screen when you walk in (see updateZoneTitle)
+function zoneSign() { return { material: { opacity: 1 } }; }
+var ZONE_TITLES = [
+  { n: 'Meadow Field', c: '#2fc24a', in: function (x, z) { return x > 29 && x < 56 && z > -14 && z < 15; } },
+  { n: 'Crystal Canyon', c: '#a552ff', in: function (x, z) { return x > 26 && x < 58 && z > -50 && z < -20; } },
+  { n: 'Hatch Garden', c: '#ff5a8a', in: function (x, z) { return Math.pow(x / 17, 2) + Math.pow((z - 39) / 13, 2) < 1; } },
+  { n: '', c: '#2f8cff', in: function (x, z) { return x > -28 && x < 28 && z > -22 && z < 24; } },
+  { n: '', c: '#a552ff', w2: 1, in: function (x) { return x > 250; } }
+];
+var zoneNow = null, zoneT = 0;
+function updateZoneTitle(dt) {
+  var p = player.position, hit = null;
+  for (var i = 0; i < ZONE_TITLES.length; i++) if (ZONE_TITLES[i].in(p.x, p.z)) { hit = ZONE_TITLES[i]; break; }
+  if (hit !== zoneNow) {
+    zoneNow = hit;
+    var el = $('zoneTitle'), name = hit ? (hit.w2 ? (W ? W.name : '') : hit.n) : '';
+    if (el && name && zoneT <= 0) { el.textContent = name; el.style.color = '#fff'; el.style.textShadow = '0 3px 0 ' + hit.c + ', 0 0 18px ' + hit.c; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); zoneT = 1.2; }
+  }
+  if (zoneT > 0) zoneT -= dt;
 }
 
 // ------------------------------------------------------------------ characters: outlines and eyes
@@ -899,7 +915,7 @@ function spawnCrystal(z, opt) {
   var x, zz, tries = 0;
   if (opt) { kind = opt.kind; x = opt.x; zz = opt.z; tries = 99; }
   else do { x = rnd(z.x0 + 2, z.x1 - 2); zz = rnd(z.z0 + 2, z.z1 - 2); tries++; }
-  while (tries < 30 && (crystals.some(function (c) { return Math.hypot(c.x - x, c.z - zz) < 4; }) || colliders.some(function (c) { return c.r && Math.hypot(c.x - x, c.z - zz) < c.r + 2; })));
+  while (tries < 30 && (crystals.some(function (c) { return Math.hypot(c.x - x, c.z - zz) < 4; }) || colliders.some(function (c) { return c.r && Math.hypot(c.x - x, c.z - zz) < (c.keep || c.r + 2); })));
   var g = new THREE.Group(), s = kind.s, pieces = [], core = null, lid = null;
   var cm = new THREE.MeshStandardMaterial({ color: kind.col, roughness: .25, metalness: kind.chest ? .1 : .25, emissive: new THREE.Color(kind.col), emissiveIntensity: .3 });
   // rocky base
@@ -1280,37 +1296,55 @@ function lungeOffset(p) { // pull back, dash in, settle
   if (p < .55) return -.35 + .95 * ((p - .4) / .15);
   return .6 * (1 - (p - .55) / .45);
 }
+var followYaw = 0;
 function updatePets(dt, t) {
   var st = stats(), spd = st.spd;
   if (target && !target.g.parent) target = null;
   if (!targetLocked || !target) {
-    var best = null, bd = 1e9, dps = Math.max(1, st.power * spd + playerDmg() * 2);
+    var best = null, bd = 1e9, cur = 1e9, dps = Math.max(1, st.power * spd + playerDmg() * 2);
     crystals.forEach(function (c) {
       var d = Math.hypot(c.x - player.position.x, c.z - player.position.z);
       if (d > 13 || c.grow < 1) return;
       var score = d + (c.hp / dps > 25 ? 100 : 0); // skip ones that would take ages
+      if (c === target) cur = score;
       if (score < bd) { bd = score; best = c; }
     });
+    // stick with the spot the pets are already on unless another is clearly closer, so they don't zig-zag
+    if (target && cur < 1e9 && target.hp > 0 && bd > cur - 3) best = target;
     target = best; targetLocked = false;
   }
   if (target && Math.hypot(target.x - player.position.x, target.z - player.position.z) > 30) { target = null; targetLocked = false; }
   var n = petObjs.length;
+  // the pets' formation turns smoothly with you instead of snapping round when you turn
+  var fd = ((facing - followYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; followYaw += fd * Math.min(1, dt * 3);
+  var cf = Math.cos(followYaw), sf = Math.sin(followYaw);
   petObjs.forEach(function (o, i) {
     var s = SP[o.p.sp], g = o.g, fly = !!s.fly, tx, tz, pos = o.pos;
+    if (o.vx == null) { o.vx = 0; o.vz = 0; o.mvF = 0; }
     if (target) {
       var a = i / Math.max(1, n) * Math.PI * 2 + .6, rad = target.r + .95;
       tx = target.x + Math.cos(a) * rad; tz = target.z + Math.sin(a) * rad;
     } else {
       var row = Math.floor(i / 3), col = i % 3 - 1, back = 2.2 + row * 1.6, side = col * 1.6;
-      var cf = Math.cos(facing), sf = Math.sin(facing);
       tx = player.position.x - sf * back + cf * side; tz = player.position.z - cf * back - sf * side;
     }
-    var dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz), mv = d > .3;
-    var v = Math.min(d, (9 + d * 1.2) * spd * dt);
-    if (mv) { pos.x += dx / d * v; pos.z += dz / d * v; }
+    var dx = tx - pos.x, dz = tz - pos.z, d = Math.hypot(dx, dz);
+    if (d > 30) { pos.x = tx; pos.z = tz; o.vx = o.vz = 0; d = 0; dx = dz = 0; }
+    // ease toward the spot: slow down on arrival, speed up when far, and smooth out changes of speed
+    var want = Math.min(d * 3.2, (6.5 + d * 1.1) * spd), wx = d > .02 ? dx / d * want : 0, wz = d > .02 ? dz / d * want : 0;
+    var k = Math.min(1, dt * 9); o.vx += (wx - o.vx) * k; o.vz += (wz - o.vz) * k;
+    // keep a little space between pets so they don't stack inside each other
+    for (var j = 0; j < n; j++) {
+      if (j === i) continue; var q = petObjs[j].pos, sx = pos.x - q.x, sz = pos.z - q.z, sd = Math.hypot(sx, sz);
+      if (sd > .001 && sd < 1.1) { var push = (1.1 - sd) * 4; o.vx += sx / sd * push * dt * 10; o.vz += sz / sd * push * dt * 10; }
+    }
+    pos.x += o.vx * dt; pos.z += o.vz * dt;
+    var sp = Math.hypot(o.vx, o.vz);
+    o.mvF += ((sp > .6 ? 1 : 0) - o.mvF) * Math.min(1, dt * 6);
+    var mv = o.mvF > .5;
     var digging = target && d < 1.3 && target.hp > 0;
-    var look = digging ? Math.atan2(target.x - pos.x, target.z - pos.z) : mv ? Math.atan2(dx, dz) : facing;
-    var diff = ((look - g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.rotation.y += diff * Math.min(1, dt * 12);
+    var look = digging ? Math.atan2(target.x - pos.x, target.z - pos.z) : sp > .8 ? Math.atan2(o.vx, o.vz) : g.rotation.y;
+    var diff = ((look - g.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI; g.rotation.y += diff * Math.min(1, dt * 8);
     // dig attack: wind up, dash in, hit, bounce back
     if (digging) { o.cd -= dt; if (o.cd <= 0 && o.atk < 0) { o.atk = 0; o.hit = false; o.cd = .75 / spd + rnd(0, .12); } }
     var off = 0, tilt = 0, squash = 1;
@@ -1327,13 +1361,13 @@ function updatePets(dt, t) {
     }
     hitSfx -= dt / Math.max(1, n);
     var fx2 = Math.sin(g.rotation.y), fz2 = Math.cos(g.rotation.y);
-    o.hop += dt * (mv ? 12 : 4);
+    o.hop += dt * (4 + 8 * o.mvF);
     var y;
     if (fly) y = 1 + Math.sin(o.hop * .5) * .2 - (o.atk >= 0 ? Math.max(0, off) * .9 : 0);
-    else y = Math.abs(Math.sin(o.hop)) * (mv ? .4 : .04) + (o.atk >= 0 && off < 0 ? -off * .6 : 0);
+    else y = Math.abs(Math.sin(o.hop)) * (.04 + .36 * o.mvF) + (o.atk >= 0 && off < 0 ? -off * .6 : 0);
     g.position.set(pos.x + fx2 * off, y, pos.z + fz2 * off);
     g.rotation.x = tilt;
-    if (mv && !fly) squash = Math.min(squash, 1 - Math.max(0, Math.cos(o.hop * 2)) * .1);
+    if (!fly) squash = Math.min(squash, 1 - Math.max(0, Math.cos(o.hop * 2)) * .1 * o.mvF);
     g.scale.set(1 + (1 - squash) * .6, squash, 1 + (1 - squash) * .6);
     animatePet(g, t + i, mv, fly, dt);
   });
@@ -1464,7 +1498,7 @@ var THEMES = [
   { name: 'Frost Peaks', ground: '#eef7ff', sea: '#8fd3ff', sky: '#bfe3ff', fog: '#e6f4ff', props: 'frost', cols: ['#8fd8ff', '#c9b8ff', '#e8fbff'] },
   { name: 'Ember Isle', ground: '#6b4a45', sea: '#ff7a3d', sky: '#ffb38a', fog: '#ffc7a8', props: 'lava', cols: ['#ff7a3d', '#ffd23f', '#ff4f6d'] },
   { name: 'Neon Reef', ground: '#3f8fa8', sea: '#2f6f8f', sky: '#6fd6ea', fog: '#9fe6f2', props: 'reef', cols: ['#C6FF3D', '#ff8ad8', '#7fe0ff'] },
-  { name: 'Mushroom Hollow', ground: '#86b862', sea: '#5f9a4a', sky: '#d6ecb0', fog: '#e4f2c8', props: 'shroom', cols: ['#ff5a5a', '#b98cff', '#ffd23f'] },
+  { name: 'Mushrooms', ground: '#86b862', sea: '#5f9a4a', sky: '#d6ecb0', fog: '#e4f2c8', props: 'shroom', cols: ['#ff5a5a', '#b98cff', '#ffd23f'] },
   { name: 'Cloud Garden', ground: '#ffffff', sea: '#cfeaff', sky: '#9fd8ff', fog: '#d8efff', props: 'cloud', cols: ['#ffd23f', '#9be37a', '#ff9ec7'] }
 ];
 var WORDS = ['Lucky', 'Hidden', 'Sunny', 'Moonlit', 'Sparkling', 'Whispering', 'Golden', 'Secret'];
@@ -1503,6 +1537,83 @@ function buildHomePortal() {
   portalHome.position.set(HOME_PORTAL.x, 0, HOME_PORTAL.z); portalHome.rotation.y = Math.atan2(-HOME_PORTAL.x, -HOME_PORTAL.z);
   scene.add(portalHome);
 }
+// ---- smooth, detailed mushrooms for the mushroom world (no shadows, built from turned profiles)
+var SHROOM = null;
+function shroomGeos() {
+  if (SHROOM) return SHROOM;
+  function lathe(pts, seg) { var g = new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 40); g.computeVertexNormals(); return g; }
+  // stem: flared foot, slim waist, a little wider under the cap (unit height 1)
+  var stem = [[.001, 0], [.56, 0], [.6, .03], [.52, .09], [.42, .2], [.36, .38], [.34, .6], [.36, .82], [.42, .97], [.44, 1]];
+  var stemGeo = lathe(stem, 32);
+  // skirt ring around the stem
+  var skirt = lathe([[.36, .02], [.5, -.02], [.62, -.1], [.6, -.13], [.5, -.07], [.36, -.03]], 32);
+  // cap: a soft dome that curls in at the rim (unit radius 1, height about .62)
+  var capPts = [];
+  for (var k = 0; k <= 22; k++) { var th = k / 22 * Math.PI / 2; capPts.push([Math.sin(th) * 1, Math.cos(th) * .62 + .04]); }
+  capPts.push([1.02, .02], [.98, -.03], [.9, -.04]);
+  var capGeo = lathe(capPts, 48);
+  // cap colour shading: lighter on top, deeper at the rim
+  var pos = capGeo.attributes.position, cols = [];
+  for (var v = 0; v < pos.count; v++) { var y = pos.getY(v), t = Math.max(0, Math.min(1, (y + .04) / .7)); cols.push(.72 + .28 * t, .72 + .28 * t, .72 + .28 * t); }
+  capGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  var sp = stemGeo.attributes.position, sc = [];
+  for (var w = 0; w < sp.count; w++) { var yy = sp.getY(w); var f = .82 + .18 * Math.min(1, yy * 1.6); sc.push(f, f * .98, f * .93); }
+  stemGeo.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  // gills under the cap: a shallow cone with fine radial lines
+  var cv = document.createElement('canvas'); cv.width = cv.height = 256; var x = cv.getContext('2d');
+  x.fillStyle = '#f1dfc2'; x.fillRect(0, 0, 256, 256);
+  x.strokeStyle = 'rgba(150,110,80,.55)'; x.lineWidth = 1.4;
+  for (var gl = 0; gl < 120; gl++) { var ga = gl / 120 * Math.PI * 2; x.beginPath(); x.moveTo(128 + Math.cos(ga) * 30, 128 + Math.sin(ga) * 30); x.lineTo(128 + Math.cos(ga) * 127, 128 + Math.sin(ga) * 127); x.stroke(); }
+  var grd = x.createRadialGradient(128, 128, 10, 128, 128, 128); grd.addColorStop(0, 'rgba(120,90,60,.35)'); grd.addColorStop(.35, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(90,60,40,.25)');
+  x.fillStyle = grd; x.fillRect(0, 0, 256, 256);
+  var gillTex = new THREE.CanvasTexture(cv);
+  var gillGeo = new THREE.CircleGeometry(.95, 48);
+  SHROOM = {
+    stem: stemGeo, skirt: skirt, cap: capGeo, gill: gillGeo,
+    stemMat: new THREE.MeshStandardMaterial({ color: '#f6ead2', roughness: .78, vertexColors: true }),
+    skirtMat: new THREE.MeshStandardMaterial({ color: '#efe1c4', roughness: .8, side: THREE.DoubleSide }),
+    gillMat: new THREE.MeshStandardMaterial({ map: gillTex, roughness: .9, side: THREE.DoubleSide }),
+    spot: new THREE.SphereGeometry(1, 16, 10), caps: {}, spots: {}
+  };
+  return SHROOM;
+}
+function shroomMesh(s, col, glow, r) {
+  var S2 = shroomGeos(), g = new THREE.Group(), h = 2.5 * s * (.85 + r() * .3), capR = 1.55 * s * (.85 + r() * .3);
+  var key = col + (glow ? 'g' : '');
+  if (!S2.caps[key]) {
+    S2.caps[key] = new THREE.MeshStandardMaterial({ color: col, roughness: .42, vertexColors: true, emissive: new THREE.Color(col), emissiveIntensity: glow ? .28 : .05 });
+    S2.spots[key] = new THREE.MeshStandardMaterial({ color: '#fffaf0', roughness: .55, emissive: new THREE.Color(glow ? '#fff6c8' : '#000000'), emissiveIntensity: glow ? .6 : 0 });
+  }
+  var lean = (r() - .5) * .12;
+  var stem = new THREE.Mesh(S2.stem, S2.stemMat); stem.scale.set(s * 1.1, h, s * 1.1); g.add(stem);
+  if (s > .5) { var sk = new THREE.Mesh(S2.skirt, S2.skirtMat); sk.position.y = h * .74; sk.scale.set(s * 1.1, s * 1.1, s * 1.1); g.add(sk); }
+  var top = new THREE.Group(); top.position.y = h; top.rotation.z = lean; top.rotation.x = (r() - .5) * .1; g.add(top);
+  var cap = new THREE.Mesh(S2.cap, S2.caps[key]); cap.scale.set(capR, capR * (.9 + r() * .25), capR); top.add(cap);
+  var gill = new THREE.Mesh(S2.gill, S2.gillMat); gill.rotation.x = Math.PI / 2; gill.position.y = -.02 * capR; gill.scale.set(capR, capR, 1); top.add(gill);
+  // raised spots that sit on the curve of the cap
+  var ns = 5 + Math.floor(r() * 5), capH = .62 * cap.scale.y / capR;
+  for (var i = 0; i < ns; i++) {
+    var th = .25 + r() * 1.05, ph = r() * Math.PI * 2, nx = Math.sin(th) * Math.cos(ph), nz = Math.sin(th) * Math.sin(ph), ny = Math.cos(th);
+    var px = nx * capR, py = (ny * capH + .04) * capR, pz = nz * capR;
+    var n = new THREE.Vector3(nx / 1, ny / (capH * capH), nz / 1).normalize(), sz = capR * (.1 + r() * .09);
+    var dot = new THREE.Mesh(S2.spot, S2.spots[key]); dot.position.set(px, py, pz); dot.scale.set(sz, sz * .28, sz);
+    dot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); top.add(dot);
+  }
+  g.traverse(function (o) { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  g.userData.capR = capR * 1.03;
+  return g;
+}
+var GRASS_MAT = null, BLADE = null;
+function grassTuft(s, r) {
+  if (!BLADE) { BLADE = new THREE.ConeGeometry(.06, 1, 4); BLADE.translate(0, .5, 0); GRASS_MAT = [new THREE.MeshStandardMaterial({ color: '#5fa843', roughness: .85 }), new THREE.MeshStandardMaterial({ color: '#79c255', roughness: .85 })]; }
+  var g = new THREE.Group(), nb = 5 + Math.floor(r() * 4);
+  for (var i = 0; i < nb; i++) {
+    var b = new THREE.Mesh(BLADE, GRASS_MAT[i % 2]), a = i / nb * 6.28 + r() * .5;
+    b.position.set(Math.cos(a) * .12 * s, 0, Math.sin(a) * .12 * s); b.scale.set(s, s * (.45 + r() * .35), s);
+    b.rotation.z = Math.cos(a) * .35; b.rotation.x = -Math.sin(a) * .35; g.add(b);
+  }
+  return g;
+}
 function buildW2() {
   if (w2Built) return; w2Built = true;
   W = myWorld(); var r = W.r, th = W.th, cx = W2.x, cz = W2.z;
@@ -1512,14 +1623,30 @@ function buildW2() {
   // hills and ponds in a spot chosen for this player
   for (var h = 0; h < 7; h++) {
     var a = r() * Math.PI * 2, d = 10 + r() * 28, hs = 3 + r() * 5;
-    var hill = mesh(HEMI, mat(new THREE.Color(th.ground).multiplyScalar(.88 + r() * .1).getStyle(), { r: .9 }), cx + Math.cos(a) * d, 0, cz + Math.sin(a) * d, hs, hs * .35, hs);
+    var hill = mesh(HEMI, mat(new THREE.Color(th.ground).multiplyScalar(.94 + r() * .05).getStyle(), { r: .9 }), cx + Math.cos(a) * d, -.02, cz + Math.sin(a) * d, hs, hs * .06, hs, false);
     hill.castShadow = false; scene.add(hill);
   }
   // props that fit the theme
-  function spot() { for (var k = 0; k < 20; k++) { var a = r() * Math.PI * 2, d = 6 + r() * 36, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (Math.hypot(x - W2_PORTAL.x, z - W2_PORTAL.z) > 7) return { x: x, z: z }; } return { x: cx + 30, z: cz }; }
+  // every prop gets its own space: nothing is placed where it would poke into another one
+  var placed = [];
+  function spot(rad, stemOnly) {
+    rad = rad || 0;
+    for (var k = 0; k < 80; k++) {
+      var a = r() * Math.PI * 2, d = 6 + r() * 36, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+      if (Math.hypot(x - W2_PORTAL.x, z - W2_PORTAL.z) < 7 + rad) continue;
+      if (Math.hypot(x - cx, z - cz) + rad > W2.r + 1) continue;
+      if (placed.some(function (q) { return Math.hypot(q.x - x, q.z - z) < (stemOnly ? q.stem + rad : q.R + rad); })) continue;
+      return { x: x, z: z };
+    }
+    return null;
+  }
   var c0 = th.cols;
-  for (var i = 0; i < 46; i++) {
-    var p = spot(), s = .8 + r() * .9, g = new THREE.Group(), col = c0[i % 3];
+  var nProps = th.props === 'shroom' ? 30 : 46;
+  for (var i = 0; i < nProps; i++) {
+    var s = .8 + r() * .9, foot = th.props === 'shroom' ? 2.05 * s + 2.1 : 1.3 * s, p = spot(foot);
+    if (!p) continue;
+    placed.push({ x: p.x, z: p.z, R: foot, stem: th.props === 'shroom' ? .8 * s : foot });
+    var g = new THREE.Group(), col = c0[i % 3];
     switch (th.props) {
       case 'candy':
         if (i % 3 === 0) { g.add(mesh(G.cyl, mat('#ffffff'), 0, 1.6 * s, 0, .12 * s, 3.2 * s, .12 * s)); var lp = mesh(G.cyl, mat(col), 0, 3.6 * s, 0, 1 * s, .3 * s, 1 * s); lp.rotation.x = Math.PI / 2; g.add(lp); var sw = mesh(G.tor, mat('#ffffff'), 0, 3.6 * s, .16 * s, .6 * s, .6 * s, .6 * s); g.add(sw); }
@@ -1539,15 +1666,24 @@ function buildW2() {
         else { for (var kp = 0; kp < 6; kp++) g.add(mesh(G.sph, mat('#3fbf6a'), Math.sin(kp) * .2, (.5 + kp * .6) * s, 0, .3 * s, .4 * s, .3 * s)); }
         break;
       case 'shroom':
-        g.add(mesh(G.cyl, mat('#fff3d9'), 0, 1.3 * s, 0, .4 * s, 2.6 * s, .4 * s));
-        g.add(mesh(HEMI, mat(col, { e: col, ei: i % 4 === 0 ? .6 : .1 }), 0, 2.5 * s, 0, 1.6 * s, 1 * s, 1.6 * s));
-        for (var dt2 = 0; dt2 < 5; dt2++) { var da = dt2 * 1.26; g.add(mesh(G.sph, mat('#ffffff'), Math.cos(da) * .9 * s, 3.05 * s, Math.sin(da) * .9 * s, .22 * s, .1 * s, .22 * s, false)); }
+        var big = shroomMesh(s * 1.15, col, i % 4 === 0, r); g.add(big);
+        // a few small ones beside the big one, each just outside its cap and spread evenly around it
+        var smn = Math.floor(r() * 4), sa0 = r() * 6.28;
+        for (var sm = 0; sm < smn; sm++) {
+          var baby = shroomMesh(.28 + r() * .22, c0[(i + sm + 1) % 3], r() < .3, r);
+          var sa = sa0 + sm / Math.max(1, smn) * Math.PI * 2 + (r() - .5) * .4, sd = big.userData.capR + baby.userData.capR + .2;
+          baby.position.set(Math.cos(sa) * sd, 0, Math.sin(sa) * sd); g.add(baby);
+        }
         break;
       default: // cloud garden
         if (i % 3 === 0) { var rb = mesh(new THREE.TorusGeometry(3 * s, .3 * s, 8, 24, Math.PI), mat(col, { e: col, ei: .4 }), 0, 0, 0); g.add(rb); }
         else { for (var cl = 0; cl < 4; cl++) g.add(mesh(G.sph, mat('#ffffff'), (cl - 1.5) * .8 * s, (.8 + (cl % 2) * .4) * s, 0, (1 - Math.abs(cl - 1.5) * .2) * s)); }
     }
-    g.position.set(p.x, 0, p.z); g.rotation.y = r() * 6; scene.add(g); addCol(p.x, p.z, 1 * s, 'w2');
+    g.position.set(p.x, 0, p.z); g.rotation.y = r() * 6; scene.add(g); addCol(p.x, p.z, th.props === 'shroom' ? .6 * s : 1 * s, 'w2'); if (th.props === 'shroom') colliders[colliders.length - 1].keep = foot + 1.2;
+  }
+  // soft grass tufts you can walk through
+  if (th.props === 'shroom') for (var gt = 0; gt < 90; gt++) {
+    var gp = spot(.6, true); if (!gp) continue; var tuft = grassTuft(.5 + r() * .5, r); tuft.position.set(gp.x, 0, gp.z); tuft.rotation.y = r() * 6; scene.add(tuft);
   }
   portalBack = portalMesh(th.cols[0]);
   portalBack.position.set(W2_PORTAL.x, 0, W2_PORTAL.z); portalBack.rotation.y = Math.PI; scene.add(portalBack);
@@ -1566,7 +1702,7 @@ function warp(x, z, yaw) {
   SFX.warp();
   player.position.set(x, 0, z); player.userData.vy = 0; facing = yaw; cam.yaw = yaw + Math.PI;
   var cp = Math.cos(cam.pitch); camera.position.set(x + Math.sin(cam.yaw) * cp * cam.dist, Math.sin(cam.pitch) * cam.dist + 1.2, z + Math.cos(cam.yaw) * cp * cam.dist);
-  petObjs.forEach(function (o) { o.pos.set(x + rnd(-1.5, 1.5), 0, z + rnd(-1.5, 1.5)); o.g.position.copy(o.pos); });
+  petObjs.forEach(function (o) { o.pos.set(x + rnd(-1.5, 1.5), 0, z + rnd(-1.5, 1.5)); o.g.position.copy(o.pos); o.vx = o.vz = 0; }); followYaw = yaw;
   target = null; targetLocked = false; warpT = 1;
 }
 var portalInside = false, backInside = false;
@@ -2365,7 +2501,7 @@ function frame() {
       dropTimers[d.id] = (dropTimers[d.id] || Math.random() * di) - dt;
       if (dropTimers[d.id] <= 0) { dropTimers[d.id] += di; spawnNug(d); var o = buildObjs[d.id]; if (o && o.userData.light) o.userData.light.scale.setScalar(.5); }
     });
-    updateNugs(dt); updateCrystals(dt); updatePets(dt, t); playerMine(dt); updateTriggers(dt, t); updatePortals(dt, t); updateTutorial(dt, t); updateGems(dt); netTick(dt); updateRemotes(dt, t); updateDaily(dt); updateFx(dt);
+    updateNugs(dt); updateCrystals(dt); updatePets(dt, t); playerMine(dt); updateTriggers(dt, t); updatePortals(dt, t); updateZoneTitle(dt); updateTutorial(dt, t); updateGems(dt); netTick(dt); updateRemotes(dt, t); updateDaily(dt); updateFx(dt);
     hudT -= dt; if (hudT <= 0) { hudT = .2; updateHUD(); setHint(); }
     if (S.tip < 1 && Math.hypot(player.position.x, player.position.z - 14) > 3) S.tip = 1;
     if (dirty && performance.now() - lastSave > 4000) save();
