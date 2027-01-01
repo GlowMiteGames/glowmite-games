@@ -1,0 +1,82 @@
+<!DOCTYPE html><html><head>
+<meta charset="utf-8">
+<title>Fresh Out: Grocery Store Simulator</title><link rel="canonical" href="https://glowmitegames.com/fresh-out/">
+<meta name="claude:search" content="Fresh Out is a first-person 3D grocery store simulator game. You own a small corner shop: order stock, carry delivery boxes in, fill shelves and fridges, set prices, scan items and give change at the checkout, name and decorate your shop, celebrate a new season all year round, beat a rival store, explore the street and park, meet regulars with stories, and grow into a supermarket. Realistic lighting with a day and night cycle. Plays on computers, phones and tablets. A shop tycoon and supermarket sim by GlowMite Games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14261d">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link href="/fonts/games.css" rel="stylesheet">
+<style>
+:root{--u:1px;--cream:#fff6e3;--paper:#fffdf6;--ink:#20281f;--sub:#5f6655;--green:#1f6b45;--greend:#154d31;--red:#d6382c;--redd:#a5271d;--gold:#ffcf4a;--goldd:#d79f16;--line:#e8dcc0;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#14261d;color:var(--ink);font:600 calc(var(--u)*16)/1.35 Figtree,Poppins,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:calc(var(--u)*3) solid var(--gold);outline-offset:calc(var(--u)*2)}
+h1,h2,h3,.num{font-family:"Lilita One","Baloo 2",Poppins,sans-serif;font-weight:400;margin:0;line-height:1.05}
+[hidden]{display:none!important}
+.btn{min-height:calc(var(--u)*50);padding:0 calc(var(--u)*22);border-radius:calc(var(--u)*14);background:var(--red);color:var(--cream);font:400 calc(var(--u)*20)/1 "Lilita One",Poppins,sans-serif;box-shadow:0 calc(var(--u)*4) 0 var(--redd);display:inline-flex;align-items:center;justify-content:center;gap:calc(var(--u)*8)}
+.btn:active{transform:translateY(calc(var(--u)*3));box-shadow:0 calc(var(--u)*1) 0 var(--redd)}
+.btn.g{background:var(--green);box-shadow:0 calc(var(--u)*4) 0 var(--greend)}.btn.y{background:var(--gold);color:var(--ink);box-shadow:0 calc(var(--u)*4) 0 var(--goldd)}.btn.w{background:#efe5cb;color:var(--ink);box-shadow:0 calc(var(--u)*4) 0 #d3c5a0}
+.btn[disabled]{background:#ddd3ba;color:#8d8670;box-shadow:0 calc(var(--u)*4) 0 #c6ba9b}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>#veil{position:fixed;inset:0;z-index:8;background:#1a1216;opacity:0;pointer-events:none;transition:opacity .26s}#veil.on{opacity:1}</style>
+<style>/* playing with friends (coop.js) */
+#cob{position:absolute;left:50%;transform:translateX(-50%);top:calc(calc(var(--u)*68) + var(--st));background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*7);padding:calc(var(--u)*5) calc(var(--u)*12);font-size:calc(var(--u)*13);font-weight:600;white-space:nowrap;pointer-events:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+#cob[hidden]{display:none}
+#con{position:absolute;right:calc(calc(var(--u)*14) + var(--sr));top:calc(calc(var(--u)*124) + var(--st));display:flex;align-items:center;gap:calc(var(--u)*8);background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*9);padding:calc(var(--u)*8) calc(var(--u)*12);font-size:calc(var(--u)*14);font-weight:700;max-width:min(60vw,calc(var(--u)*260));pointer-events:none;transform:translateX(calc(100% + var(--u)*30));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.3,1.2),opacity .3s;z-index:6}
+#con.in{transform:none;opacity:1}
+#con[hidden]{display:none}
+#con i{width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;flex:none;border:2px solid #20281f}
+.bb.cot{border-width:calc(var(--u)*3);border-style:solid}
+.card.co h3{margin:0 0 calc(var(--u)*6)}
+.card.co h2{margin-bottom:calc(var(--u)*2)}
+.card.co .cosm{font-size:calc(var(--u)*14);opacity:.75;margin:calc(var(--u)*4) 0}
+.card.co .cosec{background:#fff8;border:2px solid #20281f22;border-radius:calc(var(--u)*12);padding:calc(var(--u)*10) calc(var(--u)*12);margin:calc(var(--u)*10) 0;text-align:center}
+.card.co .cosec .btn{margin-top:calc(var(--u)*6)}
+.card.co .cosec .cocode .btn{margin-top:0}
+.card.co .colab{display:block;font:400 calc(var(--u)*17)/1.2 "Lilita One",sans-serif;text-align:left;margin-bottom:calc(var(--u)*4)}
+.card.co .cosec .ur{margin:calc(var(--u)*4) 0}
+.card.co .ur .btn[aria-label]{width:calc(var(--u)*40);height:calc(var(--u)*40);padding:0}
+.card.co .coon{display:inline-block;width:calc(var(--u)*9);height:calc(var(--u)*9);border-radius:50%;background:#4ad06a;margin-right:calc(var(--u)*5);vertical-align:middle}
+.cocode.cost{margin:0}
+.cocode.cost input{text-align:left}
+.cocode{display:flex;gap:calc(var(--u)*8);justify-content:center;margin:calc(var(--u)*8) 0}
+.cocode input{font:400 calc(var(--u)*28)/1 "Lilita One",sans-serif;letter-spacing:.18em;text-transform:uppercase;width:calc(var(--u)*150);text-align:center;border:var(--ln);border-radius:calc(var(--u)*8);padding:calc(var(--u)*6);background:#fff;color:var(--ink)}
+.cobig{display:flex;gap:calc(var(--u)*6);justify-content:center;margin:calc(var(--u)*6) 0 calc(var(--u)*12)}
+.cobig span{font:400 calc(var(--u)*34)/1 "Lilita One",sans-serif;background:var(--gold);border:var(--ln);border-radius:calc(var(--u)*8);width:calc(var(--u)*44);padding:calc(var(--u)*8) 0;color:var(--ink)}
+.pt .cod{position:absolute;top:calc(var(--u)*6);right:calc(var(--u)*6);width:calc(var(--u)*10);height:calc(var(--u)*10);border-radius:50%;background:#4ad06a}
+.card.co .bad{color:#c93a2c;font-weight:700}
+.card.co .ur>div{flex:1;min-width:0;text-align:left}
+.card.co .ur .btn{flex:none;width:auto;min-width:0}
+.cobig em{font:400 calc(var(--u)*30)/1 "Lilita One",sans-serif;font-style:normal;align-self:center;color:var(--ink)}
+.cobig span{width:calc(var(--u)*34)!important;font-size:calc(var(--u)*28)!important}
+.cocode #coin{width:calc(var(--u)*200);font-size:calc(var(--u)*22);letter-spacing:.08em}
+.cocode .btn{flex:none;width:auto;min-width:calc(var(--u)*90);margin:0}
+.cocode.cost input{width:auto;flex:1;min-width:calc(var(--u)*120);letter-spacing:0;text-transform:none;font-size:max(16px,calc(var(--u)*20))}
+#bChat[hidden]{display:none}
+.pt{position:relative}
+#coc{position:absolute;left:calc(calc(var(--u)*12) + var(--sl,0px));top:calc(calc(var(--u)*118) + var(--st));max-width:min(70vw,calc(var(--u)*340));pointer-events:none;z-index:5}
+#coc[hidden]{display:none}
+#coc p{margin:0 0 calc(var(--u)*4);background:#fffaf0e6;color:var(--ink);border-radius:calc(var(--u)*7);padding:calc(var(--u)*3) calc(var(--u)*9);font-size:calc(var(--u)*14);line-height:1.25;overflow-wrap:anywhere}
+#coc b{font-family:"Lilita One",sans-serif;font-weight:400;-webkit-text-stroke:.5px #20281f}
+#cop{position:fixed;left:50%;bottom:calc(var(--u)*16);transform:translateX(-50%);width:min(94vw,calc(var(--u)*460));background:var(--paper);color:var(--ink);border:var(--ln);border-radius:calc(var(--u)*12);padding:calc(var(--u)*10);z-index:60;box-shadow:0 calc(var(--u)*4) calc(var(--u)*18) #0005}
+#cop[hidden]{display:none}
+#cop header{display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(var(--u)*6)}
+#cop header .ib{width:calc(var(--u)*38);height:calc(var(--u)*38);font-size:calc(var(--u)*18)}
+#cop .cq{display:flex;flex-wrap:wrap;gap:calc(var(--u)*6)}
+#cop .cq button,#cop .cm button{border:var(--ln);border-radius:calc(var(--u)*16);background:#fff;color:var(--ink);padding:calc(var(--u)*6) calc(var(--u)*10);font-size:calc(var(--u)*13);font-weight:600;min-height:calc(var(--u)*36)}
+#cop .ct{display:flex;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
+#cop .ct input{flex:1;min-width:0;border:var(--ln);border-radius:calc(var(--u)*8);padding:calc(var(--u)*8);font-size:max(16px,calc(var(--u)*15));background:#fff;color:var(--ink)}
+#cop .cm{display:flex;flex-wrap:wrap;gap:calc(var(--u)*6);margin-top:calc(var(--u)*8)}
+#cop .cm button.on{background:#f3c3c3}
+</style>
+<style>body{overflow:auto!important;background:#555;display:flex;flex-wrap:wrap;gap:20px;padding:20px;height:auto!important;position:static!important}.ph{width:390px;min-height:800px;background:#333;position:relative}.lab{color:#fff;font:16px sans-serif;margin:6px}.ph .ov{position:relative!important;min-height:760px;align-items:flex-start}</style></head><body class="ovon"><div class="ph"><p class="lab">1. New player, before opening</p><div class="ov" style="position:relative;inset:auto;display:flex"><div class="card co"><h2>Friends</h2><p class="cosm">Play together in one shop. You each keep your own shop and save.</p>
+      <section class="cosec"><label class="colab" for="frnm">Your name</label><div class="cocode cost"><input id="frnm" maxlength="16" autocomplete="off" spellcheck="false" value="" placeholder="Saturn Mart" aria-label="Your name"></div><p class="cosm">Empty uses your shop's name</p><button class="btn g" data-cohost >Open my shop to friends</button></section>
+      <section class="cosec"><h3>Help a friend</h3><div class="cocode"><input id="coin" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" aria-label="Friend's code"><button class="btn g" data-cojoin>Go</button></div><p class="cosm">Help live if they're playing, or look around if they're away. You earn a share for your shop.</p></section><button class="btn w" data-x>Close</button></div></div></div><div class="ph"><p class="lab">2. Friend with a store on the street</p><div class="ov" style="position:relative;inset:auto;display:flex"><div class="card co"><h2>Friends</h2><p class="cosm">Play together in one shop. You each keep your own shop and save.</p>
+      <section class="cosec"><label class="colab" for="frnm">Your name</label><div class="cocode cost"><input id="frnm" maxlength="16" autocomplete="off" spellcheck="false" value="Honey" placeholder="Pickle Shop" aria-label="Your name"></div><p class="cosm">Empty uses your shop's name</p><button class="btn g" data-cohost >Open my shop to friends</button></section>
+      <section class="cosec"><h3>Help a friend</h3><div class="cocode"><input id="coin" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" aria-label="Friend's code"><button class="btn g" data-cojoin>Go</button></div><p class="cosm">Help live if they're playing, or look around if they're away. You earn a share for your shop.</p></section><section class="cosec"><h3>On your street</h3><div class="ur"><div><b>Saturn Mart</b><small><i class="coon"></i>Playing now</small></div><button class="btn w" data-frdel="0" aria-label="Remove">✕</button></div></section><button class="btn w" data-x>Close</button></div></div></div><div class="ph"><p class="lab">3. Owner with a friend in</p><div class="ov" style="position:relative;inset:auto;display:flex"><div class="card co"><h2>Your shop is open</h2><section class="cosec"><div class="cobig"><span>S</span><span>E</span><span>7</span><span>S</span><em>-</em><span>V</span><span>H</span><span>P</span><span>Y</span></div><p class="cosm">Friends type this in Help a friend</p></section><section class="cosec"><h3>In your shop (2 of 4)</h3>
+      <div class="ur"><div><b style="color:#39e6c8">Saturn Mart</b><small>You, the owner</small></div></div><div class="ur"><div><b style="color:#ffa53a">Honey</b><small>Helping · earned $0.00</small></div><button class="btn w" data-cokick="1">Send home</button></div></section><section class="cosec"><label class="colab" for="frnm">Your name</label><div class="cocode cost"><input id="frnm" maxlength="16" autocomplete="off" spellcheck="false" value="" placeholder="Saturn Mart" aria-label="Your name"></div><p class="cosm">Empty uses your shop's name</p></section>
+      <p class="cosm">While friends are in, your shop keeps going when you pause.</p><button class="btn g" data-x>Back to work</button><button class="btn w" data-coend>Close to friends</button></div></div></div><div class="ph"><p class="lab">4. Friend helping</p><div class="ov" style="position:relative;inset:auto;display:flex"><div class="card co"><h2>Helping in Saturn Mart</h2><p class="cosm">Stock, mop, fix and catch thieves to earn a share. It goes into your shop when you leave.</p><section class="cosec"><div class="ur"><div><b>You earned $0.00</b><small>Up to $125.00 a day</small></div></div></section><section class="cosec"><label class="colab" for="frnm">Your name</label><div class="cocode cost"><input id="frnm" maxlength="16" autocomplete="off" spellcheck="false" value="Honey" placeholder="Pickle Shop" aria-label="Your name"></div><p class="cosm">Empty uses your shop's name</p></section>
+      <button class="btn g" data-x>Back to work</button><button class="btn w" data-coend>Go back to my shop</button></div></div></div></body></html>
