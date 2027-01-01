@@ -226,7 +226,7 @@ const BOOKS={
  zstory:{n:'The Story of GlowMite Games',c:'#14181c',a:'#c6ff3d',pages:[
   {h:'Hello!',p:'GlowMite Games is an independent game studio. We make games you can open in your browser and start playing right away. No account, nothing to download.',q:'Games that glow.'},
   {h:'It started with bugs',i:'bb',p:'One of our first games was Bug Basher. Its first name was Spider Siege, because it was all about spiders. Then more and more bugs crawled in, so the name had to change.'},
-  {h:'Then we looked them in the eye',i:'bbfps',p:'Bug Basher FPS is the same fight, but you stand right in the middle of it. The bug you cannot see is the one to worry about.'},
+  {h:'Then we looked them in the eye',i:'bbfps',p:'Bug Basher FPS took its place. It is the same fight, but you stand right in the middle of it. The bug you cannot see is the one to worry about.'},
   {h:'Something calm',i:'word',p:'Wordwillow began as one small game in a mini arcade. We liked it so much that it got its own home, with chapters, postcards and secret words.'},
   {h:'Something sweet',i:'mochi',p:'Mochi opened a tiny café with one table and a pot of coffee. Her real café is just down this street. Go and say hi!'},
   {h:'And a grocery store',i:'fresh',p:'Fresh Out is our biggest little world so far. A shop, a street, a park, and the bookshop you are standing in.'},
